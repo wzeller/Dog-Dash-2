@@ -1,0 +1,31 @@
+name: Publish Dog Dash 2 preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare public preview
+        run: |
+          mkdir -p _site
+          cp share/index.html share/dog-dash-2-trailer.mp4 share/poster.jpg share/captions.vtt share/pebble-cove-score.m4a _site/
+          cp PLAY-PEBBLE-COVE.html _site/play.html
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4

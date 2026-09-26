@@ -1,0 +1,24 @@
+{
+  "video": "share/dog-dash-2-trailer.mp4",
+  "duration_seconds": 120,
+  "width": 1920,
+  "height": 1080,
+  "frame_rate": 24,
+  "frames": 2880,
+  "size_bytes": 77156385,
+  "video_codec": "H.264",
+  "audio_codec": "AAC stereo",
+  "fast_start": true,
+  "browser_playback": "passed",
+  "chapter_button": "passed",
+  "decoded_seek_positions_seconds": [
+    1,
+    18,
+    44,
+    79,
+    104,
+    118
+  ],
+  "standalone_score_seconds": 120.070385,
+  "publication": "local only"
+}
