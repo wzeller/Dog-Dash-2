@@ -1,5 +1,6 @@
 try{
 function check(v,m){if(!v)throw Error(m);}
+expeditions.campaign.setFree(true);
 function foot(x,z,y){P.mode='foot';P.vehicle=null;P.x=x;P.z=z;P.y=y===undefined?terrainH(x,z):y;keys={};}
 function walk(x,z){var tries=0;keys={KeyW:true};while(Math.hypot(P.x-x,P.z-z)>.4&&tries++<1200){cam.yaw=Math.atan2(-(z-P.z),x-P.x);updateFoot(.05);}keys={};check(tries<1200,'Castle walking route blocked '+P.x+','+P.z);}
 function interact(x,z,y){foot(x,z,y);check(expeditions.interact(),'Missing interaction at '+x+','+z);}

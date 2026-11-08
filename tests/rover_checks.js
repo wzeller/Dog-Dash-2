@@ -1,5 +1,6 @@
 try{
   function check(ok,m){if(!ok)throw new Error(m);}
+expeditions.campaign.setFree(true);
   function tick(n){for(var i=0;i<n;i++){now+=.025;updateRover(V.rover,.025);}}
   expeditions.select('free');pressed.Digit5=true;frame();var v=V.rover,g=rover.group;
   check(P.mode==='rover'&&rover.blenderModel&&rover.wheels.length===6,'Rover unavailable through key 5');

@@ -1,5 +1,6 @@
 try {
   function check(ok,m){if(!ok)throw new Error(m);}
+expeditions.campaign.setFree(true);
   function tick(n){for(var i=0;i<n;i++){now+=.05;expeditions.update(.05);updateHealth();}}
   function foot(x,z){if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.mode='foot';P.vehicle=null;P.x=x;P.z=z;P.y=terrainH(x,z);}
   var phase=Number(new URLSearchParams(location.search).get('phase')||0),zi=expeditions.zombie;

@@ -1,5 +1,6 @@
 try{
   function check(ok,m){if(!ok)throw new Error(m);}
+expeditions.campaign.setFree(true);
   function tick(n){for(var i=0;i<n;i++){now+=.025;updatePlane(V.plane,.025);}}
   expeditions.select('free');teleportTo(V.plane);resetPlane();var v=V.plane,p=plane.group.position;
   check(plane.blenderModel&&plane.parts.elevator&&plane.parts.gear_left,'Blender plane missing');

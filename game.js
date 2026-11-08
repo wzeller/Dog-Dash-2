@@ -15,7 +15,7 @@
     water: 0x2a7fb0, waterDeep: 0x184f80,
     orange: 0xffa64a, teal: 0x4fc3c8, white: 0xe6e8ee
   };
-  var TRAVEL_LIMIT = 2200;
+  var TRAVEL_LIMIT = 3300;
   var WORLD = 1000;          // terrain extent
   var SEA = 0;               // water level
   var PAD_Y = 6;             // base plateau height
@@ -84,6 +84,17 @@
   function terrainH(x, z) {
     if(window.fortressHeight && Math.hypot((x-650)/155,(z-40)/145)<1.18)return window.fortressHeight(x,z);
     if(window.gnardogHomelandHeight && Math.hypot((x+1000)/510,(z+700)/440)<1.18)return window.gnardogHomelandHeight(x,z,fbm);
+    if(window.deathTrapHeight && Math.hypot((x+700)/150,(z-800)/150)<1.18)return window.deathTrapHeight(x,z,fbm);
+    if(window.colossusHeight && Math.hypot((x-900)/640,(z-1050)/560)<1.18)return window.colossusHeight(x,z,fbm);
+    if(window.mammothHeight && Math.hypot((x+1700)/700,(z-400)/600)<1.18)return window.mammothHeight(x,z,fbm);
+    if(window.arcadeIsleHeight && Math.hypot(x/60,(z+900)/130)<1.18)return window.arcadeIsleHeight(x,z,fbm);
+    if(window.verdantHeight && Math.hypot((x+800)/350,(z-1450)/330)<1.18)return window.verdantHeight(x,z,fbm);
+    // Alliance Isle owns its own ground; around it the archipelago's small islands show through (the hook's sea would otherwise flatten them)
+    if(window.armoryHeight && Math.hypot((x-2450)/560,(z-900)/480)<1.18)return window.armoryHeight(x,z,fbm);
+    if(window.allianceHeight && Math.hypot((x-1400)/950,(z+700)/950)<1.18){var ah=window.allianceHeight(x,z,fbm);return Math.hypot(x-1400,z+700)<950*.9?ah:Math.max(ah,baseTerrainH(x,z));}
+    return baseTerrainH(x,z);
+  }
+  function baseTerrainH(x, z) {
     var r = Math.sqrt(x * x + z * z) / (WORLD * 0.5);
     var base = fbm(x * 0.0035 + 40, z * 0.0035 + 40, 5);
     var h = Math.pow(base, 1.35) * 95 - 20;
@@ -101,6 +112,7 @@
       flat = Math.max(flat, 1 - smoothstep(0, 12, Math.max(fx, fz)));
     }
     h = lerp(h, PAD_Y, flat);
+    if (window.EXTRA_FLATS) for (var i = 0; i < window.EXTRA_FLATS.length; i++) { var ef = window.EXTRA_FLATS[i], ex = Math.abs(x - ef.x) - ef.w / 2, ez = Math.abs(z - ef.z) - ef.d / 2; h = lerp(h, ef.y, 1 - smoothstep(0, ef.blend || 12, Math.max(ex, ez))); }
     var beach = Math.hypot((x - 178) * 0.85, z - 110);
     h = lerp(h, 2.8, 1 - smoothstep(24, 46, beach));
     // A sheltered inlet connects the beach to the existing ocean.
@@ -158,6 +170,7 @@
     return lerp(terrainH(b.x1,b.z),terrainH(b.x2,b.z),t)+Math.sin(t*Math.PI)*3;
   }
   function drivingH(x,z){
+    if(expeditions&&expeditions.driveH){var deck=expeditions.driveH(x,z);if(deck!==null&&deck!==undefined)return deck;}
     if(expeditions&&expeditions.fortress&&x>=180&&x<=545&&Math.abs(z-40)<=6.5)return Math.max(terrainH(x,z),expeditions.fortress.bridgeY(x));
     var b=RETURN_BRIDGE,h=terrainH(x,z);
     return x>=b.x1&&x<=b.x2&&Math.abs(z-b.z)<=b.width/2?Math.max(h,bridgeHeight(x)):h;
@@ -316,6 +329,7 @@
       var x = (hash(tries, 3) - 0.5) * WORLD * 0.9, z = (hash(tries, 9) - 0.5) * WORLD * 0.9;
       var h = terrainH(x, z), slope = 1 - terrainNormal(x, z).y;
       if (h < 3.5 || h > 40 || slope > 0.3) continue;
+      if (window.EXTRA_FLATS && window.EXTRA_FLATS.some(function (f) { return Math.abs(x - f.x) < f.w / 2 + 10 && Math.abs(z - f.z) < f.d / 2 + 10; })) continue;
       if(Math.hypot(x+260,z-270)<60||Math.hypot(x-250,z-280)<60)continue;
       if(x>35&&x<140&&z>122&&z<240||pathSample(x,z,VILLAGE_PATH).d<7)continue;
       if(x>RETURN_BRIDGE.x1-8&&x<RETURN_BRIDGE.x2+8&&Math.abs(z-RETURN_BRIDGE.z)<9)continue;
@@ -411,20 +425,46 @@
   function buildRanger(opts) {
     var g = new THREE.Group();
     var suit = std(opts.suit || 0x3ea8c8, { roughness: 0.6 });
-    var suitDark = std(0x1f3550, { roughness: 0.7 });
-    var accent = std(PAL.orange, { roughness: 0.5 });
-    var skin = std(0xd9a279, { roughness: 0.7 });
+    var suitDark = std(opts.suitDark || 0x1f3550, { roughness: 0.7 });
+    var accent = std(opts.accent || PAL.orange, { roughness: 0.5 });
+    var skin = std(opts.skin || 0xd9a279, { roughness: 0.7 });
     var visor = new THREE.MeshStandardMaterial({ color: 0x4fc3c8, emissive: 0x2fd0dc, emissiveIntensity: 1.6, roughness: 0.2 });
+    var hat = opts.hat || 'helmet', hair = opts.hair || 'none', hairMat = std(opts.hairColor || 0x3a2a1a, { roughness: 0.9 });
 
     var torso = mesh(new THREE.BoxGeometry(0.34, 0.58, 0.5), suit, 0, 1.2, 0, g);
-    mesh(new THREE.BoxGeometry(0.2, 0.42, 0.4), suitDark, -0.24, 1.22, 0, g);   // backpack
+    if (opts.backpack !== false) mesh(new THREE.BoxGeometry(0.2, 0.42, 0.4), suitDark, -0.24, 1.22, 0, g);   // backpack
     mesh(new THREE.BoxGeometry(0.36, 0.14, 0.52), accent, 0.01, 1.0, 0, g);     // belt
     var head = new THREE.Group(); head.position.set(0, 1.72, 0); g.add(head);
     mesh(new THREE.SphereGeometry(0.25, 14, 12), skin, 0, 0, 0, head);
-    var helmet = mesh(new THREE.SphereGeometry(0.29, 14, 12), suitDark, -0.02, 0.06, 0, head); helmet.scale.set(1, 0.85, 1);
-    mesh(new THREE.BoxGeometry(0.1, 0.09, 0.34), visor, 0.24, 0.02, 0, head);
-    var lamp = new THREE.PointLight(0x4fc3c8, 0.5, 6, 2); lamp.position.set(0.3, 0.1, 0); head.add(lamp);
+    if (hat === 'helmet') {
+      var helmet = mesh(new THREE.SphereGeometry(0.29, 14, 12), suitDark, -0.02, 0.06, 0, head); helmet.scale.set(1, 0.85, 1);
+      mesh(new THREE.BoxGeometry(0.1, 0.09, 0.34), visor, 0.24, 0.02, 0, head);
+      if (opts.lamp !== false) { var lamp = new THREE.PointLight(0x4fc3c8, 0.5, 6, 2); lamp.position.set(0.3, 0.1, 0); head.add(lamp); }
+    } else {
+      // a bare face: eyes and a smile, then hair and the chosen hat
+      [-1, 1].forEach(function (z) { mesh(new THREE.SphereGeometry(0.035, 8, 6), std(0x1a1a1a), 0.225, 0.05, z * 0.09, head); });
+      mesh(new THREE.BoxGeometry(0.03, 0.025, 0.12), std(0xa05050), 0.24, -0.08, 0, head);
+      if (hair === 'short' || hair === 'long' || hair === 'ponytail') { var top = mesh(new THREE.SphereGeometry(0.265, 14, 12), hairMat, -0.03, 0.09, 0, head); top.scale.set(1, 0.7, 1); }
+      if (hair === 'long') mesh(new THREE.BoxGeometry(0.22, 0.5, 0.44), hairMat, -0.2, -0.12, 0, head);
+      if (hair === 'ponytail') { var tail = mesh(new THREE.CylinderGeometry(0.07, 0.04, 0.5, 8), hairMat, -0.3, -0.05, 0, head); tail.rotation.z = 0.5; }
+      if (hair === 'mohawk') mesh(new THREE.BoxGeometry(0.46, 0.22, 0.1), hairMat, -0.02, 0.3, 0, head);
+      if (hair === 'curly') for (var ci = 0; ci < 7; ci++) { var ca = ci / 7 * Math.PI * 2; mesh(new THREE.SphereGeometry(0.11, 8, 6), hairMat, Math.cos(ca) * 0.17 - 0.03, 0.17, Math.sin(ca) * 0.17, head); }
+      if (hat === 'cap') { var cap = mesh(new THREE.SphereGeometry(0.27, 14, 12), suitDark, -0.02, 0.1, 0, head); cap.scale.set(1, 0.55, 1); mesh(new THREE.BoxGeometry(0.26, 0.035, 0.3), suitDark, 0.26, 0.12, 0, head); }
+      if (hat === 'beanie') { var bean = mesh(new THREE.SphereGeometry(0.28, 14, 12), accent, -0.02, 0.1, 0, head); bean.scale.set(1, 0.8, 1); mesh(new THREE.SphereGeometry(0.07, 8, 6), std(0xffffff), -0.02, 0.4, 0, head); }
+      if (hat === 'cowboy') { mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.04, 16), std(0x7a5a3a), -0.02, 0.17, 0, head); mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.24, 12), std(0x7a5a3a), -0.02, 0.3, 0, head); mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), accent, -0.02, 0.2, 0, head).rotation.x = Math.PI / 2; }
+      if (hat === 'crown') { mesh(new THREE.CylinderGeometry(0.23, 0.21, 0.14, 12), std(0xf1c15e, { metalness: 0.7, roughness: 0.3 }), -0.02, 0.3, 0, head); for (var ki = 0; ki < 5; ki++) { var ka = ki / 5 * Math.PI * 2; mesh(new THREE.ConeGeometry(0.04, 0.12, 5), std(0xf1c15e, { metalness: 0.7, roughness: 0.3 }), Math.cos(ka) * 0.2 - 0.02, 0.42, Math.sin(ka) * 0.2, head); } }
+      if (hat === 'bandana') { var band = mesh(new THREE.SphereGeometry(0.27, 14, 12), accent, -0.02, 0.1, 0, head); band.scale.set(1, 0.45, 1); mesh(new THREE.BoxGeometry(0.1, 0.3, 0.14), accent, -0.26, -0.02, 0, head); }
+      if (hat === 'goggles') { mesh(new THREE.BoxGeometry(0.08, 0.1, 0.34), std(0x222222), 0.23, 0.2, 0, head); [-1, 1].forEach(function (z) { mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), visor, 0.27, 0.2, z * 0.1, head).rotation.z = Math.PI / 2; }); }
+    }
 
+    if (opts.face === 'outlaw') {
+      // An outlaw's bandana: a cloth over the lower face, knotted at the back, hanging in a point under the chin.
+      var band = std(opts.faceColor || 0xb03030, { roughness: 0.8 });
+      var cover = mesh(new THREE.SphereGeometry(0.268, 14, 10), band, 0, -0.1, 0, head); cover.scale.set(1, 0.55, 1);
+      var tri = mesh(new THREE.ConeGeometry(0.21, 0.3, 4), band, 0.11, -0.33, 0, head); tri.rotation.x = Math.PI; tri.scale.set(1, 1, 0.6);
+      mesh(new THREE.BoxGeometry(0.08, 0.08, 0.1), band, -0.27, -0.03, 0, head);
+      [-1, 1].forEach(function (z) { var tl = mesh(new THREE.BoxGeometry(0.05, 0.2, 0.05), band, -0.3, -0.15, z * 0.04, head); tl.rotation.z = z * 0.3; });
+    }
     var limbs = { arms: [], legs: [] };
     [0.33, -0.33].forEach(function (z, i) {
       var sh = new THREE.Group(); sh.position.set(0, 1.42, z); g.add(sh);
@@ -664,24 +704,65 @@
   })();
 
   // push a point out of the colliders; returns true if it touched anything
+  // Colliders and platforms may belong to a moving frame (a group with yaw + position): tests run in its local space.
+  function frameLocal(f, x, z) { var c = Math.cos(f.rotation.y), s = Math.sin(f.rotation.y), dx = x - f.position.x, dz = z - f.position.z; return { x: dx * c - dz * s, z: dx * s + dz * c }; }
+  function frameWorld(f, lx, lz) { var c = Math.cos(f.rotation.y), s = Math.sin(f.rotation.y); return { x: f.position.x + lx * c + lz * s, z: f.position.z - lx * s + lz * c }; }
+  // Demolition: a bomb, shell or blast of atomic fire flattens the scenery inside its radius (houses, walls, trees, crates, lamps,
+  // signs and the like), drops their colliders, throws debris and leaves a scorch mark. Landmarks, vehicles, characters and anything
+  // a mission needs are left standing. Flattened scenery stays flat for the session; Mammoth Isle keeps its own persistent wreckage.
+  var DEMOLISH_OK=/house|hut|cottage|cabin|shed|hangar|barn|stall|market|tent|wall|roof|fence|lamp|post|sign|crate|barrel|box|table|chair|rock|boulder|tree|trunk|canopy|palm|pine|bush|shrub|fern|log|stump|rubble|vat|rack|pipe|statue|pillar|column|totem|antenna|dish|window|door|chimney|awning|cactus|flower|moss|leaves|ivy|liana|bloom|understory|jungle|root|bone|skull|plank|shack|kiosk|booth|bin|cart|wagon|hedge|planter|flag|banner|pole|bench|stool|shelf|cabinet|sofa|bed|server|screen|tower/i;
+  var DEMOLISH_KEEP=/dog|pup|pebble|ranger|villager|islander|mayor|portal|console|workbench|helm|wheel|lever|bell|gate|dock|pier|ramp|deck|bridge|platform|stair|bunker|terrain|isle|island|water|sky|sun|runway|pad|road|floor|ground|planet|moon|temple|pyramid|ship|raft|boat|plane|jet|rover|buggy|helicopter|motorcycle|atv|battle|godzilla|burrow|mound|tunnel|den|nest|egg|skywatch|castle|fortress|hotel|cinema|derby|track|arcade|lab floor|hull|gantry|rocket|launch|beam|bomb|shell|blast|scorch|debris|haze|mist|fall|lantern/i;
+  var debris=[],scorches=[],scorchAt=0,debrisMat=new THREE.MeshStandardMaterial({color:0x4a4038,roughness:1}),scorchMat=new THREE.MeshBasicMaterial({color:0x14110e,transparent:true,opacity:.75,depthWrite:false});
+  for(var di=0;di<40;di++){var dm=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),debrisMat);dm.visible=false;dm.castShadow=true;scene.add(dm);debris.push({mesh:dm,vel:new THREE.Vector3(),life:0,spin:0});}
+  for(var si=0;si<30;si++){var sm=new THREE.Mesh(new THREE.CircleGeometry(1,16),scorchMat);sm.rotation.x=-Math.PI/2;sm.visible=false;sm.renderOrder=2;scene.add(sm);scorches.push(sm);}
+  function demolishable(o){var n=o.name||'';if(!n||!DEMOLISH_OK.test(n)||DEMOLISH_KEEP.test(n)||o.userData.keep)return false;if(o===player.group)return false;for(var k in V)if(V[k]&&V[k].obj&&(V[k].obj.group===o||V[k].obj.group.parent===o))return false;return true;}
+  function demolish(p,r){var n=0,tmp=new THREE.Vector3(),box=new THREE.Box3();
+    scene.children.forEach(function(o){
+      if(!o.visible)return;
+      if(o.isInstancedMesh){if(!demolishable(o))return;var m=new THREE.Matrix4(),hit=0;for(var i=0;i<o.count;i++){o.getMatrixAt(i,m);tmp.setFromMatrixPosition(m);if(Math.hypot(tmp.x-p.x,tmp.z-p.z)<r&&tmp.y>p.y-8&&tmp.y<p.y+40&&m.elements[0]!==0){m.makeScale(0,0,0);m.setPosition(tmp);o.setMatrixAt(i,m);hit++;for(var j=COLLIDERS.length-1;j>=0;j--){var tc=COLLIDERS[j];if(!tc.frame&&(tc.x2-tc.x1)<3&&(tc.z2-tc.z1)<3&&Math.abs((tc.x1+tc.x2)/2-tmp.x)<1.5&&Math.abs((tc.z1+tc.z2)/2-tmp.z)<1.5&&tmp.y>=tc.y1-1&&tmp.y<=tc.y2+40)COLLIDERS.splice(j,1);}}}if(hit){o.instanceMatrix.needsUpdate=true;n+=hit;}return;}
+      if(!(o.isMesh||o.isGroup)||!demolishable(o))return;
+      o.getWorldPosition(tmp);if(Math.hypot(tmp.x-p.x,tmp.z-p.z)>r+8)return;
+      box.setFromObject(o);if(box.isEmpty())return;var size=box.getSize(new THREE.Vector3());if(Math.max(size.x,size.y,size.z)>26)return;
+      var cx=(box.min.x+box.max.x)/2,cz=(box.min.z+box.max.z)/2,near=Math.hypot(Math.max(0,Math.abs(p.x-cx)-size.x/2),Math.max(0,Math.abs(p.z-cz)-size.z/2));
+      if(near>r||box.max.y<p.y-6||box.min.y>p.y+14)return;
+      o.visible=false;o.userData.demolished=true;n++;
+      for(var i=COLLIDERS.length-1;i>=0;i--){var cb=COLLIDERS[i];if(cb.frame||cb.keep)continue;var ccx=(cb.x1+cb.x2)/2,ccz=(cb.z1+cb.z2)/2;if(ccx>=box.min.x-.5&&ccx<=box.max.x+.5&&ccz>=box.min.z-.5&&ccz<=box.max.z+.5&&cb.y2>box.min.y-.5&&cb.y1<box.max.y+.5&&(cb.x2-cb.x1)<30&&(cb.z2-cb.z1)<30)COLLIDERS.splice(i,1);}
+    });
+    var ground=Math.max(terrainH(p.x,p.z),0);
+    for(var i=0;i<Math.min(16,6+n*2);i++){var d=debris[(scorchAt*16+i)%debris.length],a=Math.random()*Math.PI*2,sp=4+Math.random()*9;d.mesh.visible=true;d.mesh.position.set(p.x+Math.cos(a)*1.5,ground+1+Math.random()*2,p.z+Math.sin(a)*1.5);d.mesh.scale.setScalar(.6+Math.random()*1.4);d.vel.set(Math.cos(a)*sp,6+Math.random()*9,Math.sin(a)*sp);d.life=2.2+Math.random();d.spin=(Math.random()-.5)*8;}
+    if(ground>.2){var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.06,p.z);sc.scale.setScalar(Math.max(3,r*.6));}
+    return n;}
+  function updateDebris(dt){debris.forEach(function(d){if(!d.mesh.visible)return;d.life-=dt;d.vel.y-=22*dt;d.mesh.position.addScaledVector(d.vel,dt);d.mesh.rotation.x+=d.spin*dt;d.mesh.rotation.z+=d.spin*.7*dt;var g=terrainH(d.mesh.position.x,d.mesh.position.z);if(d.mesh.position.y<g+.25){d.mesh.position.y=g+.25;d.vel.set(d.vel.x*.5,-d.vel.y*.3,d.vel.z*.5);}if(d.life<=0)d.mesh.visible=false;});}
+  // A vehicle that runs into a wall or railing glances off it (or bounces straight back from a head-on hit) instead of grinding to a halt against it.
+  function bounceOff(v, before, after) {
+    var px = after.x - before.x, pz = after.z - before.z, n = Math.hypot(px, pz); if (n < 1e-5) { v.v *= 0.5; return; }
+    px /= n; pz /= n; var f = fwd(v.theta), dot = f.x * px + f.z * pz, dir = v.v >= 0 ? 1 : -1;
+    if (dot * dir >= 0) return;
+    var rx = f.x - 2 * dot * px, rz = f.z - 2 * dot * pz, turn = Math.acos(clamp(f.x * rx + f.z * rz, -1, 1));
+    if (turn > 1.9) { v.v = -v.v * 0.35; } else { v.theta = Math.atan2(-rz, rx); v.v *= 0.6; }
+    after.x += px * 0.25; after.z += pz * 0.25;
+  }
   function collide(p, r, y1, y2) {
     var hit = false;
     for (var i = 0; i < COLLIDERS.length; i++) {
-      var c = COLLIDERS[i];
-      if (y2 <= c.y1 || y1 >= c.y2) continue;
-      var ox = Math.min(p.x - (c.x1 - r), (c.x2 + r) - p.x), oz = Math.min(p.z - (c.z1 - r), (c.z2 + r) - p.z);
+      var c = COLLIDERS[i], px = p.x, pz = p.z, ly1 = y1, ly2 = y2;
+      if (c.frame) { var l = frameLocal(c.frame, p.x, p.z); px = l.x; pz = l.z; ly1 -= c.frame.position.y; ly2 -= c.frame.position.y; }
+      if (ly2 <= c.y1 || ly1 >= c.y2) continue;
+      var ox = Math.min(px - (c.x1 - r), (c.x2 + r) - px), oz = Math.min(pz - (c.z1 - r), (c.z2 + r) - pz);
       if (ox <= 0 || oz <= 0) continue;
       hit = true;
-      if (ox < oz) p.x += (p.x < (c.x1 + c.x2) / 2) ? -ox : ox; else p.z += (p.z < (c.z1 + c.z2) / 2) ? -oz : oz;
+      if (ox < oz) px += (px < (c.x1 + c.x2) / 2) ? -ox : ox; else pz += (pz < (c.z1 + c.z2) / 2) ? -oz : oz;
+      if (c.frame) { var w = frameWorld(c.frame, px, pz); p.x = w.x; p.z = w.z; } else { p.x = px; p.z = pz; }
     }
     return hit;
   }
   function platformY(x, z, curY) {
     var y = -1e9;
     for (var i = 0; i < PLATFORMS.length; i++) {
-      var pl = PLATFORMS[i];
-      if (x < pl.x1 || x > pl.x2 || z < pl.z1 || z > pl.z2) continue;
-      var py = pl.yAt(x, z);
+      var pl = PLATFORMS[i], px = x, pz = z, off = 0;
+      if (pl.frame) { var l = frameLocal(pl.frame, x, z); px = l.x; pz = l.z; off = pl.frame.position.y; }
+      if (px < pl.x1 || px > pl.x2 || pz < pl.z1 || pz > pl.z2) continue;
+      var py = pl.yAt(px, pz) + off;
       if (curY >= py - 1.0 && py > y) y = py;
     }
     return y;
@@ -742,6 +823,7 @@
     boat: { kind: 'boat', obj: boat, theta: boat.theta, v: 0, name: 'Cove Runner', enterR: 7 },
     plane: { kind: 'plane', obj: plane, theta: Math.PI / 2, v: 0, pitch: 0, roll: 0, grounded: true, throttle:0, heave:0, name: 'Cove Hopper', enterR: 6 }
   };
+  V.boat.home = { x: boat.group.position.x, z: boat.group.position.z, theta: V.boat.theta };
   plane.group.rotation.order = 'YZX';
   buggy.group.rotation.order = 'YZX';
   boat.group.rotation.order = 'YZX';
@@ -791,7 +873,11 @@
     MOUSE.attempt = now;
     try { var p = canvas.requestPointerLock(); if (p && p.catch) p.catch(function () {}); } catch (err) { lockRefused(); }
   }
+  // Browsers refuse a capture for a second or so after Esc released the last one, and a busy frame can delay the answer;
+  // neither means capture is impossible, so only give up after several refusals in a row and keep retrying on clicks.
   function lockRefused() {
+    MOUSE.attempt = -1; MOUSE.fails = (MOUSE.fails || 0) + 1;
+    if (MOUSE.fails < 4) { if (!isTouch) showHint('Click again to capture the mouse'); return; }
     if (MOUSE.unavailable) return;
     MOUSE.unavailable = true;
     setFree(true);
@@ -799,8 +885,8 @@
   }
   canvas.addEventListener('pointerdown', function (e) {
     canvas.focus();
-    drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId);
-    if (e.pointerType === 'mouse') { if (MOUSE.unavailable) setFree(true); else lockPointer(); }
+    drag = { x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (e.pointerType === 'mouse') { if (MOUSE.unavailable) { setFree(true); if (now - (MOUSE.lastTry || -9) > 2) { MOUSE.lastTry = now; MOUSE.unavailable = false; lockPointer(); } } else lockPointer(); }
     if (isTouch) hideHint();
   });
   canvas.addEventListener('pointermove', function (e) {
@@ -823,7 +909,7 @@
   canvas.addEventListener('pointercancel', function () { drag = null; });
   canvas.addEventListener('wheel', function (e) { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + e.deltaY * 0.001), 3, 40); }, { passive: false });
   document.addEventListener('pointerlockchange', function () {
-    if (locked()) { MOUSE.unavailable = false; MOUSE.attempt = -1; hideHint(); }
+    if (locked()) { MOUSE.unavailable = false; MOUSE.fails = 0; MOUSE.attempt = -1; hideHint(); }
     else if (!isTouch && !MOUSE.unavailable) showHint('Click to capture the mouse');
     MOUSE.dx = 0; MOUSE.dy = 0;
   });
@@ -831,7 +917,7 @@
   window.addEventListener('keydown', function (e) { if (e.code === 'Escape' && MOUSE.free) setFree(false); });
   function applyLook(dt) {
     // a lock request that never answers is a refusal too
-    if (MOUSE.attempt >= 0 && !locked() && now - MOUSE.attempt > 0.6) { MOUSE.attempt = -1; lockRefused(); }
+    if (MOUSE.attempt >= 0 && !locked() && now - MOUSE.attempt > 2.0) { MOUSE.attempt = -1; lockRefused(); }
     var lim = Math.PI / 2.5;
     var lo = view.fp ? -lim : 0.02, hi = view.fp ? lim : 1.25;
     if (MOUSE.free && !cast.on) {
@@ -874,16 +960,18 @@
   var msgEl = document.getElementById('message'), msgTimer = 0;
   function message(t, ms) { msgEl.textContent = t; msgEl.classList.add('show'); clearTimeout(msgTimer); msgTimer = setTimeout(function () { msgEl.classList.remove('show'); }, ms || 2600); }
   var KEYS = {
+    jetski:[['W / S','throttle, reverse'],['A / D','steer and lean'],['Shift','brake'],['V','rider view'],['E','step off'],['R','return to the pier']],
+    ship:[['W / S','ahead / astern'],['A / D','rudder'],['Shift','all stop'],['V','bridge view'],['E','leave the helm'],['R','return to the berth']],
     helicopter:[['W / S','forward / reverse'],['A / D','turn'],['Space / Shift','ascend / descend'],['V','cockpit'],['E','exit when landed'],['R','return to rooftop']],
-    foot: [['W A S D', 'walk'], ['Shift', 'sprint'], ['Mouse', 'look around'], ['V', 'change view'], ['E', 'interact / enter vehicle'], ['1 2 3 4 5 6', 'buggy, boat, plane, bike, rover, helicopter'], ['C', 'cast gallery']],
+    foot: [['W A S D', 'walk'], ['Shift', 'sprint'], ['Mouse', 'look around'], ['V', 'change view'], ['E', 'interact / enter vehicle'], ['F', 'fire an equipped blaster'], ['Q', 'switch hot / cold water'], ['1 2 3 4 5 6 7', 'buggy, boat, plane, bike, rover, helicopter, jet'], ['8 9 0', 'use crafted items'], ['C', 'cast gallery']],
     buggy: [['W / S', 'throttle, reverse'], ['A / D', 'steer'], ['Space', 'handbrake'], ['Mouse', 'look around'], ['V', 'first person'], ['E', 'get out']],
     motorcycle: [['W / S', 'throttle, reverse'], ['A / D', 'steer and lean'], ['Space', 'jump'], ['Shift', 'brake'], ['Mouse', 'look around'], ['V', 'helmet view'], ['E', 'get off']],
     rover:[['W / S','drive, reverse'],['A / D','steer'],['Shift','brake'],['Space','deploy / stow crane when stopped'],['V','cockpit view'],['E','get out'],['R','reset to runway']],
-    boat: [['W / S', 'throttle, reverse'], ['A / D', 'steer'], ['Shift', 'slow docking'], ['Mouse', 'look around'], ['V', 'first person'], ['E', 'get out at the shore']],
+    boat: [['W / S', 'throttle, reverse'], ['A / D', 'steer'], ['Shift', 'slow docking'], ['Mouse', 'look around'], ['V', 'first person'], ['E', 'get out at the shore'], ['R', 'return to the home dock']],
     plane: [['Space / Shift', 'power up / down; brake on ground'], ['S / W', 'pull up, push down'], ['A / D', 'bank'], ['Mouse', 'look around'], ['V', 'cockpit view'], ['E', 'get out (on the ground)'], ['R', 'reset to runway']],
     cast: [['← →', 'next character'], ['C', 'back to the world']]
   };
-  var modeNames = { helicopter:'Helicopter', foot: 'On foot', buggy: 'Buggy', motorcycle:'Motorcycle', rover:'Mars Rover', boat: 'Boat', plane: 'Plane', cast: 'Cast' };
+  var modeNames = { jetski:'Jetski', ship:'Cruise ship', helicopter:'Helicopter', foot: 'On foot', buggy: 'Buggy', motorcycle:'Motorcycle', rover:'Mars Rover', boat: 'Boat', plane: 'Plane', cast: 'Cast' };
   function setHUD(mode) {
     modeEl.textContent = modeNames[mode];
     document.getElementById('t-a').textContent=mode==='rover'?'Crane':mode==='motorcycle'?'Jump':mode==='helicopter'?'Ascend':mode==='plane'?'Power +':'▲';
@@ -915,7 +1003,8 @@
     health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();
     damageFlash.classList.add('on');setTimeout(function(){damageFlash.classList.remove('on');},180);
     if(source&&P.mode==='foot'){
-      var dx=P.x-source.x,dz=P.z-source.z,d=Math.hypot(dx,dz)||1;P.x+=dx/d*2;P.z+=dz/d*2;
+      // Knockback moves in short steps and stops at walls, so a hit beside a wall never pushes the player through it.
+      var dx=P.x-source.x,dz=P.z-source.z,d=Math.hypot(dx,dz)||1;for(var step=0;step<8;step++){var kb={x:P.x+dx/d*.25,z:P.z+dz/d*.25};if(collide(kb,.35,P.y+.2,P.y+1.7))break;P.x=kb.x;P.z=kb.z;}
     }
     if(health.value<=0){
       if(P.vehicle)exitVehicle();health.downUntil=now+2.4;player.group.visible=false;
@@ -926,7 +1015,7 @@
   function updateHealth() {
     if(!health.downUntil||now<health.downUntil)return;
     health.downUntil=0;health.value=health.max;updateHealthHUD();
-    var checkpoint=expeditions&&expeditions.world.realm()?expeditions.world.checkpoint():expeditions&&expeditions.isZombie()?{x:207,z:280}:expeditions&&expeditions.isStorm()?{x:-302,z:270}:wild&&wild.isActive()?wild.checkpoint():rescue&&rescue.isActive()?{x:GNARDOG_CAMP.x+48,z:GNARDOG_CAMP.z}:{x:4,z:4};
+    var checkpoint=expeditions&&expeditions.checkpoint&&expeditions.checkpoint()||(expeditions&&expeditions.isZombie()?{x:207,z:280}:expeditions&&expeditions.isStorm()?{x:-302,z:270}:wild&&wild.isActive()?wild.checkpoint():rescue&&rescue.isActive()?{x:GNARDOG_CAMP.x+48,z:GNARDOG_CAMP.z}:{x:4,z:4});
     P.mode='foot';P.vehicle=null;P.x=checkpoint.x;P.z=checkpoint.z;P.y=checkpoint.y===undefined?terrainH(P.x,P.z):checkpoint.y;P.moving=0;
     player.group.position.set(P.x,P.y,P.z);player.group.visible=!view.fp;setHUD('foot');
     message('Back on your feet with five hearts.',2600);
@@ -976,11 +1065,12 @@
     return best;
   }
   function enterVehicle(v) {
+    if (v.locked) { message(v.lockNote || 'That vehicle is locked for now.', 3200); return; }
     P.mode = v.kind; P.vehicle = v;
     player.group.visible = false; v.obj.pilot.visible = !view.fp;
-    cam.userYaw = 0; cam.dist = v.kind === 'helicopter' ? 20 : v.kind === 'rover' ? 19 : v.kind === 'plane' ? 24 : v.kind === 'boat' ? 16 : v.kind==='motorcycle'?10:12;
+    cam.userYaw = 0; cam.dist = v.obj.camDist ? v.obj.camDist : v.kind === 'helicopter' ? 20 : v.kind === 'rover' ? 19 : v.kind === 'plane' ? 24 : v.kind === 'boat' ? 16 : v.kind==='motorcycle'?10:12;
     if((v.kind==='plane'||v.kind==='rover')&&view.fp)cam.pitch=0;
-    setHUD(v.kind); message(v.name + ' — ' + (v.kind === 'helicopter' ? 'Space rises; Shift descends; WASD flies' : v.kind === 'plane' ? 'Space adds power; S lifts the nose' : 'W to go'), 2400);
+    setHUD(v.kind); message(v.name + ' — ' + (v.kind === 'ship' || v.kind === 'jetski' ? 'W ahead, S astern, A/D steer' : v.kind === 'helicopter' ? 'Space rises; Shift descends; WASD flies' : v.kind === 'plane' ? 'Space adds power; S lifts the nose' : 'W to go'), 2400);
   }
   function exitVehicle() {
     var v = P.vehicle; if (!v) return;
@@ -990,6 +1080,7 @@
     P.x = v.obj.group.position.x + side.x; P.z = v.obj.group.position.z + side.z;
     if(v.kind==='boat'){var landing=null,best=Infinity;for(var radius=3;radius<=11;radius+=1)for(var j=0;j<32;j++){var angle=j/32*Math.PI*2,lx=v.obj.group.position.x+Math.cos(angle)*radius,lz=v.obj.group.position.z+Math.sin(angle)*radius,lh=Math.max(terrainH(lx,lz),platformY(lx,lz,6)),pt={x:lx,z:lz};if(lh>.15&&lh<6&&!collide(pt,.4,lh+.1,lh+1.8)&&radius<best){landing=pt;best=radius;}}if(landing){P.x=landing.x;P.z=landing.z;P.y=Math.max(terrainH(P.x,P.z),platformY(P.x,P.z,6));}v.v=0;}
     if(v.kind==='rover'){var exitPoint=null;for(var d=3;d<=5&&!exitPoint;d+=.5)for(var sign of [-1,1]){var lateral=fwd(v.theta-Math.PI/2).multiplyScalar(d*sign),q={x:v.obj.group.position.x+lateral.x,z:v.obj.group.position.z+lateral.z},floor=drivingH(q.x,q.z);if(floor>-.5&&!collide(q,.4,floor+.1,floor+1.8)){exitPoint=q;P.y=floor;break;}}if(!exitPoint){message('Move to a clear spot before getting out',1800);return;}P.x=exitPoint.x;P.z=exitPoint.z;v.v=0;}
+    if(v.obj.exitSpot){var helm=v.obj.exitSpot();P.x=helm.x;P.z=helm.z;P.y=helm.y;v.v=0;}
     P.mode = 'foot'; P.vehicle = null; v.obj.pilot.visible = false; player.group.visible = !view.fp;
     P.theta = v.theta; cam.userYaw = 0; cam.dist = 9;
     setHUD('foot');
@@ -1041,11 +1132,14 @@
     var len = Math.sqrt(mx * mx + mz * mz);
     var th = Math.max(terrainH(P.x, P.z), platformY(P.x, P.z, P.y));
     P.swim = th < -1.1;
-    var speed = P.swim ? 2.6 : (keys.ShiftLeft || keys.ShiftRight) ? 10 : 5.5;
+    var speed = P.swim ? 2.6 : (keys.ShiftLeft || keys.ShiftRight) ? (isDog() ? 12.5 : 10) : (isDog() ? 6.6 : 5.5);
+    if (typeof expeditions !== 'undefined' && expeditions.powers && expeditions.powers.is('dash')) speed *= 2;
+    if (typeof expeditions !== 'undefined' && expeditions.ooga && expeditions.ooga.speedScale) speed *= expeditions.ooga.speedScale();
     if (len > 0) {
       mx /= len; mz /= len;
       var nx = P.x + mx * speed * dt, nz = P.z + mz * speed * dt;
-      var nh = Math.max(terrainH(nx, nz), platformY(nx, nz, P.y)), slope = (nh - th) / (speed * dt + 1e-6);
+      // A swimmer's height is the water surface, not the sea floor, so ramps and ladders over deep water can be climbed.
+      var nh = Math.max(terrainH(nx, nz), platformY(nx, nz, P.y)), slope = nh < -1.1 ? 0 : (nh - (P.swim ? P.y : th)) / (speed * dt + 1e-6);
       if (slope < 1.4 && Math.sqrt(nx * nx + nz * nz) < TRAVEL_LIMIT) { P.x = nx; P.z = nz; }
       P.theta = lerpAngle(P.theta, Math.atan2(-mz, mx), 12 * dt);
       P.moving = Math.min(1, P.moving + 6 * dt);
@@ -1068,7 +1162,7 @@
 
   function updateBuggy(v, dt) {
     var a = axis(), g = v.obj.group;
-    if (a.y > 0) v.v = Math.min(30, v.v + 14 * dt);
+    if (a.y > 0) v.v = Math.min(v.obj.maxSpeed || 30, v.v + (v.obj.accel || 14) * dt);
     else if (a.y < 0) v.v = Math.max(-8, v.v - 12 * dt);
     else v.v *= Math.max(0, 1 - 0.9 * dt);
     if (keys.Space) v.v *= Math.max(0, 1 - 4 * dt);
@@ -1082,7 +1176,7 @@
     if (steep > 1.2 && v.v > 0) { v.v *= 0.5; } else { g.position.x = nx; g.position.z = nz; }
     if (Math.sqrt(nx * nx + nz * nz) > TRAVEL_LIMIT) v.v = 0;
     var bp = { x: g.position.x, z: g.position.z };
-    if (collide(bp, 1.4, g.position.y, g.position.y + 2.2)) v.v *= 0.2;
+    if (collide(bp, 1.4, g.position.y, g.position.y + 2.2)) bounceOff(v, g.position, bp);
     g.position.x = bp.x; g.position.z = bp.z;
     th = drivingH(g.position.x, g.position.z);
     var rideHeight = Math.max(th, SEA - 0.3);
@@ -1117,7 +1211,7 @@
   function resetRover(){var v=V.rover;v.obj.group.position.set(-8,PAD_Y,-4);v.theta=Math.PI/2;v.v=0;v.heave=0;v.craneOpen=false;v.craneBlend=0;v.craneHeld=false;v.obj.group.rotation.set(0,v.theta,0,'YXZ');v.obj.wheels.forEach(function(w){w.carrier.position.copy(w.rest);w.steer.rotation.y=0;});v.obj.animate(v,.1,0,[0,0,0,0,0,0]);}
   function roverClearance(x,z,theta,y){
     var f=fwd(theta),r=fwd(theta-Math.PI/2),solids=COLLIDERS.map(function(c){
-      if(y+4.5<=c.y1||y+.25>=c.y2)return 0;
+      if(c.frame||y+4.5<=c.y1||y+.25>=c.y2)return 0;
       var depth=0;
       for(var length of [-3.6,-1.2,1.2,3.4]){var px=x+f.x*length,pz=z+f.z*length;
         var ox=Math.min(px-(c.x1-1.5),c.x2+1.5-px),oz=Math.min(pz-(c.z1-1.5),c.z2+1.5-pz);
@@ -1175,7 +1269,7 @@
   function updateMotorcycle(v,dt) {
     var a=axis(),g=v.obj.group,brake=keys.ShiftLeft||keys.ShiftRight;
     var jump=!!keys.Space&&!v.jumpHeld;v.jumpHeld=!!keys.Space;
-    if(v.airborne===undefined){v.airborne=false;v.springV=0;v.springOffset=0;v.vy=0;v.landings=0;}
+    if(v.airborne===undefined||!isFinite(v.springV)||!isFinite(v.springOffset)||!isFinite(g.position.y)){if(v.airborne===undefined)v.landings=0;v.airborne=false;v.springV=0;v.springOffset=0;v.vy=0;if(!isFinite(g.position.y))g.position.y=drivingH(g.position.x,g.position.z)+.03;}
     if(a.y>0)v.v=Math.min(32,v.v+16*dt);else if(a.y<0)v.v=Math.max(-6,v.v-12*dt);else v.v*=Math.max(0,1-.8*dt);
     if(brake&&!v.airborne)v.v*=Math.max(0,1-5*dt);
     if(Math.abs(v.v)>.25)v.theta+=a.x*-2.25*clamp(v.v/12,-1,1)*dt*(v.airborne?.22:1);
@@ -1187,8 +1281,8 @@
     else if(!v.airborne&&nh<-.7){v.v*=Math.max(0,1-5*dt);}
     else if(!v.airborne&&(nh-oldFloor)/(Math.abs(v.v)*dt+1e-6)>1.25&&v.v>0)v.v*=.45;
     else {g.position.x=nx;g.position.z=nz;}
-    var bp={x:g.position.x,z:g.position.z};if(collide(bp,.7,g.position.y,g.position.y+1.8))v.v*=.18;g.position.x=bp.x;g.position.z=bp.z;
-    var floor=drivingH(g.position.x,g.position.z),groundVelocity=(floor-oldFloor)/dt;
+    var bp={x:g.position.x,z:g.position.z};if(collide(bp,.7,g.position.y,g.position.y+1.8))bounceOff(v,g.position,bp);g.position.x=bp.x;g.position.z=bp.z;
+    var floor=drivingH(g.position.x,g.position.z),groundVelocity=dt>0?(floor-oldFloor)/dt:0;
     if(!v.airborne&&g.position.y-floor>.48){v.airborne=true;v.vy=clamp(v.groundVelocity||0,-2,7);}
     if(v.airborne){
       v.vy-=18*dt;g.position.y+=v.vy*dt;
@@ -1226,7 +1320,8 @@
     if(boatDepth(g.position.x,g.position.z,candidate)<-.55)v.theta=candidate;
     var f=fwd(v.theta),nx=g.position.x+f.x*v.v*dt,nz=g.position.z+f.z*v.v*dt,newDepth=boatDepth(nx,nz,v.theta);
     if(Math.hypot(nx,nz)<TRAVEL_LIMIT&&(newDepth<-.55||newDepth<depth-.001)){
-      var bp={x:nx,z:nz};if(!collide(bp,1.1,g.position.y-.4,g.position.y+2.65)){g.position.x=nx;g.position.z=nz;}else v.v*=.3;
+      // A hull or pier pushes the boat back out rather than freezing it, so a boat can never be trapped inside one.
+      var bp={x:nx,z:nz},bumped=collide(bp,1.1,g.position.y-.4,g.position.y+2.65);g.position.x=bp.x;g.position.z=bp.z;if(bumped)v.v*=.3;
     }else {v.v*=Math.exp(-6*dt);if(!parked&&Math.abs(v.v)>.2&&now>(v.shoreHint||0)){message('Shallow water — reverse or turn along the shore. Shift for docking.',2200);v.shoreHint=now+3;}}
     var x=g.position.x,z=g.position.z,r=fwd(v.theta-Math.PI/2),hf=waveH(x+f.x*2,z+f.z*2,now),hb=waveH(x-f.x*2,z-f.z*2,now),hr=waveH(x+r.x*.85,z+r.z*.85,now),hl=waveH(x-r.x*.85,z-r.z*.85,now);
     var targetY=SEA+(hf+hb+hr+hl)*.25+.12+Math.max(0,v.v)*.004;
@@ -1238,25 +1333,27 @@
   }
 
   function updatePlane(v, dt) {
+    // a landing ship's deck counts as ground for taxiing, take-off and landing
+    function landH(x,z){var d=expeditions&&expeditions.deckH?expeditions.deckH(x,z):null;var h=terrainH(x,z);return d!==null&&d!==undefined&&d>h?d:h;}
     var a=axis(),g=v.obj.group,p=g.position,power=keys.Space?1:0,brake=keys.ShiftLeft||keys.ShiftRight?1:0;
     v.throttle=clamp((v.throttle||0)+(power*.7-brake*.9)*dt,0,1);
     var compression=0;
     if(v.grounded){
-      v.v=clamp(v.v+(v.throttle*10-1.2-v.v*.055-brake*16)*dt,0,48);
+      v.v=clamp(v.v+(v.throttle*(v.obj.thrust||10)-1.2-v.v*.055-brake*16)*dt,0,v.obj.maxGround||48);
       v.theta-=a.x*1.1*clamp(v.v/12,0,1)*dt;
-      var f=fwd(v.theta),nx=p.x+f.x*v.v*dt,nz=p.z+f.z*v.v*dt,th=terrainH(nx,nz);
-      if(th<-.5){message('Water ahead — back to the runway',2200);resetPlane();return 0;}
+      var f=fwd(v.theta),nx=p.x+f.x*v.v*dt,nz=p.z+f.z*v.v*dt,th=landH(nx,nz);
+      if(th<-.5){message('Water ahead — back to the runway',2200);if(v.obj.reset)v.obj.reset(v);else resetPlane();return 0;}
       var pt={x:nx,z:nz};if(collide(pt,2.2,th+.2,th+2.8))v.v*=.15;
-      p.x=pt.x;p.z=pt.z;th=terrainH(p.x,p.z);
+      p.x=pt.x;p.z=pt.z;th=landH(p.x,p.z);
       var target=th+.04,n=Math.ceil(dt/.0125),h=dt/n;
       for(var i=0;i<n;i++){v.heave=((v.heave||0)+((target-p.y)*80-(v.heave||0)*13)*h);p.y+=v.heave*h;}
       p.y=Math.max(th-.16,p.y);compression=clamp(th-p.y,-.16,.18);
-      var front=terrainH(p.x+f.x*.8,p.z+f.z*.8),back=terrainH(p.x-f.x*.8,p.z-f.z*.8);
+      var front=landH(p.x+f.x*.8,p.z+f.z*.8),back=landH(p.x-f.x*.8,p.z-f.z*.8);
       var groundPitch=clamp(Math.atan2(front-back,1.6),-.16,.16);
       v.pitch=lerp(v.pitch,groundPitch,1-Math.exp(-7*dt));v.roll=lerp(v.roll,0,1-Math.exp(-7*dt));
       if(v.v>18&&a.y<0){v.grounded=false;v.pitch=.16;v.pitchRate=0;message('Airborne! Release S to climb gently; A/D turns.',2800);}
     }else{
-      v.v=clamp(v.v+(v.throttle*10-1.1-v.v*v.v*.0018-Math.sin(v.pitch)*5)*dt,0,72);
+      v.v=clamp(v.v+(v.throttle*(v.obj.thrust||10)-1.1-v.v*v.v*(v.obj.maxAir?.0007:.0018)-Math.sin(v.pitch)*5)*dt,0,v.obj.maxAir||72);
       var stall=v.v<15,pull=-a.y;
       v.pitchRate=lerp(v.pitchRate||0,stall?-.42:pull*.7,1-Math.exp(-5*dt));
       v.pitch=clamp(v.pitch+v.pitchRate*dt,-.95,.85);
@@ -1266,12 +1363,12 @@
       var vertical=v.v*Math.sin(v.pitch)-Math.max(0,18-v.v)*.45,forward=v.v*Math.cos(v.pitch),f=fwd(v.theta);
       p.x+=f.x*forward*dt;p.z+=f.z*forward*dt;p.y+=vertical*dt;p.y=Math.min(p.y,700);
       var lim=TRAVEL_LIMIT;if(Math.abs(p.x)>lim||Math.abs(p.z)>lim){v.theta+=Math.PI*.5*dt;}
-      var land=terrainH(p.x,p.z),ground=Math.max(land,waveH(p.x,p.z,now))+.04;
-      if(collide({x:p.x,z:p.z},2.0,p.y+.25,p.y+2.5)){message('A bumpy detour — back to the runway',2200);resetPlane();return 0;}
+      var land=landH(p.x,p.z),ground=Math.max(land,waveH(p.x,p.z,now))+.04;
+      if(collide({x:p.x,z:p.z},2.0,p.y+.25,p.y+2.5)){message('A bumpy detour — back to the runway',2200);if(v.obj.reset)v.obj.reset(v);else resetPlane();return 0;}
       if(p.y<=ground){
         if(land>=-.5&&vertical>-7&&v.pitch>-.4&&Math.abs(v.roll)<.5&&v.v<38){
           v.grounded=true;v.pitch=0;v.roll=0;p.y=ground;v.heave=Math.max(-3,vertical*.45);v.pitchRate=0;v.throttle=Math.min(v.throttle,.2);message('Nice landing! Hold Shift to brake.',2200);
-        }else{message('Rough landing — back to the runway',2200);resetPlane();return 0;}
+        }else{message('Rough landing — back to the runway',2200);if(v.obj.reset)v.obj.reset(v);else resetPlane();return 0;}
       }
     }
     g.rotation.set(-v.roll,v.theta,v.pitch,'YXZ');
@@ -1385,13 +1482,13 @@
       if (P.mode === 'foot') {
         cam.yaw = cam.userYaw;
         var eye = fwd(cam.yaw).multiplyScalar(0.18);
-        camera.position.set(P.x + eye.x, P.y + 1.62, P.z + eye.z);
+        camera.position.set(P.x + eye.x, P.y + eyeHeight(), P.z + eye.z);
         qy.setFromAxisAngle(new THREE.Vector3(0, 1, 0), cam.yaw);
         q.copy(qy).multiply(qz).multiply(base);
       } else {
         var vv = P.vehicle, vg = vv.obj.group;
         if (now - cam.lastDrag > 1.5) cam.userYaw = lerpAngle(cam.userYaw, 0, 2.5 * dt);
-        var off = vv.kind === 'plane'||vv.kind==='rover'||vv.kind==='helicopter' ? vv.obj.cockpitEye.clone() : vv.kind === 'boat' ? vv.obj.helmEye.clone() : vv.kind==='motorcycle'?new THREE.Vector3(-.36,2.1,0):vv.obj.blenderModel ? new THREE.Vector3(-.56,1.72,-.4) : new THREE.Vector3(-0.2, 2.05, 0);
+        var off = vv.kind === 'buggy' && vv.obj.cockpitEye ? vv.obj.cockpitEye.clone() : vv.kind === 'plane'||vv.kind==='rover'||vv.kind==='helicopter'||vv.kind==='ship'||vv.kind==='jetski' ? vv.obj.cockpitEye.clone() : vv.kind === 'boat' ? vv.obj.helmEye.clone() : vv.kind==='motorcycle'?new THREE.Vector3(-.36,2.1,0):vv.obj.blenderModel ? new THREE.Vector3(-.56,1.72,-.4) : new THREE.Vector3(-0.2, 2.05, 0);
         vg.updateMatrixWorld();
         camera.position.copy(vg.localToWorld(off));
         qy.setFromAxisAngle(new THREE.Vector3(0, 1, 0), cam.userYaw);
@@ -1401,11 +1498,11 @@
       return;
     }
     if (P.mode === 'foot') {
-      target.set(P.x, P.y + 1.6, P.z);
+      target.set(P.x, P.y + (isDog() ? 1.1 : 1.6), P.z);
       cam.yaw = cam.userYaw; heading = cam.yaw; lift = 0;
     } else {
       var v = P.vehicle, g = v.obj.group;
-      target.copy(g.position); target.y += v.kind === 'rover' ? 2.1 : 1.5;
+      target.copy(g.position); target.y += v.obj.camLift !== undefined ? v.obj.camLift : v.kind === 'rover' ? 2.1 : 1.5;
       if (now - cam.lastDrag > 1.5) cam.userYaw = lerpAngle(cam.userYaw, 0, 2.5 * dt);
       cam.yaw = v.theta + cam.userYaw; heading = cam.yaw;
     }
@@ -1424,7 +1521,7 @@
       if(hits.length)want.copy(target).addScaledVector(rayDirection,Math.max(.7,hits[0].distance-.6));
     }
     if(home)home.clipCamera(target,want);
-    if(expeditions&&(expeditions.world.realm()||expeditions.fortress.inside())){var rayDir=want.clone().sub(target),length=rayDir.length(),ray=new THREE.Ray(target,rayDir.normalize()),hit=new THREE.Vector3();for(var wall of COLLIDERS){var bounds=new THREE.Box3(new THREE.Vector3(wall.x1,wall.y1,wall.z1),new THREE.Vector3(wall.x2,wall.y2,wall.z2));if(ray.intersectBox(bounds,hit)){var hd=hit.distanceTo(target);if(hd<length){length=Math.max(.25,hd-.25);want.copy(target).addScaledVector(rayDir,length);}}}}
+    if(expeditions&&(expeditions.world.realm()||expeditions.fortress.inside()||expeditions.inside())){var rayDir=want.clone().sub(target),length=rayDir.length(),ray=new THREE.Ray(target,rayDir.normalize()),hit=new THREE.Vector3();for(var wall of COLLIDERS){var bounds=new THREE.Box3(new THREE.Vector3(wall.x1,wall.y1,wall.z1),new THREE.Vector3(wall.x2,wall.y2,wall.z2)),testRay=ray;if(wall.frame){var lo=frameLocal(wall.frame,target.x,target.z),ld=frameLocal(wall.frame,target.x+ray.direction.x,target.z+ray.direction.z);testRay=new THREE.Ray(new THREE.Vector3(lo.x,target.y-wall.frame.position.y,lo.z),new THREE.Vector3(ld.x-lo.x,ray.direction.y,ld.z-lo.z));}if(testRay.intersectBox(bounds,hit)){var hd=hit.distanceTo(testRay.origin);if(hd<length){length=Math.max(.25,hd-.25);want.copy(target).addScaledVector(rayDir,length);}}}}
     var k = P.mode === 'plane' ? 6 : 10;
     camera.position.lerp(want, Math.min(1, k * dt));
     if (P.mode === 'plane') camera.position.copy(want);
@@ -1577,20 +1674,32 @@
     fish.scale.set(1.6,.3,.65);poolFish.push(fish);
   }
 
-  function buildPebble() {
-    var g = new THREE.Group(), cream = std(0xe7c79d), brown = std(0x94745c), black = std(0x192c30,{roughness:.3});
+  // A dog built from parts: Pebble by default, or whatever the avatar designer asks for.
+  function buildDogModel(o) {
+    o = o || {}; var g = new THREE.Group(), cream = std(o.coat || 0xe7c79d), brown = std(o.points || 0x94745c), black = std(0x192c30,{roughness:.3}), muzzleMat = std(o.muzzle || 0xffe4bc);
     var body = mesh(new THREE.SphereGeometry(1,16,12),cream,0, .85,0,g); body.scale.set(.86,.56,.47);
+    if (o.spots) {
+      // Round, flat spots lying on the body's surface: discs placed along the scaled sphere and turned to face its surface normal.
+      var bodyR = new THREE.Vector3(.86,.56,.47), bodyC = new THREE.Vector3(0,.85,0);
+      [[.35,.9,.3,.17],[-.45,.85,-.4,.2],[.6,.55,-.65,.15],[-.7,.5,.55,.18],[.1,.6,.85,.14],[-.15,.75,-.75,.13],[.8,.35,.3,.12]].forEach(function (sd) {
+        var d = new THREE.Vector3(sd[0],sd[1],sd[2]).normalize(), pos = new THREE.Vector3(d.x*bodyR.x, d.y*bodyR.y, d.z*bodyR.z).add(bodyC), nrm = new THREE.Vector3(d.x/(bodyR.x*bodyR.x), d.y/(bodyR.y*bodyR.y), d.z/(bodyR.z*bodyR.z)).normalize();
+        var spot = new THREE.Mesh(new THREE.CircleGeometry(sd[3], 18), std(o.points || 0x94745c, { roughness: .9, side: THREE.DoubleSide })); spot.position.copy(pos).addScaledVector(nrm, .012); spot.lookAt(pos.clone().add(nrm)); g.add(spot);
+      });
+    }
     var head = new THREE.Group(); head.position.set(.69,1.26,0); g.add(head);
-    var skull = mesh(new THREE.SphereGeometry(.51,16,12),cream,0,0,0,head);
-    mesh(new THREE.SphereGeometry(.29,12,8),std(0xffe4bc),.38,-.16,0,head).scale.set(1,.8,1);
+    mesh(new THREE.SphereGeometry(.51,16,12),cream,0,0,0,head);
+    mesh(new THREE.SphereGeometry(.29,12,8),muzzleMat,.38,-.16,0,head).scale.set(1,.8,1);
     mesh(new THREE.SphereGeometry(.12,10,8),black,.62,-.10,0,head);
     var ears=[];
     [-1,1].forEach(function(side){
       mesh(new THREE.SphereGeometry(.1,12,8),black,.32,.13,.34*side,head);
       mesh(new THREE.SphereGeometry(.028,6,4),std(0xffffff),.38,.17,.39*side,head);
-      var ear=mesh(new THREE.SphereGeometry(.3,12,8),brown,-.18,.13,.44*side,head); ear.scale.set(.7,1.6,.45); ears.push(ear);
+      var ear = o.ears === 'up' ? mesh(new THREE.ConeGeometry(.18,.5,8),brown,-.12,.5,.3*side,head) : mesh(new THREE.SphereGeometry(.3,12,8),brown,-.18,.13,.44*side,head);
+      if (o.ears === 'up') ear.rotation.z = -.15; else ear.scale.set(.7,1.6,.45);
+      ears.push(ear);
     });
-    var scarf=mesh(new THREE.TorusGeometry(.36,.095,8,20),std(0x48aaa3),.46,1,0,g); scarf.rotation.y=Math.PI/2;
+    if (o.face === 'outlaw') { var dband = std(o.faceColor || 0xb03030, { roughness: .8 }); var dcover = mesh(new THREE.SphereGeometry(.34,14,10), dband, .34, -.2, 0, head); dcover.scale.set(1,.5,1); var dtri = mesh(new THREE.ConeGeometry(.26,.36,4), dband, .3, -.48, 0, head); dtri.rotation.x = Math.PI; dtri.scale.set(1,1,.55); }
+    if (o.scarf !== 'none') { var scarf=mesh(new THREE.TorusGeometry(.36,.095,8,20),std(o.scarf || 0x48aaa3),.46,1,0,g); scarf.rotation.y=Math.PI/2; }
     var legs=[];
     [[.48,.3],[.48,-.3],[-.52,.3],[-.52,-.3]].forEach(function(p){
       var leg=new THREE.Group(); leg.position.set(p[0],.7,p[1]); g.add(leg);
@@ -1599,10 +1708,43 @@
     });
     var tail=new THREE.Group(); tail.position.set(-.74,1.02,0); g.add(tail);
     var tip=mesh(new THREE.SphereGeometry(.2,10,8),brown,-.28,.18,0,tail); tip.scale.set(2.3,.7,.7); tip.rotation.z=-.5;
-    g.position.set(COAST.x,terrainH(COAST.x,COAST.z),COAST.z); scene.add(g);
-    return { group:g, head:head, ears:ears, tail:tail, legs:legs, theta:Math.PI, walk:0 };
+    if (o.size) g.scale.setScalar(o.size);
+    return { group:g, head:head, ears:ears, tail:tail, legs:legs };
+  }
+  function buildPebble() {
+    var d = buildDogModel();
+    d.group.position.set(COAST.x,terrainH(COAST.x,COAST.z),COAST.z); scene.add(d.group);
+    return { group:d.group, head:d.head, ears:d.ears, tail:d.tail, legs:d.legs, theta:Math.PI, walk:0 };
   }
   var pebble = buildPebble();
+  // ── The avatar: who you play as (a ranger you design, or Pebble in dog mode, with the ranger as companion). ──
+  var AVATAR_KEY='dogdash2.avatar.v1', AVATAR_DEFAULT={mode:'ranger',name:'Ranger',suit:0x3ea8c8,accent:0xffa64a,skin:0xd9a279,hair:'none',hairColor:0x3a2a1a,hat:'helmet',backpack:true,face:'none',faceColor:0xb03030,dogFace:'none',coat:0xe7c79d,points:0x94745c,ears:'floppy',scarf:0x48aaa3,spots:false,size:1};
+  var AVATAR=Object.assign({},AVATAR_DEFAULT);try{var savedAv=JSON.parse(localStorage.getItem(AVATAR_KEY)||'null');if(savedAv&&typeof savedAv==='object')Object.keys(AVATAR_DEFAULT).forEach(function(k){if(savedAv[k]!==undefined)AVATAR[k]=savedAv[k];});}catch(e){}
+  function isDog(){return AVATAR.mode==='dog';}
+  function eyeHeight(){return isDog()?0.95*(AVATAR.size||1):1.62;}
+  function swapModel(into,built){while(into.group.children.length)into.group.remove(into.group.children[0]);built.group.children.slice().forEach(function(ch){into.group.add(ch);});into.group.scale.copy(built.group.scale);into.head=built.head;}
+  function applyAvatar(){
+    var dogOpts={coat:AVATAR.coat,points:AVATAR.points,ears:AVATAR.ears,scarf:AVATAR.scarf,spots:AVATAR.spots,size:AVATAR.size,face:AVATAR.dogFace,faceColor:AVATAR.faceColor};
+    var rangerOpts={suit:AVATAR.suit,accent:AVATAR.accent,skin:AVATAR.skin,hair:AVATAR.hair,hairColor:AVATAR.hairColor,hat:AVATAR.hat,backpack:AVATAR.backpack,face:AVATAR.face,faceColor:AVATAR.faceColor,rifle:false};
+    if(isDog()){var d=buildDogModel(dogOpts);swapModel(player,d);player.limbs={arms:[d.legs[2],d.legs[3]],legs:[d.legs[0],d.legs[1]]};player.isDog=true;
+      var r=buildRanger(rangerOpts);swapModel(pebble,r);pebble.legs=r.limbs.legs;pebble.ears=[];pebble.tail=new THREE.Group();pebble.group.scale.setScalar(1);pebble.isRanger=true;}
+    else{var r2=buildRanger(rangerOpts);swapModel(player,r2);player.limbs=r2.limbs;player.isDog=false;player.group.scale.setScalar(1);
+      var d2=buildDogModel();swapModel(pebble,d2);pebble.legs=d2.legs;pebble.ears=d2.ears;pebble.tail=d2.tail;pebble.group.scale.setScalar(1);pebble.isRanger=false;}
+    try{localStorage.setItem(AVATAR_KEY,JSON.stringify(AVATAR));}catch(e){}
+  }
+  applyAvatar();
+  // Avatar designer dialog: live preview via the cast camera orbiting the player.
+  (function(){var dlg=document.getElementById('avatar-dialog');if(!dlg)return;var $=function(id){return document.getElementById(id);};
+    function hex(n){return '#'+('000000'+(n>>>0).toString(16)).slice(-6);}function num(h){return parseInt(h.slice(1),16);}
+    function fill(){$('av-name').value=AVATAR.name;$('av-suit').value=hex(AVATAR.suit);$('av-accent').value=hex(AVATAR.accent);$('av-skin').value=hex(AVATAR.skin);$('av-hair').value=AVATAR.hair;$('av-haircolor').value=hex(AVATAR.hairColor);$('av-hat').value=AVATAR.hat;$('av-backpack').checked=AVATAR.backpack!==false;$('av-face').value=AVATAR.face||'none';$('av-facecolor').value=hex(AVATAR.faceColor);$('av-dogface').value=AVATAR.dogFace||'none';$('av-dogfacecolor').value=hex(AVATAR.faceColor);$('av-coat').value=hex(AVATAR.coat);$('av-points').value=hex(AVATAR.points);$('av-ears').value=AVATAR.ears;$('av-scarf').value=hex(AVATAR.scarf);$('av-spots').checked=!!AVATAR.spots;$('av-size').value=AVATAR.size||1;dlg.querySelectorAll('[name=avatar-mode]').forEach(function(r){r.checked=r.value===AVATAR.mode;});$('avatar-ranger').style.display=AVATAR.mode==='dog'?'none':'grid';$('avatar-dog').style.display=AVATAR.mode==='dog'?'grid':'none';}
+    function read(){AVATAR.name=$('av-name').value.trim()||'Ranger';AVATAR.suit=num($('av-suit').value);AVATAR.accent=num($('av-accent').value);AVATAR.skin=num($('av-skin').value);AVATAR.hair=$('av-hair').value;AVATAR.hairColor=num($('av-haircolor').value);AVATAR.hat=$('av-hat').value;AVATAR.backpack=$('av-backpack').checked;AVATAR.face=$('av-face').value;AVATAR.dogFace=$('av-dogface').value;AVATAR.faceColor=num(AVATAR.mode==='dog'?$('av-dogfacecolor').value:$('av-facecolor').value);AVATAR.coat=num($('av-coat').value);AVATAR.points=num($('av-points').value);AVATAR.ears=$('av-ears').value;AVATAR.scarf=num($('av-scarf').value);AVATAR.spots=$('av-spots').checked;AVATAR.size=Number($('av-size').value)||1;var m=dlg.querySelector('[name=avatar-mode]:checked');AVATAR.mode=m?m.value:'ranger';$('avatar-ranger').style.display=AVATAR.mode==='dog'?'none':'grid';$('avatar-dog').style.display=AVATAR.mode==='dog'?'grid':'none';applyAvatar();}
+    dlg.addEventListener('input',read);dlg.addEventListener('change',read);
+    function openAvatar(){if(dlg.open)return;var map=document.getElementById('harbor-map');if(map&&map.open)map.close();fill();if(!CAST.length)buildCastList();var idx=CAST.findIndex(function(e){return e.obj===player.group;});if(idx>=0&&!cast.on){enterCast();cast.idx=idx;showCast();}dlg.show();}
+    function closeAvatar(){if(dlg.open)dlg.close();if(cast.on)exitCast();message((isDog()?'Dog mode: you are Pebble. Your ranger follows you.':'You are '+AVATAR.name+'.')+' Press B to change your look.',3200);}
+    $('avatar-done').addEventListener('click',closeAvatar);$('avatar-reset').addEventListener('click',function(){Object.assign(AVATAR,AVATAR_DEFAULT);fill();applyAvatar();});
+    var opener=document.getElementById('avatar-open');if(opener)opener.addEventListener('click',openAvatar);
+    window.addEventListener('keydown',function(e){if(e.code==='KeyB'&&!e.repeat&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){if(dlg.open)closeAvatar();else openAvatar();}});
+    window.openAvatarDesigner=openAvatar;})();
   var adventure = { stage:'coast', trust:0, lead:1, played:false, playTime:0, glow:0, lastX:P.x, lastZ:P.z };
   var toy = mesh(new THREE.SphereGeometry(.22,12,8),std(0xed9a62),0,0,0,scene); toy.visible=false;
   var treat = mesh(new THREE.DodecahedronGeometry(.12),std(0xecc38a),0,0,0,scene); treat.visible=false;
@@ -1648,11 +1790,11 @@
     cam.userYaw=Math.atan2(-(pebble.group.position.z-P.z),pebble.group.position.x-P.x);
     P.theta=cam.userYaw;player.group.rotation.y=P.theta;
     cam.pitch=.16;
-    message('Good dog, Pebble. A little scratch behind the ears.',2800);coastChime();return true;
+    message(isDog()?'Pebble leans in for a scratch. Good ranger.':'Good dog, Pebble. A little scratch behind the ears.',2800);coastChime();return true;
   }
   function updatePetting(){
     var on=now<petUntil;petArm.visible=petHand.visible=on;
-    player.limbs.arms[0].visible=!on;
+    if(!player.isDog)player.limbs.arms[0].visible=!on;
     if(!on){if(petWasActive)player.group.visible=!view.fp&&P.mode==='foot';petWasActive=false;return false;}
     petWasActive=true;player.group.visible=true;
     pebble.head.rotation.z=.12+Math.sin(now*6)*.08;
@@ -1676,7 +1818,7 @@
     if(s==='play'&&near&&!adventure.played) return 'E · Toss Pebble’s ball';
     if(s==='play'&&near&&adventure.played&&adventure.playTime>4) return 'E · Give your new friend a scratch';
     if(s==='garden'&&Math.hypot(P.x-shell.position.x,P.z-shell.position.z)<4) return 'E · Listen to the pearly shell';
-    if((s==='home'||s==='done')&&canPetPebble()) return 'E · Pet Pebble';
+    if((s==='home'||s==='done')&&canPetPebble()) return isDog()?'E · Nuzzle your ranger':'E · Pet Pebble';
     return '';
   }
   function interactCoast() {
@@ -1700,13 +1842,14 @@
     var step=Math.min(speed*dt,Math.max(0,dist-(stop||0)));
     if(dist>.01) {p.x+=dx/dist*step;p.z+=dz/dist*step;}
     var pt={x:p.x,z:p.z}; collide(pt,.55,p.y+.1,p.y+1.5); p.x=pt.x;p.z=pt.z;
-    p.y=Math.max(terrainH(p.x,p.z),.1); pebble.walk+=step*6;
+    p.y=Math.max(terrainH(p.x,p.z),platformY(p.x,p.z,P.y+1.2),.1); pebble.walk+=step*6;
     pebble.legs.forEach(function(l,i){l.rotation.z=Math.sin(pebble.walk+(i===0||i===3?0:Math.PI))*(step>.001?.48:.04);});
     pebble.group.rotation.y=pebble.theta;
     p.y+=Math.abs(Math.sin(pebble.walk))*(step>.001?.06:0);
   }
   function updateCoast(dt) {
     if(updatePetting())return;
+    if(isDog()&&adventure.stage!=='done'&&adventure.stage!=='home'){adventure.stage='done';adventure.trust=3;var pg0=pebble.group.position;if(Math.hypot(pg0.x-P.x,pg0.z-P.z)>30)pg0.set(P.x+2,P.y,P.z+2);}
     var s=adventure.stage, p=pebble.group.position, dist=pebbleDistance();
     var moving=Math.hypot(P.x-adventure.lastX,P.z-adventure.lastZ)/Math.max(dt,.001);
     adventure.lastX=P.x;adventure.lastZ=P.z;
@@ -1753,15 +1896,17 @@
     if(s==='home'||s==='done') {
       if(P.mode==='buggy') {
         // A visible passenger; the same companion steps out when the player does.
-        buggy.group.updateMatrixWorld();
-        p.copy(buggy.group.localToWorld(buggy.blenderModel?new THREE.Vector3(-.48,1.12,.4):new THREE.Vector3(-.7,1.5,0)));
-        pebble.group.rotation.copy(buggy.group.rotation); pebble.group.scale.setScalar(buggy.blenderModel?.45:.65);
+        var ride=P.vehicle.obj,rideGroup=ride.group;rideGroup.updateMatrixWorld();
+        p.copy(rideGroup.localToWorld(ride.companionSeat?ride.companionSeat.clone():ride.blenderModel?new THREE.Vector3(-.48,1.12,.4):new THREE.Vector3(-.7,1.5,0)));
+        pebble.group.rotation.copy(rideGroup.rotation); pebble.group.scale.setScalar(ride.companionSeat||ride.blenderModel?.45:.65);
+      } else if((P.mode==='ship'||P.mode==='jetski')&&P.vehicle.obj.companionSeat){
+        var vessel=P.vehicle.obj.group;vessel.updateMatrixWorld();p.copy(vessel.localToWorld(P.vehicle.obj.companionSeat.clone()));pebble.group.scale.setScalar(P.vehicle.obj.companionScale||.8);pebble.group.rotation.copy(vessel.rotation);
       } else if(P.mode==='rover'){
         rover.group.updateMatrixWorld();p.copy(rover.group.localToWorld(rover.companionSeat.clone()));pebble.group.scale.setScalar(.48);pebble.group.rotation.copy(rover.group.rotation);
       } else if(P.mode==='helicopter'){
         var hg=V.helicopter.obj.group;hg.updateMatrixWorld();p.copy(hg.localToWorld(new THREE.Vector3(.2,1.42,.43)));pebble.group.scale.setScalar(.3);pebble.group.rotation.copy(hg.rotation);
       } else if(P.mode==='plane'){
-        plane.group.updateMatrixWorld();p.copy(plane.group.localToWorld(plane.companionSeat.clone()));pebble.group.scale.setScalar(.35);pebble.group.rotation.copy(plane.group.rotation);
+        var craft=P.vehicle.obj;craft.group.updateMatrixWorld();p.copy(craft.group.localToWorld(craft.companionSeat.clone()));pebble.group.scale.setScalar(.35);pebble.group.rotation.copy(craft.group.rotation);
       } else if(P.mode==='boat'){
         boat.group.updateMatrixWorld();p.copy(boat.group.localToWorld(boat.companionSeat.clone()));pebble.group.scale.setScalar(.48);pebble.group.rotation.copy(boat.group.rotation);
       } else {
@@ -1770,6 +1915,9 @@
       }
       if(s==='home'&&Math.hypot(P.x-4,P.z-4)<15&&pebbleDistance()<12&&(P.mode==='foot'||P.mode==='buggy')) nextCoast('done','Welcome home, Pebble. Every adventure leaves room for a new friend.');
     }
+    // Dog mode: the dog (you) takes the companion seat; the ranger is already shown driving as the pilot figure.
+    if(isDog()&&P.mode!=='foot'&&(s==='home'||s==='done')){player.group.position.copy(pebble.group.position);player.group.rotation.copy(pebble.group.rotation);player.group.scale.copy(pebble.group.scale);player.group.visible=!view.fp&&!cast.on;pebble.group.visible=false;}
+    else if(isDog()){pebble.group.visible=true;if(P.mode==='foot')player.group.scale.setScalar(AVATAR.size||1);}
     pebble.head.rotation.z=s==='trust'?-.25:Math.sin(now*1.7)*.075;
     pebble.head.rotation.x=dist<8?Math.sin(now*.9)*.13:0;
     pebble.tail.rotation.x=Math.sin(now*(s==='hello'?3:10))*(s==='hello'?.13:.65);
@@ -1855,14 +2003,22 @@
     bridge:RETURN_BRIDGE,bridgeHeight:bridgeHeight,platforms:PLATFORMS,
     island:WILD_ISLAND,dock:WILD_DOCK,rescue:rescue,home:home,terrainH:terrainH,waveH:waveH,lerpAngle:lerpAngle,colliders:COLLIDERS,message:message,chime:coastChime,
     damagePlayer:damagePlayer,healPlayer:healPlayer,exitVehicle:exitVehicle,teleportTo:teleportTo,exitCast:function(){if(cast.on)exitCast();},clock:function(){return now;}}):null;
-  var expeditions=window.createExpeditions({THREE:THREE,scene:scene,P:P,terrainH:terrainH,home:home,rescue:rescue,wild:wild,adventure:adventure,pebble:pebble,
+  // Scenery that looks solid is solid: any large named building, rock or pillar that no module gave a collider gets one from its bounding box.
+  function solidifyScenery(){var OK=/house|hut|cottage|cabin|shed|hangar|barn|wall|roof|rock|boulder|statue|tower|chimney|pillar|column|totem|stall|market|tent|kiosk|booth|crate|barrel|vat|tank|silo|fence|garage|hotel|cinema|temple|pyramid|castle|fort|lighthouse|bunker/i,box=new THREE.Box3(),n=0;
+    scene.children.forEach(function(o){if(!(o.isMesh||o.isGroup)||o.isInstancedMesh||!o.visible||o.userData.noSolid||!OK.test(o.name||''))return;for(var k in V)if(V[k]&&V[k].obj&&V[k].obj.group===o)return;box.setFromObject(o);if(box.isEmpty())return;var sx=box.max.x-box.min.x,sz=box.max.z-box.min.z,sy=box.max.y-box.min.y;if(sx<2||sz<2||sy<1||sx>60||sz>60)return;
+      var has=COLLIDERS.some(function(c){if(c.frame)return false;var ccx=(c.x1+c.x2)/2,ccz=(c.z1+c.z2)/2;return ccx>box.min.x-.5&&ccx<box.max.x+.5&&ccz>box.min.z-.5&&ccz<box.max.z+.5&&c.y2>box.min.y&&c.y1<box.max.y;});
+      if(has)return;COLLIDERS.push({x1:box.min.x,x2:box.max.x,y1:box.min.y,y2:box.max.y,z1:box.min.z,z2:box.max.z});if(sy<3.5&&sx<10&&sz<10){var top=box.max.y;PLATFORMS.push({x1:box.min.x,x2:box.max.x,z1:box.min.z,z2:box.max.z,yAt:function(){return top;}});}n++;});return n;}
+
+  var expeditions=window.createExpeditions({THREE:THREE,scene:scene,P:P,terrainH:terrainH,fbm:fbm,home:home,rescue:rescue,wild:wild,adventure:adventure,pebble:pebble,
     env:env,player:player,platforms:PLATFORMS,buildRanger:buildRanger,buildGnardog:buildGnardog,V:V,teleportTo:teleportTo,
-    message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return fwd(cam.yaw);},clock:function(){return now;},
-    clearInput:function(){keys={};pressed={};},
-    travel:function(x,z){if(cast.on)exitCast();home.leave();if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.vehicle=null;P.mode='foot';P.x=x;P.z=z;P.y=terrainH(x,z);player.group.position.set(x,P.y,z);health.downUntil=0;healPlayer(5);setView(false,true);setHUD('foot');cam.userYaw=0;cam.pitch=.28;},
+    message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,bounceOff:bounceOff,HOME:HOME,platformY:platformY,buildDogModel:buildDogModel,dogMode:isDog,avatar:AVATAR,demolish:demolish,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return fwd(cam.yaw);},pitch:function(){return view.fp?-cam.pitch:0;},clock:function(){return now;},
+    clearInput:function(){keys={};pressed={};},input:function(){return keys;},fwd:fwd,waveH:waveH,
+    travel:function(x,z,face){if(cast.on)exitCast();home.leave();if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.vehicle=null;P.mode='foot';P.x=x;P.z=z;P.y=terrainH(x,z);player.group.position.set(x,P.y,z);health.downUntil=0;healPlayer(5);setView(false,true);setHUD('foot');cam.userYaw=face?Math.atan2(-(face.z-z),face.x-x):0;if(face){P.theta=cam.userYaw;player.group.rotation.y=P.theta;}cam.pitch=.28;},
+    firstPerson:function(){return view.fp;},setView:setView,camera:camera,resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
     startCoast:function(){if(adventure.stage==='coast')startTripButton.click();},
-    freePrompt:function(){return P.vehicle?'E · Get out and explore':canPetPebble()?'E · Pet Pebble':nearestVehicle()?'E · Ride '+nearestVehicle().name:'';}
+    freePrompt:function(){return P.vehicle?'E · Get out and explore':canPetPebble()?(isDog()?'E · Nuzzle your ranger':'E · Pet Pebble'):nearestVehicle()?(nearestVehicle().locked?'🔒 '+nearestVehicle().name+' is locked':'E · Ride '+nearestVehicle().name):'';}
   });
+  solidifyScenery();
   var baseStateText=window.render_game_to_text;
   window.render_game_to_text=function(){var state=JSON.parse(baseStateText());if(home)state.house=home.state();if(rescue)state.gnardogRescue=rescue.state();if(wild)state.wildIsland=wild.state();state.expeditions=expeditions.save();state.motorcycle={airborne:!!V.motorcycle.airborne,landings:V.motorcycle.landings||0,suspension:V.motorcycle.springOffset||0};state.health={hearts:health.value,max:health.max,down:!!health.downUntil};state.petting={active:now<petUntil,count:petCount};return JSON.stringify(state);};
 
@@ -1922,17 +2078,21 @@
         else if (!expeditions.interact()&&!(home&&home.interact())&&!(wild&&wild.interact())&&!(rescue&&rescue.interact())&&!(expeditions.coastal()?interactCoast():canPetPebble()&&petPebble())) { var nv = nearestVehicle(); if (nv) enterVehicle(nv); else message('Walk closer to an activity, or choose an adventure on the harbor map.', 1600); }
       }
       if(pressed.KeyF)expeditions.shoot();
-      if(!expeditions.world.realm()){
+      if(pressed.KeyQ)expeditions.swap();
+      if(!expeditions.locked()){
       if (pressed.Digit1) teleportTo(V.buggy);
       if (pressed.Digit2) teleportTo(V.boat);
       if (pressed.Digit3) teleportTo(V.plane);
       if (pressed.Digit4) teleportTo(V.motorcycle);
       if (pressed.Digit5) teleportTo(V.rover);
       if (pressed.Digit6) teleportTo(V.helicopter);
+      if (pressed.Digit7 && V.jet) teleportTo(V.jet);
       if (pressed.KeyR&&P.mode==='helicopter'){var h=V.helicopter;h.obj.group.position.set(155,expeditions.world.roof+.12,44);h.v=h.vertical=0;h.grounded=true;}
       }
       if (pressed.KeyR&&P.mode==='rover'){resetRover();message('Rover back beside the runway',1800);}
-      if (pressed.KeyR && P.mode === 'plane') { resetPlane(); message('Back on the runway', 1200); }
+      if (pressed.KeyR&&(P.mode==='ship'||P.mode==='jetski')){P.vehicle.obj.moor();message(P.vehicle.name+' is back at its berth',2000);}
+      if (pressed.KeyR && P.mode === 'plane') { if (P.vehicle.obj.reset) P.vehicle.obj.reset(P.vehicle); else resetPlane(); message('Back on the runway', 1200); }
+      if (pressed.KeyR && P.mode === 'boat' && V.boat.home) { boat.group.position.x = V.boat.home.x; boat.group.position.z = V.boat.home.z; V.boat.theta = V.boat.home.theta; V.boat.v = 0; message('Cove Runner is back at the home dock', 1800); }
     }
     pressed = {};
 
@@ -1945,6 +2105,7 @@
       else if (P.mode === 'boat') speed = updateBoat(P.vehicle, dt);
       else if (P.mode === 'plane') speed = updatePlane(P.vehicle, dt);
       else if(P.mode==='helicopter')speed=updateHelicopter(P.vehicle,dt);
+      else if(P.vehicle&&P.vehicle.obj.drive)speed=P.vehicle.obj.drive(P.vehicle,dt);
       // keep the player's position pinned to the vehicle so gnardogs and the exit logic know where we are
       if (P.vehicle) { P.x = P.vehicle.obj.group.position.x; P.z = P.vehicle.obj.group.position.z; P.y = P.vehicle.obj.group.position.y; }
       var bld = buildingAt(P.x, P.z);
@@ -1965,6 +2126,7 @@
     if(rescue)rescue.update(dt);
     if(wild)wild.update(dt);
     if (!cast.on) updateCoast(dt);
+    updateDebris(dt);
     expeditions.update(dt);
     updateGnardogs(dt);
     updateNPCs(dt);
@@ -1981,7 +2143,7 @@
     updateWater(now);
 
     speedEl.textContent = Math.round(speed * 3.6);
-    flightEl.hidden=P.mode!=='plane'&&P.mode!=='helicopter';if(P.mode==='helicopter')flightEl.textContent=(V.helicopter.grounded?'Landed · E exits':'Flying · Space rises / Shift descends')+' · Height '+Math.round(V.helicopter.obj.group.position.y)+' m';if(P.mode==='plane')flightEl.textContent='Power '+Math.round(V.plane.throttle*100)+'% · '+(V.plane.grounded?'On ground':V.plane.v<15?'Low speed — add power':'Flying')+' · Alt '+Math.max(0,Math.round(plane.group.position.y-terrainH(plane.group.position.x,plane.group.position.z)))+' m';
+    flightEl.hidden=P.mode!=='plane'&&P.mode!=='helicopter';if(P.mode==='helicopter')flightEl.textContent=(V.helicopter.grounded?'Landed · E exits':'Flying · Space rises / Shift descends')+' · Height '+Math.round(V.helicopter.obj.group.position.y)+' m';if(P.mode==='plane'){var ac=P.vehicle,ag=ac.obj.group.position;flightEl.textContent='Power '+Math.round(ac.throttle*100)+'% · '+(ac.grounded?'On ground':ac.v<15?'Low speed — add power':'Flying')+' · Alt '+Math.max(0,Math.round(ag.y-terrainH(ag.x,ag.z)))+' m'+(ac.bombs!==undefined?' · Bombs '+ac.bombs+' (F)':'');}
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }

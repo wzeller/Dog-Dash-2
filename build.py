@@ -10,6 +10,12 @@ buggy += '\n' + (root / 'assets' / 'boat' / 'boat-model.js').read_text() + '\n' 
 buggy += '\n' + (root / 'assets' / 'plane' / 'plane-model.js').read_text() + '\n' + (root / 'assets' / 'plane' / 'plane-runtime.js').read_text()
 buggy += '\n' + (root / 'assets' / 'rover' / 'rover-model.js').read_text() + '\n' + (root / 'assets' / 'rover' / 'rover-runtime.js').read_text()
 buggy += '\n' + (root / 'assets' / 'motorcycle' / 'motorcycle-model.js').read_text() + '\n' + (root / 'assets' / 'motorcycle' / 'motorcycle-runtime.js').read_text()
+buggy += '\n' + (root / 'assets' / 'atv' / 'atv-model.js').read_text() + '\n' + (root / 'assets' / 'atv' / 'atv-runtime.js').read_text()
+for name in ['battlecar','jetski','jet','fighter','battleship','transport']:
+    buggy += '\n' + (root / 'assets' / name / (name + '-model.js')).read_text() + '\n' + (root / 'assets' / name / (name + '-runtime.js')).read_text()
+for name in ['rangers_tank','toys_tank','steel_tank','dogs_tank','rangers_boat','toys_boat','steel_boat','dogs_boat','rangers_plane','toys_plane','steel_plane','dogs_plane','rangers_carrier','toys_carrier','steel_carrier','dogs_carrier']:
+    buggy += '\n' + (root / 'assets' / 'fleet' / (name + '-model.js')).read_text()
+buggy += '\n' + (root / 'assets' / 'fleet' / 'fleet-runtime.js').read_text()
 buggy += '\n' + (root / 'assets' / 'house' / 'house-model.js').read_text() + '\n' + (root / 'assets' / 'house' / 'house-runtime.js').read_text()
 buggy += '\n' + (root / 'assets' / 'house' / 'covered-dock.js').read_text()
 buggy += '\n' + (root / 'assets' / 'mission' / 'world-signs.js').read_text()
@@ -21,6 +27,8 @@ buggy += '\n' + (root / 'assets' / 'mission' / 'fishing-village.js').read_text()
 buggy += '\n' + (root / 'assets' / 'helicopter' / 'helicopter-model.js').read_text()
 buggy += '\n' + (root / 'assets' / 'helicopter' / 'helicopter-runtime.js').read_text()
 buggy += '\n' + (root / 'assets' / 'mission' / 'fortress-island.js').read_text()
+for name in ['creature-kit','death-trap-island','colossus-isle','sky-world','dog-rescue-level','boardwalk','gnardog-derby','red-planet','crystal-battle','mammoth-isle','bridges','arcade-level','verdant-isle','godzilla','whales','warfare','oogalopolis','campaign','motor-pool','powerups','alliance-isle','monorail','transport','armory-island']:
+    buggy += '\n' + (root / 'assets' / 'mission' / (name + '.js')).read_text()
 buggy += '\n' + (root / 'assets' / 'mission' / 'island-adventures.js').read_text()
 buggy += '\n' + (root / 'assets' / 'mission' / 'expeditions.js').read_text()
 

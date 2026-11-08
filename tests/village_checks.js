@@ -1,5 +1,6 @@
 try{
   function check(ok,m){if(!ok)throw new Error(m);}
+expeditions.campaign.setFree(true);
   function foot(x,z){if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.mode='foot';P.vehicle=null;P.x=x;P.z=z;P.y=terrainH(x,z);}
   function tick(n){for(var i=0;i<n;i++){now+=.05;expeditions.update(.05);}}
   function act(x,z){foot(x,z);updateCoastHUD();check(!promptEl.hidden&&promptEl.textContent.startsWith('E ·'),'No visible interaction at '+x+','+z);pressed.KeyE=true;frame();}

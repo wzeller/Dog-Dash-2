@@ -11,6 +11,15 @@ platform(-12,21,-10,10,function(){return .12;});
 platform(-5.5,5.5,-13.2,-10,function(){return .06;});
 L.upper.forEach(function(b){platform(b.x1,b.x2,b.z1,b.z2,function(){return 4.2;});});
 platform(-10,-7,-7,3,function(x,z){return Math.max(.12,(z+7)*.42);});
+// The roof is solid: a platform that follows the real roof surface (a downward raycast onto the roof meshes), so you can land or stand on it,
+// plus a collider under the ridge so nothing passes through from inside or below.
+(function(){var roofMeshes=[];model.group.updateMatrixWorld(true);model.group.traverse(function(o){if(o.isMesh&&/roof|chimney|dormer|eave/i.test(o.name||'')||(o.parent&&/roof/i.test(o.parent.name||'')&&o.isMesh))roofMeshes.push(o);});
+  if(!roofMeshes.length)model.group.traverse(function(o){if(o.isMesh){var b=new T.Box3().setFromObject(o);if(b.min.y>O.y+7.9&&b.max.y-b.min.y<6)roofMeshes.push(o);}});
+  if(!roofMeshes.length)return;var box=new T.Box3();roofMeshes.forEach(function(m){box.union(new T.Box3().setFromObject(m));});
+  var ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),from=new T.Vector3(),cache={};
+  c.platforms.push({x1:box.min.x,x2:box.max.x,z1:box.min.z,z2:box.max.z,yAt:function(x,z){var k=Math.round(x*2)+'/'+Math.round(z*2);if(cache[k]!==undefined)return cache[k];from.set(x,box.max.y+2,z);ray.set(from,down);ray.far=box.max.y-box.min.y+4;var hits=ray.intersectObjects(roofMeshes,false);var y=hits.length?hits[0].point.y:-1e9;cache[k]=y;return y;}});
+  c.colliders.push({x1:box.min.x+.3,x2:box.max.x-.3,y1:box.min.y-.2,y2:box.min.y+.6,z1:box.min.z+.3,z2:box.max.z-.3});
+  window.DOGDASH_HOUSE_ROOF={box:box,meshes:roofMeshes.length};})();
 [[0,3.3,0],[0,7.4,4],[17,3,-3]].forEach(function(p){var light=new T.PointLight(0xffeed3,.65,22,2);light.position.set(O.x+p[0],O.y+p[1],O.z+p[2]);c.scene.add(light);});
 var active=false,action='',timer=0,dogMode='follow',dogTimer=0,counts={snacks:0,treats:0,meals:0,fetch:0,tug:0,slides:0},parked=false,oldFP=false;
 var ball=new T.Mesh(new T.SphereGeometry(.19,12,8),new T.MeshStandardMaterial({color:0xee8352}));c.scene.add(ball);ball.visible=false;

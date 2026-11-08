@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 test=r'''
 try {
   function check(ok,message){if(!ok)throw new Error(message);}
-  var v=V.motorcycle,g=v.obj.group;
+  expeditions.campaign.setFree(true);var v=V.motorcycle,g=v.obj.group;
   check(v.obj.blenderModel&&v.obj.parts.rear_shock,'Blender motorcycle rig missing');
   check(g.visible&&!wild.state().complete,'Fresh game must offer bike without completing rescue');
   pressed.Digit4=true;frame();check(P.vehicle===v,'Fresh game shortcut is gated');
@@ -16,7 +16,7 @@ try {
   wild.restore({complete:true,active:false,stage:'done',ferryX:175,dogs:Array.from({length:6},function(){return {tamed:true,boarded:true};})});
   check(g.visible,'Completed save hides bike');
   wild.restore({complete:false,active:true,stage:'depart',ferryX:180.1,dogs:Array.from({length:6},function(){return {tamed:true,boarded:true};})});
-  wild.update(.05);check(wild.state().complete&&!wild.isActive()&&wild.state().stage==='done','Rescue completion still requires collecting bike');
+  for(var voyageStep=0;voyageStep<4000&&!wild.state().complete;voyageStep++)wild.update(.1);check(wild.state().complete&&!wild.isActive()&&wild.state().stage==='done','Rescue completion still requires collecting bike');
   function reset(x,z){g.position.set(x,drivingH(x,z)+.03,z);g.rotation.set(0,0,0);v.theta=0;v.v=0;v.airborne=undefined;v.jumpHeld=false;v.groundVelocity=0;keys={};teleportTo(v);updateMotorcycle(v,.016);}
   reset(4,4);var base=g.position.y,peak=base;
   keys={Space:true};updateMotorcycle(v,1/60);check(v.airborne,'Jump did not launch');

@@ -13,6 +13,7 @@ window.gnardogHomelandHeight=function(x,z,fbm){
   for(var i=1;i<H.roads.length;i++){var a=H.roads[i-1],b=H.roads[i],sx=b[0]-a[0],sz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*sx+(z-a[1])*sz)/(sx*sx+sz*sz))),d=Math.hypot(x-a[0]-sx*t,z-a[1]-sz*t);if(d<road.distance)road={distance:d,height:a[2]+(b[2]-a[2])*t};}
   var blend=1-smooth(9,32,road.distance);h=h*(1-blend)+road.height*blend;
   var harbor=1-smooth(36,66,Math.hypot((x+820)*.8,z+374));h=h*(1-harbor)+6*harbor;
+  var D=window.GNARDOG_DERBY;if(D){var derby=1-smooth(0,D.blend,Math.max(Math.abs(x-D.x)-D.w/2,Math.abs(z-D.z)-D.d/2));h=h*(1-derby)+D.y*derby;}
   var bay=smooth(-350,-300,z)*(1-smooth(70,105,Math.abs(x+820)));h=h*(1-bay)-7*bay;
   if(z>=-358&&z<=-275){var top=6-3.5*Math.max(0,Math.min(1,(z+358)/45)),cut=1-smooth(5,9,Math.abs(x+820));h=h*(1-cut)+Math.min(h,top-.25)*cut;}
   return h;
@@ -55,7 +56,7 @@ window.createGnardogHomeland=function(c){
   // Instanced highland pines keep the much larger island affordable to render.
   var trees=new T.InstancedMesh(new T.ConeGeometry(3.4,14,7),mat(0x2c534b),480),trunks=new T.InstancedMesh(new T.CylinderGeometry(.5,.7,5,6),wood,480),matrix=new T.Matrix4(),count=0;
   function rand(i,n){return (Math.sin(i*127.1+n*311.7)*43758.5453)%1+1;}
-  for(var i=0;i<1600&&count<480;i++){var x=H.x+(rand(i,1)%1-.5)*1040,z=H.z+(rand(i,2)%1-.5)*880,y=c.terrainH(x,z);if(y<10||y>88)continue;var onRoad=false;for(var j=1;j<H.roads.length;j++){var a=H.roads[j-1],b=H.roads[j],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<25)onRoad=true;}if(onRoad)continue;matrix.makeTranslation(x,y+8,z);trees.setMatrixAt(count,matrix);matrix.makeTranslation(x,y+2,z);trunks.setMatrixAt(count++,matrix);}
+  for(var i=0;i<1600&&count<480;i++){var x=H.x+(rand(i,1)%1-.5)*1040,z=H.z+(rand(i,2)%1-.5)*880,y=c.terrainH(x,z);if(y<10||y>88)continue;var Dd=window.GNARDOG_DERBY;if(Dd&&Math.abs(x-Dd.x)<Dd.w/2+30&&Math.abs(z-Dd.z)<Dd.d/2+30)continue;var onRoad=false;for(var j=1;j<H.roads.length;j++){var a=H.roads[j-1],b=H.roads[j],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<25)onRoad=true;}if(onRoad)continue;matrix.makeTranslation(x,y+8,z);trees.setMatrixAt(count,matrix);matrix.makeTranslation(x,y+2,z);trunks.setMatrixAt(count++,matrix);}
   trees.count=trunks.count=count;c.scene.add(trees);c.scene.add(trunks);
   [[-920,-535],[-1018,-525],[-1100,-610],[-1150,-790],[-910,-912],[-745,-745]].forEach(function(p,i){var d=c.buildGnardog({name:'Homeland Gnardog',dark:0x302925,color:[0x715347,0x4e5661,0x987150][i%3],scale:i===2?1.3:.9});d.group.scale.setScalar(i===2?1.2:.8);d.group.position.set(p[0],c.terrainH(p[0],p[1]),p[1]);c.scene.add(d.group);residents.push(d);});
   function nearby(){return Math.hypot((c.P.x-H.x)/H.rx,(c.P.z-H.z)/H.rz)<1.15;}

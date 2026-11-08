@@ -2,7 +2,7 @@
 
 A short island adventure about curiosity, patience, and making room for a new friend.
 
-Open **`PLAY-PEBBLE-COVE.html`** in a desktop browser to play the complete, self-contained game. Start with free exploration, or click **Harbor map** (keyboard **M**) to choose an optional adventure. Every destination is available immediately. Choose **Meet Pebble** for the original coastal introduction, **Project Goodwill**, **Wild Island**, or **Stormbreak Island**. Switching destinations preserves progress and pauses the previous rescue (a ferry already sailing continues to its destination); completed destinations remain open for visits.
+Open **`PLAY-PEBBLE-COVE.html`** in a desktop browser to play the complete, self-contained game. The game now runs as a **campaign**: island missions and the five planets of Oogalopolis unlock in turn (see *The campaign* below); the harbor map has a switch to **Free roam** that opens everything at once. Start with free exploration, or click **Harbor map** (keyboard **M**) to choose an optional adventure. Every destination is available immediately. Choose **Meet Pebble** for the original coastal introduction, **Project Goodwill**, **Wild Island**, **Stormbreak Island**, **Death Trap Island**, **Colossus Isle**, **Arcade Isle**, **Mammoth Isle**, **Pebble Cove Boardwalk**, **Gnardog Derby**, **The Red Planet**, the **Final Battle**, or, once the Sky World is conquered, **Level 1**. Switching destinations preserves progress and pauses the previous rescue (a ferry already sailing continues to its destination); completed destinations remain open for visits.
 
 `index.html` is the development entry point and runs the same game using separate source and asset files. `PLAY-PEBBLE-COVE.html` is rebuilt from those files, not maintained as a separate game.
 
@@ -16,9 +16,15 @@ Open **`PLAY-PEBBLE-COVE.html`** in a desktop browser to play the complete, self
 | E | Interact, enter a vehicle, or get out |
 | V | Switch first-person / third-person view |
 | Shift | Sprint on foot; brake on the motorcycle; slow boat docking |
-| F | Fire the water blaster on Moonmist Island |
+| F | Fire a blaster where one is equipped (Moonmist, Bastion, the lava world, the Sky World) |
+| Q | Switch hot / cold water in the Sky World |
 | Space | Buggy handbrake; motorcycle jump |
-| 1 / 2 / 3 / 4 / 5 / 6 | Jump into the buggy / boat / plane / motorcycle / Mars rover / helicopter |
+| 1 / 2 / 3 / 4 / 5 / 6 / 7 | Jump into the buggy / boat / plane / motorcycle / Mars rover / helicopter / jet |
+| 8 / 9 / 0 | Use a crafted Heart Tonic / Catnip Cloak / Overcharge Cell (made at the Verdant Isle lab) |
+| X | Vanish in your cloak (Shadow Deep); G also fires inside Oogalopolis |
+| B | Open the avatar designer (ranger looks, or dog mode) |
+| P, [ / ] | Use the selected power-up; pick a power |
+| R | Reset the boat or an aircraft to its home spot when it gets stuck |
 | C | Browse the original character gallery |
 | M | Open the harbor map; choose an optional destination |
 | Sound button | Toggle soft surf and discovery chimes |
@@ -139,6 +145,236 @@ Pick up the **stun blaster** from the rack outside the entrance with E. A strong
 
 Verification: `python3 tests/adventures_browser.py` covers both ferry voyages and old-save migration, reload persistence, elevator travel, helicopter flight/landing, village jobs and defenses, treasures, the haunted-realm escape, bridge traversal, stronghold entry, wall-blocked shots, combat and the archive reward.
 
+
+## Death Trap Island
+
+Choose **Death Trap Island** on the Harbor Map. A stepped desert pyramid stands north of the landing dock, and its south corridor leads to a glowing red trap tile. Step on it and the floor gives way into the **lava world**: a basalt shelf far from ordinary travel, ringed by glowing lava pools that cost a heart on contact, patrolled by twelve lava zombies, and ruled by a giant zombie Gnardog master. Take the coolant blaster beside the arrival ledge (**F** fires cold water; two hits stop a zombie). The master dozes in cycles: when its eyes dim, sneak in and press **E** to steal the invisibility cloak. Wearing it, zombies and the master can no longer see you, and the warded exit portal on the west side returns you to the pyramid with full hearts. The realm suspends map travel and vehicle shortcuts until you escape; losing every heart returns you to the arrival ledge.
+
+## Colossus Isle
+
+Choose **Colossus Isle** on the Harbor Map, or sail southeast from home. It is by far the largest island: a ring road links the western harbor, four villages of six cottages each (Harborside, Meadowbrook, Cliffhaven and Southreach), the twenty-townhouse **Lantern City**, and a south bay where the enormous cruise ship **MV Colossus Star** is moored. Press **E** at the harbor depot console to deliver every vehicle: buggy, motorcycle, ATV and rover on the apron, the boat at the pier, the plane on the runway, and the helicopter on the pad. Walk the cruise pier and gangway onto the main deck; ramps at the stern climb to the promenade and sun decks with the pool.
+
+The ship is fully enterable and sailable. Doors at the stern and amidships open into deck 1: a lounge with sofas, a bar and a piano stage, a dining hall with long tables, and a corridor of six cabins with beds. The roof and upper decks hide while you are inside so the camera can follow. Climb to the promenade deck and enter the bridge through its starboard door; press **E** at the helm to take command. **W/S** go ahead and astern, **A/D** turn the rudder (she turns slowly), **Shift** stops, **V** looks out from the bridge, **E** leaves the helm onto the promenade deck, and **R** returns the ship to her berth. She needs deep water and will refuse to run aground. A swim deck and boarding stair at the stern let you climb back aboard from the sea. The ship's position saves with the rest of your progress.
+
+The **Sky Temple** stands on a sheer 160-metre mesa east of the city that neither feet nor wheels can climb: fly the helicopter to its helipad. **E** at the portal enters the Sky World. The temple keeper explains the rules.
+
+## The Sky World
+
+Above the clouds, a cloud-stone deck holds a gate guarded by six ghosts that only **hot water** can defeat, and eight zombies inside that only **cold water** melts. The twin-tank blaster is yours on arrival: **F** fires and **Q** switches tanks (touch devices get a Hot/Cold button). Your motorcycle is waiting inside the gate; three cloud ridges make natural jumps. Clear every ghost and zombie, then press **E** at the Sky Crown altar to conquer the realm. Either portal returns you to the temple, and the motorcycle returns to the depot on Colossus Isle. Conquering the Sky World unlocks the levels.
+
+## Level 1: The kidnapped dog
+
+After the Sky World, choose **Level 1** on the Harbor Map. The Rustpaw gang's truck circles Lantern City's streets with Pepper caged in the back, and five gang members roam the square on foot (they can hurt you on foot, but cannot catch the ATV). Take the **Ranger ATV** parked by the fountain (**E**, buggy controls; modelled in Blender like the other vehicles, see [the model notes](models/atv/README.md)), pull alongside the truck and hold position for a moment: Pepper leaps onto the rear rack and the villain gives up. Drive to Pepper's kennel north of the square to finish the level and restore your hearts. Level state, the truck's position, the depot delivery, Sky World progress, and the lava-world escape all save automatically; reopening inside either realm resumes at its arrival portal.
+
+Verification: `python3 tests/frontier_browser.py` walks the pyramid corridor, springs the trap, arms and cloaks up, escapes, delivers the vehicles, boards and climbs the cruise ship, confirms the mesa is unclimbable on foot, enters the Sky World, checks both water temperatures, rides the motorcycle on the cloud deck, claims the crown, runs the ATV rescue, then reloads twice to confirm saved progress and realm resumption.
+
+## Pebble Cove Boardwalk
+
+Choose **Pebble Cove Boardwalk** on the Harbor Map, or head east from the base across the hills. The **Lego Hotel** is built from studded bricks; its lobby is open (ring the reception bell), while the upper storeys are solid. The **Cove Cinema** next door seats twenty-eight: walk in and press **E** by the seats to play the real Dog Dash 2 trailer on the big screen, and **E** again to pause. The movie streams from `share/dog-dash-2-trailer.mp4`, so it needs the game served over http (for example `python3 -m http.server`); opened from a plain file the screen reports the projector offline. In Bramble Harbor bay a **floating island** with a palm and a tiki hut is moored: **E** at its wheel sails it like a small vessel (**W/S**, **A/D**, **Shift** stops, **E** steps off, **R** returns it to the bay).
+
+## Gnardog Derby
+
+Choose **Gnardog Derby** on the Harbor Map to reach a plateau inside Gnardog Reach. Six Gnardog racers line up at the gate of an oval track below a grandstand. **E** at the booth picks a racer (press again to cycle), **E** at the starting gate runs a two-lap race, and a winning pick restores two hearts. Beside the track, the **Gnardog motor pool** parks Gnardog-sized copies of the buggy, motorcycle, rover, plane and helicopter, with a giant boat in the harbor. Race and win counts save.
+
+## The Red Planet
+
+Choose **The Red Planet** or walk to the rocket beside the home runway; **E** at the launch console flies you there. It is another world under a huge red moon: rolling rust ground, twenty-four zombies and twenty caged dogs. Take the water blaster at the landing pad, cool the zombies guarding each kennel (**F**, two hits), and press **E** to free the dog; freed dogs follow you in a pack and join your army. The Mars rover is delivered beside the pad and drives the whole planet. The return capsule flies you home and puts the rover back by the runway. Falling off the rim returns you to the pad; losing every heart does the same.
+
+## Your army and the Final Battle
+
+The Harbor Map now shows your **army**: tamed Gnardogs from Project Goodwill and Wild Island, the Moonmist dogs, the twenty Red Planet dogs, Pebble, Biscuit and Pepper. Gnardog scouts already watch the home island's east shore. Choose **Final Battle** to reach the **crystal shrine** on the base pad. Take the stun blaster, and with at least ten friends press **E** to sound the alarm. Three waves of raiders storm in from the shore toward the crystal while your army (up to twenty-four dogs) bites them and you fire (**F**). If raiders hold the crystal, they steal it and unleash **Denison**, the giant monster dog; if you beat all three waves, Denison wades ashore anyway as their last resort. Defeat Denison with your army to win the ultimate battle and restore the crystal. Victory saves, and you can sound the alarm again for a rematch.
+
+Verification: `python3 tests/frontier_browser.py` also walks the hotel lobby, starts and pauses the movie, sails the floating island, runs a derby race to a finish, launches to the Red Planet, cools every zombie, frees all twenty dogs, drives the rover there, flies home, then fights the invasion through Denison's defeat and confirms it all survives a reload.
+
+## Mammoth Isle
+
+Choose **Mammoth Isle** on the Harbor Map. It is the largest island, west of home, with hills, a mountain, forest and a ring road.
+
+- **The village:** sixteen cottages and a town hall line the main street, and every one can be entered through its doorway. Inside are beds, tables, shelves and rugs; the roof hides for the third-person camera and shows in first person. Market stalls, a well, a windmill, a water tower, fences, crates, barrels and lamp posts fill the rest.
+- **The battle car:** modelled in Blender ([notes](models/battlecar/README.md)) and parked on the main street. **E** boards it (buggy controls) and **F** fires both cannons. Shells arc and explode, flattening houses, stalls, trees, boulders and anything else on the island into rubble and craters. Destroyed walls stop blocking you. All of it is saved, so the damage is still there when you come back. Islanders are never hurt. Pull the lever in the town hall (it survives even if the hall does not) to rebuild everything.
+- **The underground house:** west along the road a doorway stands in the meadow. Walk down its stairwell into a home dug below ground level, with a living room, kitchen counter and bedroom. You can also walk across the turf above it. It is blast-proof.
+- **Jetski and race:** a Blender-built jetski ([notes](models/jetski/README.md)) is moored at the end of the village pier (**E** beside it; **W/S**, **A/D**, **Shift** brakes, **R** returns it to the pier). **E** at the race marshal starts a two-lap race against four islanders through eight buoy gates; the next gate glows green. A win restores every heart, and your best finish is saved.
+
+Also new: **R** in the Cove Runner returns it to the home dock, and a boat can no longer be trapped inside the cruise ship's hull.
+
+## Arcade Isle and Dog Dash Classic · Level 1
+
+**Arcade Isle** is a sheer-sided sea stack due north of the home runway. Its cliffs cannot be climbed and no boat can land, so you have to fly: take off in the plane (**3**) and land on its airstrip, or set the helicopter (**6**) down on its helipad. The Harbor Map entry only takes you to the runway and points the way.
+
+The portal on top opens **Dog Dash Classic · Level 1**, a first-person dungeon in the genre of Dog Dash 1 with upgraded graphics and weapons:
+
+- **Rooms:** three 20-metre dungeon rooms with four rune-lit pillars each. The north door is locked (red light) until every wave is cleared, then turns green and opens. The world's daylight is dimmed inside, leaving a green lantern and torchlight.
+- **Enemies:** alien cats with glowing eyes that pounce, saucer cats that hover and fire slow plasma, and the **Cat Queen** boss in room 3, who fires three-way volleys and calls for backup. Cats sidestep around pillars.
+- **Weapons:** the **Bone Blaster** 🦴 (arcing thrown bones, as in the original), the **Laser Collar** ⚡ found in room 2 (fast straight shots), and **Squeaker Rockets** 🚀 found in room 3 (splash damage). **Click**, **Space** or **F** fires; **Q** or **1/2/3** switches.
+- **Pickups:** bone piles, treats 🍖 that restore a heart, and rocket crates. Every cat defeated gives five bones.
+- **HUD:** room and wave counters, emoji ammo, a boss health bar and announcer messages in the Dog Dash 1 style, alongside the usual hearts.
+
+Being knocked out restarts the current room. Cleared rooms, found weapons and your best time are saved; the victory portal past room 3, or the blue ring behind your starting point, returns you to the isle.
+
+## Bridges between the big islands
+
+Two suspension bridges put Mammoth Isle, the home island and Colossus Isle on one road network, with home in the middle. Walk or drive any ground vehicle across; railings keep you on the deck and boats pass between the piers.
+
+- **Mammoth Bridge** runs from the north-east corner of Mammoth Village to a new bridgehead beside the Gnardog sanctuary on the home island's west shore.
+- **Colossus Bridge** runs from the home island's southern tip to Colossus Isle's north-west shore, where a new road spur joins the ring road.
+
+A direct Mammoth-to-Colossus span was not built because Death Trap Island and its pyramid lie on that line. The jetski race course sits a little south of the pier so it stays clear of the Mammoth Bridge.
+- **Alliance Bridge** (2026-10-31): a 630 m span from the home island's north coast (a levelled bridgehead at 152,−300, past the Boardwalk) across the strait to Alliance Isle's west shore, landing on the plateau just north of the pier road. Drive the buggy or your battle car straight to the fleets without the boat.
+
+## Verdant Isle and the research lab
+
+**Verdant Isle** is a rainforest island far to the south-west of Mammoth Isle (choose it on the harbor map, or sail there: the boat moors at a dock on its north shore). A river cuts across the forest to a waterfall, and the jungle is thick: emergent giants with buttress roots, a layered canopy, understory shrubs, ferns, lianas and flowers, with ground haze drifting between the trunks.
+
+In the middle of the forest, on a plateau above the waterfall, stands **Research Station 7**, a broken-down lab: streaked concrete walls with broken tops, a collapsed roof slab, a tree grown up through the roof, vines, glowing vats and the **workbench**. The forest is scattered with gatherable materials (walk up and press **E**):
+
+- **Glow moss** 🌱 on tree trunks, **vine fibre** 🌿 bundles along the forest edges, **crystal shards** 💎 beside the waterfall pool, and **lab scrap** ⚙️ around the station.
+
+Press **E** at the workbench to craft (keys **1–4** or click):
+
+| Item | Needs | Effect |
+| --- | --- | --- |
+| 🧪 Heart Tonic | 2 moss, 1 crystal | Press **8** anywhere to restore every heart |
+| 🌿 Catnip Cloak | 3 vine, 2 moss | Press **9**: zombies, ghosts, raiders and alien cats cannot see you for 90 seconds |
+| 🔋 Overcharge Cell | 2 crystal, 2 scrap | Press **0**: every blaster hits twice as hard for two minutes |
+| 💣 Mega Bombs ×3 | 3 scrap, 1 crystal, 1 vine | The jet drops these first; twice the blast radius |
+
+Your inventory appears beside the hearts, and crafted items are saved with your progress. Materials regrow when the game is reloaded.
+
+## Your avatar and dog mode
+
+Press **B** (or *Design your avatar* on the harbor map) to open the avatar designer; the camera orbits you while you change things, and the look is saved on this browser, independent of game progress.
+
+- **Ranger:** name, suit colour, trim (belt and boots), skin tone, hair (short, long, ponytail, curly, mohawk) and hair colour, hat (ranger helmet with visor, cap, beanie, cowboy, bandana, goggles, crown, or none), an **outlaw face bandana** (with its own colour) and whether you carry the backpack.
+- **Dog mode:** you *are* Pebble (coat, ear/leg colour, floppy or pointy ears, scarf, round flat spots, an outlaw bandana over the snout, size), and the ranger becomes your companion, following you on foot and taking the driver's seat while you ride along in the passenger seat. You're lower to the ground and a little quicker. The "meet Pebble" coastal story is skipped in dog mode (you're already friends). Everything else — missions, vehicles, levels — works the same, and the game exposes `dogMode()` to mission modules so dog-only missions can be added later.
+
+## Alliance Isle and the four fleets
+
+A huge round island far to the east — about 1.9 km across, ten times the area it started with — (harbor map → Alliance Isle; a long pier on its west shore for the boat, a 560 m airstrip down the middle, spoke roads out to a 1 km ring road, watchtowers, hangars) is home to four allied fleets, each with its own quarter: HQ, barracks, a factory, a hangar, a slipway on the shore and a 64×44 m parade ground.
+
+- **Ranger Corps** (olive drab, a tracked main battle tank with a long gun and brass fittings, a grey patrol boat with a bow gun, radar and depth charges), **Toy Soldiers** (moulded plastic green, a round-wheeled tank with a wind-up key and a ball-tipped cannon, a bathtub boat with a rubber-duck figurehead), **Steel Legion** (gunmetal robots, a hover tank on a glowing skirt with twin rail guns, a faceted stealth gunboat) and the **Dog Brigade** (helmeted corgis, a dog-eared tank with a bone cannon and paw prints, a kennel boat with a red roof). All eight vehicles are Blender-built (`models/fleet/build_fleet.py`, one `MODEL=` per run) with turrets that traverse, wheels that spin and keys that wind.
+- They run themselves: each factory turns out a tank every 12 seconds (up to 24 per fleet) that rolls out of the door and joins the patrol on the ring road; each slipway launches a boat every 18 seconds (up to 12) that cruises offshore; each hangar launches a plane every 22 seconds (up to 10) that climbs out and circles the island at its fleet's altitude; the barracks train two soldiers every 4 seconds up to **60 per fleet — 240 troops** — who march their parade grounds in ranks and files. Troops are drawn as instanced parts (a few draw calls per fleet), so hundreds march cheaply. Everything built is saved.
+- The planes are Blender-built too: the Ranger Corps monoplane with star roundels and wing guns, the Toy Soldiers' chunky biplane with a wind-up key, the Steel Legion's glowing delta drone, and the Dog Brigade's bone bomber (ears on the cowl, paw roundels, bones on the racks).
+- **Aircraft carriers.** About a minute after you first arrive each fleet's yard puts a 48 m Blender-built carrier to sea (haze-grey Ranger flat-top with a star on the deck, the Toy Soldiers' red plastic carrier with a wind-up key and a duck on the bow, the Steel Legion's faceted carrier with glowing deck edges, the Dog Brigade's cream carrier with a kennel island). Carriers loiter on the deep north-west arc off the island. Patrolling tanks roll down to the slipway and embark until six ride forward of the island; patrolling planes fly out, descend and park aft (four slots), and every half minute one launches again from the deck and rejoins the air patrol, so the decks are always busy. The command post's fleet report lists what is aboard.
+- **E at the command post** in the middle pledges the fleets. From then on, when you sound the alarm at the crystal shrine, twelve tanks per fleet land around the shrine, every soldier (all 240) joins your army, and six planes per fleet fly in from the island to circle the shrine and drop bombs: tanks shell raiders and Denison, soldiers run in and bite, bombs fall on whatever is nearest. The carriers weigh anchor too: they follow the ring to its exit, steam across open water (the route is chosen so no carrier ever crosses land) and anchor off the beach north-east of the shrine about a minute and a half later, where their tanks roll onto the sand and their planes launch straight into the strike. When the battle ends they all go home.
+
+## The monorail
+
+An underground line links the big islands. Glass-roofed **monorail kiosks** stand at Home Base (west of the runway), the Boardwalk, Colossus Harbor, Death Trap Landing, Verdant Isle's dock, Mammoth Village and Alliance Isle's centre. **E** at a kiosk takes you down to its station: a tiled hall with a platform, benches, a line map and the waiting car. **E** at the car door opens the destination list; the doors close, the car runs the tunnel (about nine seconds, light rings streaming past the windows) and you arrive at the far station. **E** by the green exit sign takes the stairs up to that island's kiosk. The map is locked while you ride; reload mid-visit and you resume in the station.
+
+## Hidden power-ups
+
+Eight glowing cores are tucked into secret corners of the world. Walk into one and its power is yours for good: **[** and **]** pick a power, **P** fires it, and each recharges after use (a small panel under the hearts shows what you have and what is ready). A hint appears when you pass near an unfound core.
+
+| Power | Effect | Where (roughly) |
+| --- | --- | --- |
+| 🏃 Dash Boots | sprint twice as fast for 90 s | at the foot of the Verdant waterfall, behind the curtain |
+| 🛡 Star Shield | nothing can hurt you for 60 s | on the roof of our house |
+| 👻 Ghost Walk | every creature loses sight of you for 90 s | deep in the Death Trap pyramid corridor |
+| 💥 Mega Blast | blasters and bombs hit 3× for 90 s | behind the nest in Godzilla's den |
+| 🌊 Water Walk | walk on the sea for 90 s | the far tip of Arcade Isle |
+| 🔭 Eagle Eye | beacons mark every unfound core for 60 s | the underground house on Mammoth Isle |
+| ❤️ Heart Burst | full heal, then a heart every 10 s for a minute | the middle of the Sky Temple |
+| 🦶 Titan Stomp | your footsteps flatten whatever you walk through for 60 s | the back of the home-base hangar |
+
+Found powers are saved with your progress.
+
+## The motor pool
+
+A terrace cut into the hillside just east of our house holds a marked bay for every main vehicle: buggy, motorcycle, Mars rover and helicopter on the near row, the bush plane, the jet and the battle plane on the far row (nose to the sea, so you can take off straight from the pool). **E** at the **fleet board** by the house gathers every vehicle that is unlocked (or everything in free roam) into its bay. The boat lives at the house dock; the battleship needs deep water and stays at the naval pier.
+
+## Solid roofs and scenery
+
+Our house's roof is now solid: a platform follows the real roof surface, so you can land the helicopter on it or stand on the ridge, and nothing passes through it. A start-up pass also gives any large named building, rock or pillar that lacked a collider one from its bounding box (with a walkable top for small flat ones).
+
+## The campaign: islands and Oogalopolis take turns
+
+The structure alternates between the island world and **Oogalopolis**, a stack of five planets inside the Earth. Each island mission earns a *thing* that the next planet needs; each planet's prize opens the next island mission. The harbor map (**M**) has a **Campaign** panel showing the chain, the current objective and a **Free roam** switch (free roam opens every island, level and vehicle at once; switch back any time).
+
+| Round | Island mission → the thing you earn | Oogalopolis level (needs that thing) → prize | The prize opens |
+| --- | --- | --- | --- |
+| 1 | **Moonmist Island**: free the three dogs and cool every zombie → the **water blaster** | **Frost Hollow** (Ice): doors are iced over; melt them with hot water → **Ember Key** | the pyramid trap on Death Trap Island |
+| 2 | **Death Trap Island**: steal the invisibility cloak and escape the lava world → the **cloak** | **Shadow Deep** (Stone): stone eyes slam the doors when they see you; press **X** to vanish → **Crystal Lens** | the Red Planet rocket |
+| 3 | **The Red Planet**: free at least ten dogs → a **dog army** | **The Mire** (Mud): a horde, but your army dogs fight beside you → **Moon Cell** | the Verdant Isle workbench |
+| 4 | **Verdant Isle**: craft an **Overcharge Cell** | **Cinder Forge** (Ember): magma golems only crack when you are overcharged (press **0**) → **Kaiju Horn** | Godzilla's burrow (a boulder seals it until then) |
+| 5 | **Godzilla's burrow**: take three kaiju scales and craft the **Kaiju Plate** | **Magma Core** (Lava): the floor burns, the Magma Hound guards the **Lava Portal** → you win | everything stays open afterwards |
+
+**Vehicles unlock one at a time** as you win levels: the buggy and boat from the start; the plane after Frost Hollow; the motorcycle and helicopter after Shadow Deep; the Mars rover and the jet after the Mire; the battle plane and the battleship after Cinder Forge. Locked vehicles show a 🔒 prompt that says what unlocks them. Island-local rides (ATV, battle car, jetski, cruise ship, floating island) are always available. Side content (Bastion, the Sky World, Colossus Isle, Mammoth Isle, Arcade Isle, the boardwalk, the derby, the final battle) is not gated.
+
+## Oogalopolis
+
+Each planet has its own rooms: **Frost Hollow** — ice columns, icicles, a crevasse of ice walls and a frozen-lake arena; **Shadow Deep** — a catacomb of columns and sarcophagi, a stone bridge over void pits (fall in and you lose a heart and restart at the room entrance), and a crypt with an altar; **the Mire** — mud pools that slow you, reeds and glowing mushrooms, a plank boardwalk over the bog and a sinkhole ringed by logs; **Cinder Forge** — a forge hall of furnaces and anvils under hanging chains, a lava-river crossing on iron bridges, and a crucible; **Magma Core** — obsidian spires and lava veins, a lava lake crossed on a narrow walk, and the Hound's island inside a lava moat with four bridges.
+
+The **Oogalopolis Gate** is a stone cave mouth east of the home runway. Press **E** to descend to the next planet. Every planet is a first-person shooter level in the Dog Dash 1 / Doom style: three rooms of waves, a locked north door that opens when the room is clear, and a prize chamber at the end. Deeper planets are redder and hotter, and each is themed after its element with its own hazards and enemies (frost cats, shadow saucers, mud hordes, magma golems, the Magma Hound). Difficulty rises with depth (enemies get tougher and faster).
+
+- **Weapons:** the Bone Blaster 🦴 (bones are scattered in every room), the Laser Collar ⚡ (found in room 2, kept from then on) and, once Moonmist is safe, the **water blaster** 💧 (unlimited; **T** toggles hot/cold, hot melts ice and hurts frost cats, cold hurts ember and lava creatures). Click, **Space**, **F** or **G** fires; **Q** switches weapons; **1/2/3** pick one directly (3 is the water blaster).
+- **Element mechanics:** iced doors (Frost Hollow), watching stone eyes and the **X** vanish (Shadow Deep), your **army dogs** as allies (the Mire; up to six, one per three dogs in your army), armoured golems and **0** for Overcharge (Cinder Forge), lava pools that burn (Magma Core; the Kaiju Plate absorbs every second hit).
+- Difficulty is forgiving: enemies scale gently with depth, every wave you clear restores a heart, each room starts with two treats, and being knocked out sends you back to the wave you were on with full hearts (not to the start of the room). Cleared rooms, found weapons and your best time per planet are saved; **E** at the back ring of any room climbs back to the gate. Finished planets can be revisited (the gate offers the next unfinished one first).
+
+## The battleship and the battle plane
+
+The **DDS Pebble** is a Blender-built battleship (lofted hull, red waterline, bridge, mast, funnel, lifeboats and three twin turrets that traverse with your aim), moored at a new **naval pier** on the home island's south-west shore (whale pod country). Walk out along the pier, up the gangway, across the deck and up the stairs to the bridge; **E** at the helm takes command (W/S speed up to 27 m/s, A/D rudder, Shift to slow, **R** moors it back at the pier). Look where you want the turrets to point and press **F**: six shells arc out and explode where they land, flattening whatever is there (see *Bombs, shells and atomic fire*).
+
+The **battle plane** is a Blender-built 1940s-style fighter in olive drab (shark-mouth cowl, three-blade propeller, folding gear, "DD-7") parked west of the runway. Walk up and press **E**, take off like the bush plane, and **hold F** for the four wing guns: tracer rounds that blast whatever they hit. 400 rounds; land back by the runway to rearm. **R** returns it to its spot.
+
+## Armory Island
+
+A big jungle island far to the south-east (harbor map → Armory Island, or the monorail's Armory Island station). From the pier a dirt road climbs through dense rainforest — emergent giants, palms, ferns, lianas — to a concrete compound ringed by a road, with two open-fronted armories, a shooting range, containers and a fuel tank.
+
+- **The Gunsmith's Armory** (west shed): **E at the front desk** opens the gun designer — frame (pistol, rifle, hand cannon, blaster), barrel length, twin barrels, ammo (bullets that hit creatures, plasma bolts that blast, slow rockets with big booms), magazine size, sight (spread), stock and three colours. The gunsmith builds it live on the stand by the desk. Press **H** outdoors to draw or holster it and **hold F** to fire; it reloads itself when the magazine runs dry. Shots knock over the steel plates on the range to the south; plasma and rockets use the game's bomb hooks (raiders, zombies, Godzilla, demolition). The gun is holstered automatically inside the dungeon levels, Sky World and the Red Planet, which have their own weapons.
+- **The Motor Armory** (east hall): **E at the desk** opens the battle car designer — chassis (buggy, truck, tracked, hover), wheel size, armour plates, roll cage, spoiler, light bar, weapon (twin cannons, rocket pod, minigun, flamethrower) and paint. The car is built live on the pad outside; climb in (E), W drives, A/D steer, **hold F** to fire. Chassis sets its speed (hover is fastest, tracked is steadiest). It gets its own bay, "YOUR CAR", in the motor pool at home.
+- Both designs are saved in this browser and in the save file; come back to either desk to rework them.
+
+## The DDS Mule landing ship
+
+Beached on the sand just east of the naval pier is the **DDS Mule**, a Blender-built 58 m landing ship (`models/transport/build_transport.py`): an open well deck between bulwarks, a bow ramp hinged at the stem, a stern deckhouse with the bridge on top and a stair up its starboard side. Whenever the ship is stopped with sand under the ramp's tip the ramp swings down onto the beach; under way it stands up as the bow door.
+
+- Drive the buggy, rover, motorcycle or ATV up the ramp onto the well deck and get out: it is lashed down. Land the plane, battle plane, jet or helicopter on the deck (the deck counts as ground for taxiing, take-off and landing) and it is lashed down too. The HUD counts what is aboard.
+- Climb the stair aft, through the bridge door, and press **E at the helm**: W/S speed, A/D rudder, Shift slows. Everything on the deck sails with the ship. Run the bow up any beach with a gentle slope and stop: the ramp drops and your vehicles drive off onto that island. Driving astern (S) backs you off the sand. The ship warns you when the bow grounds.
+- Planes can take off from the deck at sea (full power, then S once you are rolling fast); the well deck is 45 m long, so start from the stern.
+- The ship's position and what is aboard are saved.
+
+## Godzilla and the burrow
+
+East of the lab, where the forest thins, a grassy mound hides **Godzilla's burrow**: a roofed tunnel slopes down into a pit of a den with bones, a nest of glowing eggs, luminous fungus and three **kaiju scales**. Godzilla sleeps there, and:
+
+- **Walk in uncloaked** and it wakes, roars and hunts you: stomps up close (one heart, with a shove) and **atomic breath** at range (one heart, and it flattens whatever it hits). Lose it by getting far away, or by ducking into the lab, which it will not enter.
+- **Wear the Catnip Cloak (9)** and it sleeps on while you tiptoe past and gather the scales.
+- Every couple of minutes it goes **roaming** the rainforest for a while, then plods home; its scales are up for grabs while it is out.
+- **Bomb it from the jet** (it can see aircraft, and follows them along the ground, so it is an easy target): three damage per bomb, five for a mega bomb, out of ten. At zero it collapses, crawls back underground and sleeps for two and a half minutes, during which the den is safe to loot. While it sleeps normally it heals one point every ten seconds. The harbor map counts how many times you have driven it off.
+- Three scales and two lab scrap craft the **Kaiju Plate** 🛡 at the workbench (recipe 5): worn permanently, it absorbs every second blow you take anywhere in the game.
+- **It wades.** Godzilla follows you into the sea now — it walks the sea bed with a wake behind it, slower than on land, as far as the water is about twelve metres deep; beyond that it turns back. Boats are no longer a safe spot close to shore.
+- **It can be killed.** Bombs, battleship shells, your custom gun's plasma and rockets, and the battle car's weapons all hurt it; its feet are solid, so bullets stop at its body. When its health hits zero it goes down for twelve seconds: land **three more hits while it is down** and it is slain for good — it sinks into the earth, the burrow is yours, and the kaiju scales stay available. Leave it and it crawls home to sleep it off as before. A slain Godzilla stays dead in that save; "Start a new game" brings it back.
+
+## Bombs, shells and atomic fire really blow things up
+
+Any explosion — a jet bomb, a battle-car shell or Godzilla's breath — flattens the scenery inside its blast: houses, walls, roofs, fences, lamps, signs, crates, trees (and their colliders, so the ground is clear afterwards), with debris thrown and a scorch mark left behind. Landmarks, vehicles, characters, dogs and anything a mission needs (workbench, consoles, portals, docks, bridges) are spared. Mammoth Isle's wreckage is saved as before; elsewhere, the scenery is back after a reload. Since the battle car can cross the bridges, it can lay waste to the home island too.
+
+## Bridge railings
+
+Driving into a bridge railing (or any wall) no longer grinds a vehicle to a halt: the buggy, ATV, battle car and motorcycle glance off at an angle and keep most of their speed, and a head-on hit bounces them back.
+
+## Whales
+
+Four pods of humpbacks cruise loops of deep water: between the home runway and Arcade Isle, between home and the Mammoth bridge, east of the home island, and between Mammoth Isle and Verdant Isle. They surface and blow every fourteen seconds, lift their flukes to dive, and breach every minute or so; sail or fly within ninety metres of one at the surface and a whale-watching note appears.
+
+## The display jet and bombs
+
+A Blue Angels-style **display jet** (navy and gold, number 02) is parked on the apron beside the home runway. Press **7** to board, or walk up and press **E**. Hold **Space** for power, pull up with **S** once you pass 20 m/s, and it climbs far faster and higher than the bush plane (118 m/s in the air). **V** gives the cockpit view; Pebble rides in the back seat.
+
+Press **F** in flight to **drop a bomb**. A yellow sight ring on the ground shows where the bomb will land, allowing for your speed, height and dive. Bombs flatten whatever they hit: Mammoth Village houses (the damage persists, like the battle car's), lava-world and Red Planet creatures, crystal invaders and Sky World hazards. The jet carries six bombs; land back by the hangar and the ground crew reloads it. **R** returns the jet to its parking spot if a landing goes wrong.
+
+## Starting over
+
+Progress saves automatically (`localStorage` key `dogdash2.progress.v1`). To start a new game, open the harbor map (**M**) and click **Start a new game…** twice; the save is erased and the game reloads. The same thing can be done from the browser console with `localStorage.removeItem('dogdash2.progress.v1'); location.reload();`.
+
+## Playability checks
+
+Four headless-Chrome checks guard against playability regressions, and all read the built `PLAY-PEBBLE-COVE.html`:
+
+- `python3 tests/playthrough_browser.py` floods outward from every harbor-map arrival point with the game's real walking and swimming code and confirms each objective can be reached, then soaks the real frame loop in every destination and vehicle, checks that enemies and lava hurt, and checks every knock-out checkpoint.
+- `python3 tests/bots_browser.py` has scripted players press real keys through the live loop: walking into the pyramid trap, stealing the cloak, flying the helicopter to the mesa, clearing the Sky World, chasing the truck on the ATV, freeing all twenty Red Planet dogs, winning the Final Battle, and boarding, sailing, leaving and re-boarding the cruise ship from the water.
+- `python3 tests/frontier_browser.py` checks rules and saved progress.
+- `INDOOR_OUT=some/folder python3 tests/indoor_browser.py` renders every interior and every vehicle seat from the player's real camera, in third and first person facing four ways, and saves one contact sheet per spot for a visual review.
 
 ## Two-minute trailer
 

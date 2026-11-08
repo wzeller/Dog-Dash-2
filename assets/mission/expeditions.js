@@ -7,6 +7,14 @@ var homeland=window.createGnardogHomeland(c);
 var zombie=window.createZombieIsland(c),village=window.createFishingVillage(c);
 var fortress=window.createFortressIsland(c);
 var world=window.createIslandAdventures(c);world.equip(village.villagers);
+c.kit=window.createCreatureKit(c);
+var sky=window.createSkyWorld(c);c.enterSky=sky.enter;
+var deathtrap=window.createDeathTrapIsland(c),colossus=window.createColossusIsle(c),level=window.createDogRescueLevel(c);
+var boardwalk=window.createBoardwalk(c),derby=window.createGnardogDerby(c),planet=window.createRedPlanet(c);
+function army(){var n=c.rescue.state().tamed+c.wild.state().tamed+zombie.save().dogs.filter(function(d){return d.safe;}).length+planet.freed();if(level.state()==='done')n++;if(village.save().reunited)n++;if(c.adventure.stage==='done')n++;return n;}
+c.army=army;var battle=window.createCrystalBattle(c);var mammoth=window.createMammothIsle(c);var spans=window.createIslandBridges(c);var arcade=window.createArcadeLevel(c);var verdant=window.createVerdantIsle(c);var zilla=window.createGodzilla(c,verdant);var whales=window.createWhales(c);var warfare=window.createWarfare(c);var ooga=window.createOogalopolis(c);var pool=window.createMotorPool(c);var powers=window.createPowerUps(c);c.battleRef=function(){return battle;};var alliance=window.createAllianceIsle(c);var mono=window.createMonorail(c);var transport=window.createTransport(c);c.hitEnemies=function(p,r){[mammoth,deathtrap,sky,planet,battle,zilla].forEach(function(m){if(m.bomb)m.bomb(p,r);});};c.gunAllowed=function(){return !ooga.inLevel()&&!arcade.inLevel()&&!sky.inside()&&!planet.onPlanet()&&!deathtrap.inLava()&&!world.realm()&&!mono.inside()&&!fortress.inside();};var armory=window.createArmoryIsland(c);var campaign=window.createCampaign(c,{zombie:zombie,deathtrap:deathtrap,planet:planet,verdant:verdant,zilla:zilla,ooga:ooga});c.bomb=function(p,r){var n=c.demolish(p,r);[mammoth,deathtrap,sky,planet,battle,zilla].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(n)c.message('Boom! '+n+' things flattened.',1400);};
+function locked(){return world.realm()||deathtrap.inLava()||sky.inside()||planet.onPlanet()||arcade.inLevel()||ooga.inLevel()||mono.riding()||verdant.panelOpen()||armory.panelOpen();}
+function checkpoint(){if(mono.inside())return mono.checkpoint();if(ooga.inLevel())return ooga.checkpoint();if(arcade.inLevel()||arcade.onIsle())return arcade.checkpoint();if(world.realm())return world.checkpoint();if(deathtrap.inLava())return deathtrap.checkpoint();if(sky.inside())return sky.checkpoint();if(planet.onPlanet())return planet.checkpoint();if(battle.active())return battle.checkpoint();if(selected==='level1')return level.checkpoint();if(selected==='deathtrap'||deathtrap.nearby())return deathtrap.checkpoint();if(selected==='colossus'||colossus.nearby())return colossus.checkpoint();if(selected==='mammoth'||mammoth.nearby())return mammoth.checkpoint();if(selected==='verdant'||verdant.nearby())return verdant.checkpoint();return null;}
 var names=['Rescue the stranded pup','Repair the shelter','Clear the stream','Calm the nervous animals','Deliver food'];
 function mat(color){return new T.MeshStandardMaterial({color:color,roughness:.85});}
 var wood=mat(0x986343),leaf=mat(0x579a72),gold=mat(0xffc76b),blue=mat(0x4196b4),cream=mat(0xf2dfb7);
@@ -56,7 +64,19 @@ function activity(){
   return null;
 }
 function pause(){zombie.setActive(false);c.rescue.pause();c.wild.pause();c.home.leave();}
-function select(id){if(world&&world.realm()){c.message('Find the cloak and alternate portal to return to the island.',4000);return;}if(['free','coast','rescue','wild','storm','zombie','village','homeland','tower','tree','fortress'].indexOf(id)<0)return;pause();selected=id;c.clearInput();
+function select(id){if(locked()){c.message(world.realm()?'Find the cloak and alternate portal to return to the island.':'This realm is sealed. Find its exit portal first.',4000);return;}if(['free','alliance','armory','coast','rescue','wild','storm','zombie','village','homeland','tower','tree','fortress','deathtrap','colossus','level1','boardwalk','derby','planet','battle','mammoth','arcade','verdant'].indexOf(id)<0)return;if(id==='level1'&&!sky.beaten()){c.message('Level 1 unlocks after you conquer the Sky World. Fly the helicopter to the Sky Temple on Colossus Isle.',6000);return;}pause();selected=id;c.clearInput();level.setActive(id==='level1');
+  if(id==='deathtrap'){c.travel(-700,900,{x:-700,z:800});c.message('Death Trap Island. A pyramid waits to the north — the trap inside leads somewhere hot.',6000);}
+  if(id==='colossus'){c.travel(346,1050,{x:358,z:1000});c.message('Colossus Isle: deliver every vehicle at the depot, tour four villages and Lantern City, board the cruise ship, or fly to the Sky Temple.',7000);}
+  if(id==='level1'){c.travel(900,1058,{x:908,z:1042});level.start();}
+  if(id==='boardwalk'){c.travel(135,-27,{x:135,z:-75});c.message('The boardwalk: the Lego Hotel lobby is open, the Cove Cinema is showing the trailer, and the floating island waits in Bramble Harbor bay.',7000);}
+  if(id==='derby'){c.travel(-920,-650,{x:-900,z:-680});c.message('Gnardog Derby: pick a racer at the booth, start the race at the gate, and visit the Gnardog-sized motor pool.',6000);}
+  if(id==='planet'){c.travel(10,-70,{x:14,z:-78});c.message('The rocket is fuelled. E at the launch console flies to the Red Planet.',5000);}
+  if(id==='mammoth'){c.travel(-1060,412,{x:-1180,z:400});c.message('Mammoth Isle, the biggest of all. Every door opens, the battle car is on the main street, the underground house is west along the road, and the jetski race starts at the pier behind you.',9000);}
+  if(id==='armory'){c.travel(window.ARMORY.pier.x+6,window.ARMORY.pier.z+6,{x:window.ARMORY.x,z:window.ARMORY.z});c.message('Armory Island. Follow the dirt road up through the jungle to the compound: the Gunsmith\'s Armory builds a gun to your design, the Motor Armory builds your own battle car.',8000);}
+  if(id==='alliance'){c.travel(window.ALLIANCE.pier.x+6,window.ALLIANCE.pier.z+6,{x:1400,z:-700});c.message('Alliance Isle. Four fleets drill in their own quarters and build tanks and boats on their own. Pledge them at the command post in the middle and they will join the Final Battle.',8000);}
+  if(id==='verdant'){c.travel(-800,1162,{x:-800,z:1450});c.message('Verdant Isle. Follow the path into the rainforest: the ruined lab in the middle has a workbench that turns forest materials into items for other missions.',8000);}
+  if(id==='arcade'){c.travel(6,24,{x:0,z:-900});c.message('Arcade Isle is a sea stack due north of this runway, and you have to fly there. Take the plane (3) or helicopter (6) and land on top to find the portal to Dog Dash Classic.',9000);}
+  if(id==='battle'){c.travel(window.CRYSTAL.x+9,window.CRYSTAL.z+9,window.CRYSTAL);c.message(battle.won()?'The crystal shrine. Sound the alarm again for a rematch.':'The crystal shrine. Gather ten friends, take the stun blaster, then E sounds the alarm.',6000);}
   if(id==='fortress'){c.travel(178,40);c.message('Cross the bridge to Bastion Island. A stun blaster awaits outside the stronghold’s west door.',6000);}
   if(id==='tree'){c.travel(-65,156);c.message('A golden door glows in the great tree. E enters the haunted realm.',5000);}
   if(id==='homeland'){c.travel(-820,-374);c.message('Gnardog Reach: explore freely. Deliver the rover from the harbor console.',6000);}
@@ -70,27 +90,58 @@ function select(id){if(world&&world.realm()){c.message('Find the cloak and alter
   if(id==='storm'){c.travel(-302,270);c.message(reward?'Welcome back. The remaining activities are still here.':'Help with any three activities, in any order. E interacts when you are close.',5000);}
   if(dialog.open)dialog.close();refresh();
 }
-function openMap(){if(world.realm()){c.message('The portal is sealed. Find friends and the silver cloak to escape.',4000);return;}c.clearInput();if(document.pointerLockElement)document.exitPointerLock();
+function openMap(){if(locked()){c.message(world.realm()?'The portal is sealed. Find friends and the silver cloak to escape.':'This realm is sealed. Find its exit portal first.',4000);return;}c.clearInput();if(document.pointerLockElement)document.exitPointerLock();
   document.querySelector('[data-status="coast"]').textContent=c.adventure.stage==='done'?'Friendship complete · Revisit anytime':'Optional · Available now';
   ['rescue','wild'].forEach(function(id){var s=c[id].state();document.querySelector('[data-status="'+id+'"]').textContent=s.complete?'Complete · Revisit anytime':s.tamed+'/'+s.total+' tamed · Available now';});
   document.querySelector('[data-status="storm"]').textContent=total()+'/5 activities · '+(reward?'Lantern earned':'Any 3 earn the lantern');
   var vs=village.save();document.querySelector('[data-status="village"]').textContent=vs.delivered.filter(Boolean).length+'/3 picnic baskets · '+(vs.reunited?'Biscuit home':'Find Biscuit');
   var zs=zombie.save();document.querySelector('[data-status="zombie"]').textContent=zs.hp.filter(function(h){return h===0;}).length+'/5 defeated · '+zs.dogs.filter(function(d){return d.safe;}).length+'/3 dogs safe';
-  if(!dialog.open)dialog.showModal();
+  var ds=deathtrap.save();document.querySelector('[data-status="deathtrap"]').textContent=ds.escaped?'Lava world escaped · Revisit anytime':'Pyramid trap · Dare it anytime';
+  var cs=colossus.save();document.querySelector('[data-status="colossus"]').textContent=Object.keys(cs.visited||{}).length+'/8 places visited · '+(sky.beaten()?'Sky World conquered':'Sky Temple by helicopter');
+  document.querySelector('[data-status="level1"]').textContent=level.state()==='done'?'Complete · Revisit anytime':sky.beaten()?(level.state()==='idle'?'Unlocked · Available now':'In progress'):'Locked · Conquer the Sky World';
+  document.querySelector('[data-status="derby"]').textContent=derby.save().races+' races run · '+derby.save().wins+' winning picks';
+  var ps=planet.save();document.querySelector('[data-status="planet"]').textContent=ps.freed.filter(Boolean).length+'/20 dogs freed · '+ps.hp.filter(function(h){return h===0;}).length+'/24 zombies';
+  document.querySelector('[data-status="battle"]').textContent=battle.won()?'Ultimate battle won · Rematch anytime':army()>=10?'Army ready · Sound the alarm':'Army '+army()+'/10 needed';
+  document.querySelector('[data-status="arcade"]').textContent=arcade.complete()?'Level 1 complete'+(arcade.save().best?' · Best run '+arcade.save().best+' s':''):'Fly north from the runway';
+  var ars=armory.built();var arEl=document.querySelector('[data-status="armory"]');if(arEl)arEl.textContent=(ars.gun?'Gun: '+armory.gun().name:'No gun designed yet')+' · '+(ars.car?'Car: '+armory.car().name:'No battle car yet');
+  var als=alliance.save();document.querySelector('[data-status="alliance"]').textContent=(als.pledged?'Pledged to the Final Battle':'Not yet pledged')+' · '+als.tanks.reduce(function(a,b){return a+b;},0)+' tanks, '+als.boats.reduce(function(a,b){return a+b;},0)+' boats built';
+  var vs=verdant.save();document.querySelector('[data-status="verdant"]').textContent=(vs.inv.tonic+vs.inv.cloak+vs.inv.cell+vs.inv.mega)+' items made · '+Object.keys(vs.have).reduce(function(n,k){return n+vs.have[k];},0)+' materials carried'+(zilla.save().wins?' · Godzilla driven off '+zilla.save().wins+'×':'');
+  var ms=mammoth.save();document.querySelector('[data-status="mammoth"]').textContent=mammoth.standing()+'/17 buildings standing · '+(ms.best?'Best race: '+['','1st','2nd','3rd','4th','5th'][ms.best]:'Jetski race open');
+  document.getElementById('army-line').textContent='Your army: '+army()+' friends (tamed Gnardogs, rescued dogs, Pebble, Biscuit and Pepper).';
+  if(!dialog.open)campaign.refreshPanel();dialog.showModal();
 }
 document.getElementById('harbor-open').addEventListener('click',openMap);
+var resetArmed=false,resetButton=document.getElementById('reset-save');resetButton.addEventListener('click',function(){if(!resetArmed){resetArmed=true;resetButton.textContent='Really start over? Click again to erase';document.getElementById('reset-note').textContent='Every mission, island, vehicle and crafted item goes back to the beginning.';setTimeout(function(){resetArmed=false;resetButton.textContent='Start a new game…';},6000);return;}c.resetSave();});
 document.getElementById('harbor-close').addEventListener('click',function(){dialog.close();});
 dialog.addEventListener('close',c.clearInput);
 dialog.querySelectorAll('[data-trip]').forEach(function(b){b.addEventListener('click',function(){select(b.dataset.trip);});});
 function update(dt){
-  world.update(dt);homeland.update(dt);zombie.update(dt);village.update(dt);fortress.update(dt);
+  world.update(dt);homeland.update(dt);zombie.update(dt);village.update(dt);fortress.update(dt);deathtrap.update(dt);colossus.update(dt);sky.update(dt);level.update(dt);boardwalk.update(dt);derby.update(dt);planet.update(dt);battle.update(dt);mammoth.update(dt);arcade.update(dt);verdant.update(dt);zilla.update(dt);whales.update(dt);warfare.update(dt);ooga.update(dt);campaign.update(dt);pool.update(dt);powers.update(dt);alliance.update(dt);mono.update(dt);transport.update(dt);armory.update(dt);
   if(carrying==='pup'&&selected==='storm'){var p=lost.position,dx=c.P.x-p.x,dz=c.P.z-p.z,d=Math.hypot(dx,dz);if(d>2){var step=Math.min(d-2,dt*7);p.x+=dx/d*step;p.z+=dz/d*step;p.y=c.terrainH(p.x,p.z);lost.rotation.y=Math.atan2(-dz,dx);}}
   if(done[0])lost.position.set(-259,c.terrainH(-259,260),260);
   if(reward)shy.forEach(function(p,i){if(i<calmed){var x=-258+i*2,z=263;p.position.set(x,c.terrainH(x,z),z);}});
 }
 function updateHUD(){
   document.getElementById('bearing-arrow').textContent='↑';
+  if(ooga.hud())return true;
+  if(mono.hud())return true;
+  if(arcade.hud())return true;
+  if(warfare.hud())return true;
+  if(transport.hud())return true;
+  if(armory.hud())return true;
+  if(pool.hud())return true;
+  if(alliance.hud())return true;
+  if(verdant.hud())return true;
   if(world.hud())return true;
+  if(deathtrap.hud())return true;
+  if(sky.hud())return true;
+  if(planet.hud())return true;
+  if(battle.hud())return true;
+  if(mammoth.hud())return true;
+  if(derby.hud())return true;
+  if(boardwalk.hud())return true;
+  if(level.hud())return true;
+  if(colossus.hud())return true;
   if(fortress.hud())return true;
   if(homeland.nearby())return homeland.hud();
   if(village.nearby())return village.hud();
@@ -103,7 +154,7 @@ function updateHUD(){
   mood.textContent=selected==='storm'?total()+'/5 complete · '+(reward?'Lantern earned':Math.max(0,3-total())+' more for your reward'):'';
   var a=selected==='storm'?activity():null;prompt.textContent=a?a.text:c.freePrompt();prompt.hidden=!prompt.textContent;return true;
 }
-function save(){return {fortress:fortress.save(),world:world.save(),homeland:homeland.save(),village:village.save(),zombie:zombie.save(),selected:selected,done:done.slice(),carrying:carrying,logs:logs,calmed:calmed,reward:reward};}
-function restore(s){if(!s)return;fortress.restore(s.fortress);homeland.restore(s.homeland);village.restore(s.village);zombie.restore(s.zombie);if(Array.isArray(s.done)&&s.done.length===5)done=s.done.map(function(v){return v===true;});logs=done[2]?3:Math.max(0,Math.min(3,Number(s.logs)||0));calmed=done[3]?3:Math.max(0,Math.min(3,Number(s.calmed)||0));carrying=['pup','planks','food'].indexOf(s.carrying)>=0?s.carrying:'';reward=total()>=3;select(s.selected||'free');world.restore(s.world);refresh();}
-return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:zombie,isZombie:function(){return selected==='zombie';},shoot:function(){return fortress.nearby()?fortress.shoot():zombie.shoot();},select:select,openMap:openMap,mapOpen:function(){return dialog.open;},coastal:function(){return selected==='coast';},isStorm:function(){return selected==='storm';},interact:function(){if(world.interact()||fortress.interact())return true;if(homeland.nearby())return homeland.interact();if(village.nearby()||selected==='village')return village.interact();if(selected==='zombie')return zombie.interact();if(selected!=='storm')return false;var a=activity();if(!a)return false;a.run();return true;},update:update,updateHUD:updateHUD,save:save,restore:restore};
+function save(){return {armory:armory.save(),transport:transport.save(),mono:mono.save(),alliance:alliance.save(),powers:powers.save(),ooga:ooga.save(),campaign:campaign.save(),warfare:warfare.save(),zilla:zilla.save(),verdant:verdant.save(),arcade:arcade.save(),mammoth:mammoth.save(),boardwalk:boardwalk.save(),derby:derby.save(),planet:planet.save(),battle:battle.save(),deathtrap:deathtrap.save(),colossus:colossus.save(),sky:sky.save(),level:level.save(),fortress:fortress.save(),world:world.save(),homeland:homeland.save(),village:village.save(),zombie:zombie.save(),selected:selected,done:done.slice(),carrying:carrying,logs:logs,calmed:calmed,reward:reward};}
+function restore(s){if(!s)return;armory.restore(s.armory);transport.restore(s.transport);verdant.restore(s.verdant);zilla.restore(s.zilla);warfare.restore(s.warfare);ooga.restore(s.ooga);campaign.restore(s.campaign);powers.restore(s.powers);alliance.restore(s.alliance);mono.restore(s.mono);arcade.restore(s.arcade);mammoth.restore(s.mammoth);boardwalk.restore(s.boardwalk);derby.restore(s.derby);planet.restore(s.planet);battle.restore(s.battle);sky.restore(s.sky);deathtrap.restore(s.deathtrap);colossus.restore(s.colossus);level.restore(s.level);fortress.restore(s.fortress);homeland.restore(s.homeland);village.restore(s.village);zombie.restore(s.zombie);if(Array.isArray(s.done)&&s.done.length===5)done=s.done.map(function(v){return v===true;});logs=done[2]?3:Math.max(0,Math.min(3,Number(s.logs)||0));calmed=done[3]?3:Math.max(0,Math.min(3,Number(s.calmed)||0));carrying=['pup','planks','food'].indexOf(s.carrying)>=0?s.carrying:'';reward=total()>=3;select(s.selected||'free');world.restore(s.world);deathtrap.resume();sky.resume();planet.resume();arcade.resume();ooga.resume();mono.resume();refresh();}
+return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:zombie,sky:sky,deathtrap:deathtrap,colossus:colossus,level:level,boardwalk:boardwalk,derby:derby,planet:planet,battle:battle,mammoth:mammoth,spans:spans,arcade:arcade,verdant:verdant,zilla:zilla,whales:whales,warfare:warfare,ooga:ooga,campaign:campaign,pool:pool,powers:powers,alliance:alliance,mono:mono,transport:transport,armory:armory,army:army,locked:locked,checkpoint:checkpoint,inside:function(){return mono.inside()||ooga.inLevel()||deathtrap.insidePyramid()||colossus.insideShip()||boardwalk.inside()||mammoth.inside()||verdant.inside();},deckH:function(x,z){return transport.deckH(x,z);},driveH:function(x,z){var d=transport.driveH(x,z);if(d===null)d=sky.driveH(x,z);if(d===null)d=planet.driveH(x,z);if(d===null)d=mammoth.driveH(x,z);return d===null?spans.driveH(x,z):d;},swap:function(){return ooga.inLevel()?ooga.swap():arcade.inLevel()?arcade.swap():sky.swap();},selected:function(){return selected;},isZombie:function(){return selected==='zombie';},shoot:function(){if(ooga.inLevel())return ooga.fire();if(armory.shoot())return true;if(c.V.battleship&&c.P.vehicle===c.V.battleship)return warfare.fire();if(c.V.fighter&&c.P.vehicle===c.V.fighter)return true;if(c.V.jet&&c.P.vehicle===c.V.jet)return verdant.dropBomb();if(arcade.inLevel())return arcade.fire();if(mammoth.driving())return mammoth.shoot();if(deathtrap.inLava())return deathtrap.shoot();if(sky.inside())return sky.shoot();if(planet.onPlanet())return planet.shoot();if(battle.active())return battle.shoot();return fortress.nearby()?fortress.shoot():zombie.shoot();},select:select,openMap:openMap,mapOpen:function(){return dialog.open;},coastal:function(){return selected==='coast';},isStorm:function(){return selected==='storm';},interact:function(){if(mono.interact()||transport.interact()||armory.interact()||ooga.interact()||pool.interact()||alliance.interact()||warfare.interact()||verdant.interact()||arcade.interact()||world.interact()||fortress.interact()||deathtrap.interact()||sky.interact()||planet.interact()||battle.interact()||mammoth.interact()||derby.interact()||boardwalk.interact()||colossus.interact())return true;if(homeland.nearby())return homeland.interact();if(village.nearby()||selected==='village')return village.interact();if(selected==='zombie')return zombie.interact();if(selected!=='storm')return false;var a=activity();if(!a)return false;a.run();return true;},update:update,updateHUD:updateHUD,save:save,restore:restore};
 };
