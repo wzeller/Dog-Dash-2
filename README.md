@@ -90,6 +90,10 @@ The six-wheel Mars rover is based on your photographed model and approved concep
 
 Stop and press **Space** to deploy or stow the rear crane. It folds back before driving. The crane currently provides an articulated animation; picking up objects is not yet implemented. No mission is required, and existing saves retain immediate access. See [the Blender model notes](models/rover/README.md).
 
+## Play online
+
+The game is published with GitHub Pages from the `main` branch: **https://wzeller.github.io/Dog-Dash-2/** (and the single-file build at `/PLAY-PEBBLE-COVE.html`, the trailer at `/share/`). Pushing to `main` republishes it.
+
 ## Share an offline copy
 
 Run `python3 build.py` for `dist/dogdash2-pebble-cove.html`, and `python3 build.py PLAY-PEBBLE-COVE.html` to update the main playable copy. Both include the game, Blender buggy asset, and local Three.js library. No installation, account, or API key is needed. The development page optionally loads web fonts; the offline copy uses system fonts.
@@ -362,6 +366,10 @@ Four pods of humpbacks cruise loops of deep water: between the home runway and A
 A Blue Angels-style **display jet** (navy and gold, number 02) is parked on the apron beside the home runway. Press **7** to board, or walk up and press **E**. Hold **Space** for power, pull up with **S** once you pass 20 m/s, and it climbs far faster and higher than the bush plane (118 m/s in the air). **V** gives the cockpit view; Pebble rides in the back seat.
 
 Press **F** in flight to **drop a bomb**. A yellow sight ring on the ground shows where the bomb will land, allowing for your speed, height and dive. Bombs flatten whatever they hit: Mammoth Village houses (the damage persists, like the battle car's), lava-world and Red Planet creatures, crystal invaders and Sky World hazards. The jet carries six bombs; land back by the hangar and the ground crew reloads it. **R** returns the jet to its parking spot if a landing goes wrong.
+
+## Resuming where you left off
+
+The game saves to this browser every second: missions, rewards, designs, and now **where you are** — your spot and heading, the view you were using, your hearts, the vehicle you were in and where every vehicle is parked. Open the same page again in the same browser and you carry on from that exact spot (in the buggy, if you were in it). Inside a dungeon level, the Sky World, the Red Planet or a monorail station, the realm's own checkpoint takes over instead. Saves are per browser and per address, so the public site and a local copy keep separate games.
 
 ## Starting over
 

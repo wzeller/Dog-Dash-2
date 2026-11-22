@@ -2,7 +2,7 @@
 
 Open `index.html` to watch the two-minute trailer locally. It includes playback controls, optional descriptive captions, chapter buttons, the standalone score and a link to the game. The downloadable MP4 also plays directly in QuickTime, browsers and ordinary video players.
 
-This is prepared locally. No GitHub repository has been created, no remote is configured, and nothing has been published.
+Published 2026-11-15 with GitHub Pages from the `main` branch (same setup as Dog Dash 1): the game is at https://wzeller.github.io/Dog-Dash-2/ (development build) and https://wzeller.github.io/Dog-Dash-2/PLAY-PEBBLE-COVE.html (single-file build); this trailer page is at https://wzeller.github.io/Dog-Dash-2/share/. Every push to `main` republishes within a minute or two.
 
 ## Publish later
 
