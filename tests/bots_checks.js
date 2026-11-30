@@ -1,6 +1,6 @@
 /* Bot playthrough: a scripted player drives the real frame loop with real keyboard events, real physics and real damage. */
 (function(){
-expeditions.campaign.setFree(true);
+expeditions.campaign.setFree(true);if(expeditions.warbands)expeditions.warbands.arm(false);
 var out={scenario:'',results:[],errors:[]};
 function finish(){document.body.setAttribute('data-bots',encodeURIComponent(JSON.stringify(out)));}
 try{

@@ -28,8 +28,10 @@ function finish(){phase='won';won=true;boss.alive=false;monster.group.visible=fa
 function step(dt){var living=raiders.filter(function(r){return r.alive;});
   living.forEach(function(r){var p=r.dog.group.position;r.ref.hit=Math.max(0,(r.ref.hit||0)-dt);if(r.hp<=0){r.alive=false;r.dog.group.rotation.z=-Math.PI/2;setTimeout((function(g){return function(){g.visible=false;};})(r.dog.group),1500);return;}
     var dx=X.x-p.x,dz=X.z-p.z,d=Math.hypot(dx,dz),pdx=P.x-p.x,pdz=P.z-p.z,pd=Math.hypot(pdx,pdz);
-    if(pd<6&&P.mode==='foot'&&!c.isDown()&&!(c.stealth&&c.stealth())){if(pd>2.2){p.x+=pdx/pd*1.5*dt;p.z+=pdz/pd*1.5*dt;}else c.damage(1,p);r.dog.group.rotation.y=Math.atan2(-pdz,pdx);}
-    else if(d>3){p.x+=dx/d*2.2*dt;p.z+=dz/d*2.2*dt;r.dog.group.rotation.y=Math.atan2(-dz,dx);}
+    // ferocious: they break off for you from twice as far, close at a run, pounce the last few metres and bite every second
+    r.cool=(r.cool||0)-dt;
+    if(pd<12&&P.mode==='foot'&&!c.isDown()&&!(c.stealth&&c.stealth())){if(pd>2.2){var dash=pd<6&&r.cool<=0?9:4.5;p.x+=pdx/pd*dash*dt;p.z+=pdz/pd*dash*dt;}else if(r.cool<=0){r.cool=1.0;c.damage(1,p,'A Gnardog raider bites!');}r.dog.group.rotation.y=Math.atan2(-pdz,pdx);}
+    else if(d>3){p.x+=dx/d*3.4*dt;p.z+=dz/d*3.4*dt;r.dog.group.rotation.y=Math.atan2(-dz,dx);}
     if(d<9)holdTime+=dt;
     p.y=c.terrainH(p.x,p.z);r.dog.legs.forEach(function(l){l.hip.rotation.z=Math.sin(c.clock()*7+l.phase)*.45;});});
   if(phase==='waves'){if(holdTime>4&&!crystalTaken){crystalTaken=true;crystal.visible=false;unleash();}else if(!living.length){if(wave<3)spawnWave(wave+1);else unleash();}}

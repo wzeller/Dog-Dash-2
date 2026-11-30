@@ -1,6 +1,6 @@
 /* Indoor visual sweep: what the real camera shows inside every interior, in third and first person, facing four ways. */
 (function(){
-expeditions.campaign.setFree(true);
+expeditions.campaign.setFree(true);if(expeditions.warbands)expeditions.warbands.arm(false);
 var sheets=[],errors=[];
 try{
 var C=window.COLOSSUS_ISLE,B=window.BOARDWALK,E=expeditions,sx=C.ship.x,sz=C.ship.z,O=HOME;

@@ -68,3 +68,6 @@ The October 5 page was implemented 2026-10-09: the battleship DDS Pebble and the
 - Army island 10× bigger, hundreds of troops, underground monorail between the islands (2026-10-18) → r 950, instanced squads 60/fleet, assets/mission/monorail.js.
 - Military island carriers that carry tanks and planes, and a vehicle transport ship for the player (2026-10-18) → fleet `<style>_carrier` Blender models, carrier units in alliance-isle.js, DDS Mule in assets/mission/transport.js + models/transport.
 - Armory Island (2026-10-31): large jungle island with armories; front desks to design your own gun and battle car → assets/mission/armory-island.js. Also requested: a bridge home↔Alliance Isle, Godzilla swims and can be killed.
+- Gnardogs more deadly and ferocious, with vehicles (2026-11-23) → assets/mission/gnardog-warbands.js (riders, cutters, wings, raids on the north beach), pack rage in game.js, faster biting battle raiders.
+- Boss Island / Super Prison from the hand-drawn map IMG_5552 (2026-11-23): gun towers, cell blocks, the SAC castle and vault, military base, three forts, ghosts and zombies, the Boss (Drizzer the Warden) cave → assets/mission/boss-island.js.
+- Three black bomber submarines and three aircraft carriers, Blender-rendered as realistically as possible (2026-11-29) → models/submarine, models/carrier, assets/mission/navy.js.

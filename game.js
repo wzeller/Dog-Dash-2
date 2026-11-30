@@ -91,6 +91,7 @@
     if(window.verdantHeight && Math.hypot((x+800)/350,(z-1450)/330)<1.18)return window.verdantHeight(x,z,fbm);
     // Alliance Isle owns its own ground; around it the archipelago's small islands show through (the hook's sea would otherwise flatten them)
     if(window.armoryHeight && Math.hypot((x-2450)/560,(z-900)/480)<1.18)return window.armoryHeight(x,z,fbm);
+    if(window.bossHeight && Math.hypot((x-100)/520,(z-2250)/430)<1.18)return window.bossHeight(x,z,fbm);
     if(window.allianceHeight && Math.hypot((x-1400)/950,(z+700)/950)<1.18){var ah=window.allianceHeight(x,z,fbm);return Math.hypot(x-1400,z+700)<950*.9?ah:Math.max(ah,baseTerrainH(x,z));}
     return baseTerrainH(x,z);
   }
@@ -998,7 +999,7 @@
     var before=health.value;health.value=Math.min(health.max,health.value+amount);updateHealthHUD();
     if(health.value>before)message('Heart restored!',1500);
   }
-  function damagePlayer(amount,source) {
+  function damagePlayer(amount,source,why) {
     if(now<health.hurtUntil||health.downUntil)return false;
     health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();
     damageFlash.classList.add('on');setTimeout(function(){damageFlash.classList.remove('on');},180);
@@ -1009,7 +1010,7 @@
     if(health.value<=0){
       if(P.vehicle)exitVehicle();health.downUntil=now+2.4;player.group.visible=false;
       message('Your friends carry you somewhere safe…',2400);
-    } else message('Careful! Give an untamed Gnardog some space.',1800);
+    } else message(why||'Careful! Give an untamed Gnardog some space.',1800);
     return true;
   }
   function updateHealth() {
@@ -1383,16 +1384,24 @@
       {d:p.z-(HOME.z-20),x:p.x,z:HOME.z-20.1},{d:HOME.z+20-p.z,x:p.x,z:HOME.z+20.1}];
     edges.sort(function(a,b){return a.d-b.d;});p.x=edges[0].x;p.z=edges[0].z;
   }
+  window.provokeGnardogs=function(p,r){var n=0;gnardogs.forEach(function(d){if(d.isAlpha||d.boarded||d.tamed)return;var q=d.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<Math.max(r+3,12)){d.rage=25;n++;}});if(n)gnardogs.forEach(function(d){if(!d.isAlpha&&!d.boarded&&!d.tamed&&Math.hypot(d.group.position.x-p.x,d.group.position.z-p.z)<60)d.rage=Math.max(d.rage||0,18);});return n;};
   function updateGnardogs(dt) {
     gnardogs.forEach(function (d) {
       var g = d.group, p = g.position;
-      if(rescue&&rescue.updateDog(d,dt))return;
+      if(!(d.rage>0)&&rescue&&rescue.updateDog(d,dt))return;
       keepGnardogOutside(p);
       var dx = P.x - p.x, dz = P.z - p.z, dist = Math.sqrt(dx * dx + dz * dz);
       var focusX = P.x, focusZ = P.z;
       if (P.vehicle) { focusX = P.vehicle.obj.group.position.x; focusZ = P.vehicle.obj.group.position.z; dx = focusX - p.x; dz = focusZ - p.z; dist = Math.sqrt(dx * dx + dz * dz); }
       var want = 0;
-      if (d.isAlpha) {
+      // provoked: a pack member that was shot or bombed hunts you down for a while — fast, biting, eyes blazing
+      if (d.rage > 0 && !d.isAlpha) {
+        d.rage -= dt; d.alert = 1; d.theta = lerpAngle(d.theta, Math.atan2(-dz, dx), 4 * dt); want = dist > 2.6 ? 7.5 : 0;
+        d.bite = (d.bite || 0) - dt; if (dist < 2.8 && d.bite <= 0) { d.bite = 1.0; damagePlayer(1, p, 'A furious Gnardog bites!'); }
+        if (dist < 7 && dist > 3 && d.bite <= 0.2 && Math.random() < 0.02) { p.x += dx / dist * 3; p.z += dz / dist * 3; }
+        d.jaw.position.y = -0.66 - 0.3 - Math.max(0, Math.sin(now * 12)) * 0.1; d.eyeMat.emissiveIntensity = 6; d.head.rotation.z = -0.3;
+        if (health.downUntil || (expeditions.powers && expeditions.powers.is && expeditions.powers.is('ghost'))) d.rage = 0;
+      } else if (d.isAlpha) {
         // stands its ground, tracks the player, howls on a slow cycle
         d.theta = lerpAngle(d.theta, Math.atan2(-dz, dx), 0.6 * dt);
         var howl = Math.max(0, Math.sin(now * 0.35)) ; howl = smoothstep(0.55, 0.95, howl);
