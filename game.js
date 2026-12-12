@@ -91,6 +91,7 @@
     if(window.verdantHeight && Math.hypot((x+800)/350,(z-1450)/330)<1.18)return window.verdantHeight(x,z,fbm);
     // Alliance Isle owns its own ground; around it the archipelago's small islands show through (the hook's sea would otherwise flatten them)
     if(window.armoryHeight && Math.hypot((x-2450)/560,(z-900)/480)<1.18)return window.armoryHeight(x,z,fbm);
+    if(window.chopShopHeight && Math.hypot((x+2650)/480,(z-1650)/400)<1.18)return window.chopShopHeight(x,z,fbm);
     if(window.allianceHeight && Math.hypot((x-1400)/950,(z+700)/950)<1.18){var ah=window.allianceHeight(x,z,fbm);return Math.hypot(x-1400,z+700)<950*.9?ah:Math.max(ah,baseTerrainH(x,z));}
     return baseTerrainH(x,z);
   }

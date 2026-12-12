@@ -68,3 +68,7 @@ The October 5 page was implemented 2026-10-09: the battleship DDS Pebble and the
 - Army island 10× bigger, hundreds of troops, underground monorail between the islands (2026-10-18) → r 950, instanced squads 60/fleet, assets/mission/monorail.js.
 - Military island carriers that carry tanks and planes, and a vehicle transport ship for the player (2026-10-18) → fleet `<style>_carrier` Blender models, carrier units in alliance-isle.js, DDS Mule in assets/mission/transport.js + models/transport.
 - Armory Island (2026-10-31): large jungle island with armories; front desks to design your own gun and battle car → assets/mission/armory-island.js. Also requested: a bridge home↔Alliance Isle, Godzilla swims and can be killed.
+
+## Chat requests, 10 November 2026 (implemented the same day)
+
+- A new island with a car designer: pick from several styles, colours, wheels, accessories and weapons, and the cars should persist when created → Chop Shop Island, assets/mission/chop-shop-island.js. Unlike Armory Island's single reworkable battle car, every car you build keeps its own bay in a six-bay garage (scrap one to free a bay when full) and is saved in this browser and in the save file.

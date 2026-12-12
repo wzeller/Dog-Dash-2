@@ -324,6 +324,14 @@ A big jungle island far to the south-east (harbor map → Armory Island, or the 
 - **The Motor Armory** (east hall): **E at the desk** opens the battle car designer — chassis (buggy, truck, tracked, hover), wheel size, armour plates, roll cage, spoiler, light bar, weapon (twin cannons, rocket pod, minigun, flamethrower) and paint. The car is built live on the pad outside; climb in (E), W drives, A/D steer, **hold F** to fire. Chassis sets its speed (hover is fastest, tracked is steadiest). It gets its own bay, "YOUR CAR", in the motor pool at home.
 - Both designs are saved in this browser and in the save file; come back to either desk to rework them.
 
+## Chop Shop Island
+
+A sandy roadside island far to the north-west (harbor map → Chop Shop Island, or the monorail's Chop Shop Island station). A short pier and dirt road lead past scattered palms and scrub to a single open-fronted garage with six numbered bays on the apron behind it.
+
+- **E at the front desk** opens the car designer — style (roadster, muscle, off-roader, lowrider, supercar — each with its own handling and top speed), wheels (steel, sport, off-road, chrome, monster), weapon (twin cannons, rocket pod, minigun, flamethrower or none), spoiler, roll cage, light bar, underglow, side exhaust pipes, a racing stripe, and five colours (body, accent, trim, rims, tyres).
+- Unlike the Motor Armory, **building a car never overwrites an old one** — each one you build parks in its own bay and stays. Walk up to any of your cars and press **E** to drive it (W drives, A/D steer, **hold F** to fire if it's armed). The garage holds up to six; when it's full, reopen the desk to scrap one and free a bay.
+- Every car in the garage is saved in this browser and in the save file, so they're all still there next time.
+
 ## The DDS Mule landing ship
 
 Beached on the sand just east of the naval pier is the **DDS Mule**, a Blender-built 58 m landing ship (`models/transport/build_transport.py`): an open well deck between bulwarks, a bow ramp hinged at the stem, a stern deckhouse with the bridge on top and a stair up its starboard side. Whenever the ship is stopped with sand under the ramp's tip the ramp swings down onto the beach; under way it stands up as the bow door.
