@@ -10,7 +10,7 @@ var ROUNDS=[
  {island:'verdant',islandName:'Verdant Isle',islandTask:'Gather in the rainforest and craft an Overcharge Cell at the lab workbench',thing:'cell',thingName:'an Overcharge Cell',gate:'workbench',gateText:'The workbench is dead. The Moon Cell from the Mire would power it up.'},
  {island:'godzilla',islandName:'Godzilla’s burrow',islandTask:'Open the burrow, take three kaiju scales (cloaked, or after bombing Godzilla) and craft the Kaiju Plate',thing:'plate',thingName:'the Kaiju Plate',gate:'burrow',gateText:'A boulder seals the burrow. The Kaiju Horn from Cinder Forge would call Godzilla out.'}
 ];
-var LOCKS={plane:1,motorcycle:2,helicopter:2,rover:3,jet:3,fighter:4,battleship:4};
+var LOCKS={plane:1,motorcycle:2,helicopter:2,rover:3,jet:3,fighter:4,battleship:4,sub1:4,sub2:4,sub3:4,carrier1:4,carrier2:4,carrier3:4};
 function has(thing){if(free||won)return true;if(thing==='blaster')return !!M.zombie.save().complete;if(thing==='cloak')return !!M.deathtrap.save().escaped;if(thing==='army')return M.planet.freed()>=10;if(thing==='cell')return M.verdant.inv.cell>0;if(thing==='plate')return M.verdant.inv.plate>0;return false;}
 function wonLevels(){var n=0;for(var i=0;i<LV.length;i++)if(M.ooga.won(i))n++;return n;}
 function gate(id){if(free||won)return true;var r=ROUNDS.find(function(q){return q.gate===id;});if(!r)return true;var k=ROUNDS.indexOf(r);return M.ooga.won(k-1);}

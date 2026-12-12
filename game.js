@@ -92,6 +92,7 @@
     // Alliance Isle owns its own ground; around it the archipelago's small islands show through (the hook's sea would otherwise flatten them)
     if(window.armoryHeight && Math.hypot((x-2450)/560,(z-900)/480)<1.18)return window.armoryHeight(x,z,fbm);
     if(window.chopShopHeight && Math.hypot((x+2650)/480,(z-1650)/400)<1.18)return window.chopShopHeight(x,z,fbm);
+    if(window.bossHeight && Math.hypot((x-100)/520,(z-2250)/430)<1.18)return window.bossHeight(x,z,fbm);
     if(window.allianceHeight && Math.hypot((x-1400)/950,(z+700)/950)<1.18){var ah=window.allianceHeight(x,z,fbm);return Math.hypot(x-1400,z+700)<950*.9?ah:Math.max(ah,baseTerrainH(x,z));}
     return baseTerrainH(x,z);
   }
@@ -999,7 +1000,7 @@
     var before=health.value;health.value=Math.min(health.max,health.value+amount);updateHealthHUD();
     if(health.value>before)message('Heart restored!',1500);
   }
-  function damagePlayer(amount,source) {
+  function damagePlayer(amount,source,why) {
     if(now<health.hurtUntil||health.downUntil)return false;
     health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();
     damageFlash.classList.add('on');setTimeout(function(){damageFlash.classList.remove('on');},180);
@@ -1010,7 +1011,7 @@
     if(health.value<=0){
       if(P.vehicle)exitVehicle();health.downUntil=now+2.4;player.group.visible=false;
       message('Your friends carry you somewhere safe…',2400);
-    } else message('Careful! Give an untamed Gnardog some space.',1800);
+    } else message(why||'Careful! Give an untamed Gnardog some space.',1800);
     return true;
   }
   function updateHealth() {
@@ -1384,16 +1385,24 @@
       {d:p.z-(HOME.z-20),x:p.x,z:HOME.z-20.1},{d:HOME.z+20-p.z,x:p.x,z:HOME.z+20.1}];
     edges.sort(function(a,b){return a.d-b.d;});p.x=edges[0].x;p.z=edges[0].z;
   }
+  window.provokeGnardogs=function(p,r){var n=0;gnardogs.forEach(function(d){if(d.isAlpha||d.boarded||d.tamed)return;var q=d.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<Math.max(r+3,12)){d.rage=25;n++;}});if(n)gnardogs.forEach(function(d){if(!d.isAlpha&&!d.boarded&&!d.tamed&&Math.hypot(d.group.position.x-p.x,d.group.position.z-p.z)<60)d.rage=Math.max(d.rage||0,18);});return n;};
   function updateGnardogs(dt) {
     gnardogs.forEach(function (d) {
       var g = d.group, p = g.position;
-      if(rescue&&rescue.updateDog(d,dt))return;
+      if(!(d.rage>0)&&rescue&&rescue.updateDog(d,dt))return;
       keepGnardogOutside(p);
       var dx = P.x - p.x, dz = P.z - p.z, dist = Math.sqrt(dx * dx + dz * dz);
       var focusX = P.x, focusZ = P.z;
       if (P.vehicle) { focusX = P.vehicle.obj.group.position.x; focusZ = P.vehicle.obj.group.position.z; dx = focusX - p.x; dz = focusZ - p.z; dist = Math.sqrt(dx * dx + dz * dz); }
       var want = 0;
-      if (d.isAlpha) {
+      // provoked: a pack member that was shot or bombed hunts you down for a while — fast, biting, eyes blazing
+      if (d.rage > 0 && !d.isAlpha) {
+        d.rage -= dt; d.alert = 1; d.theta = lerpAngle(d.theta, Math.atan2(-dz, dx), 4 * dt); want = dist > 2.6 ? 7.5 : 0;
+        d.bite = (d.bite || 0) - dt; if (dist < 2.8 && d.bite <= 0) { d.bite = 1.0; damagePlayer(1, p, 'A furious Gnardog bites!'); }
+        if (dist < 7 && dist > 3 && d.bite <= 0.2 && Math.random() < 0.02) { p.x += dx / dist * 3; p.z += dz / dist * 3; }
+        d.jaw.position.y = -0.66 - 0.3 - Math.max(0, Math.sin(now * 12)) * 0.1; d.eyeMat.emissiveIntensity = 6; d.head.rotation.z = -0.3;
+        if (health.downUntil || (expeditions.powers && expeditions.powers.is && expeditions.powers.is('ghost'))) d.rage = 0;
+      } else if (d.isAlpha) {
         // stands its ground, tracks the player, howls on a slow cycle
         d.theta = lerpAngle(d.theta, Math.atan2(-dz, dx), 0.6 * dt);
         var howl = Math.max(0, Math.sin(now * 0.35)) ; howl = smoothstep(0.55, 0.95, howl);
@@ -2026,7 +2035,22 @@
   // Save milestones immediately, and resume unfinished missions at a safe checkpoint.
   var saveKey='dogdash2.progress.v1',lastSave='',saveAvailable=true,nextSaveAt=0;
   var saveStatus=document.createElement('div');saveStatus.style.cssText='font:12px sans-serif;color:#c5e8da;margin-top:10px';journeyEl.appendChild(saveStatus);
-  function progressData(){return {version:1,coast:{stage:adventure.stage,trust:adventure.trust,lead:adventure.lead,played:adventure.played,playTime:adventure.playTime},rescue:rescue.save(),wild:wild.save(),expeditions:expeditions.save()};}
+  // Where you are: your spot, heading, view, hearts, the vehicle you are in and where every vehicle is parked, so the game resumes where you left it.
+  function vehicleKey(v){var keys=Object.keys(V);for(var i=0;i<keys.length;i++)if(V[keys[i]]===v)return keys[i];return null;}
+  function spotData(){var veh={};Object.keys(V).forEach(function(k){var v=V[k];if(!v||!v.obj||!v.obj.group||v.kind==='ship')return;var g=v.obj.group.position;veh[k]=[+g.x.toFixed(1),+g.y.toFixed(1),+g.z.toFixed(1),+(v.theta||0).toFixed(3)];});
+    return {x:+P.x.toFixed(1),y:+P.y.toFixed(1),z:+P.z.toFixed(1),theta:+(P.theta||0).toFixed(3),yaw:+cam.yaw.toFixed(3),userYaw:+cam.userYaw.toFixed(3),pitch:+cam.pitch.toFixed(3),vehicle:P.vehicle?vehicleKey(P.vehicle):null,fp:!!view.fp,hearts:health.value,inside:!!(expeditions.inside()||expeditions.locked()),veh:veh};}
+  function applySpot(sp){
+    if(!sp||typeof sp.x!=='number'||typeof sp.z!=='number')return false;
+    if(sp.inside||expeditions.inside()||expeditions.locked())return false; // a dungeon, realm or station already resumed you at its own checkpoint
+    Object.keys(sp.veh||{}).forEach(function(k){var v=V[k],q=sp.veh[k];if(!v||!v.obj||!v.obj.group||v.kind==='ship'||!Array.isArray(q))return;var g=v.obj.group,x=Number(q[0]),z=Number(q[2]),th=Number(q[3])||0;if(!isFinite(x)||!isFinite(z)||Math.hypot(x,z)>TRAVEL_LIMIT)return;var ground=drivingH(x,z);
+      if(v.kind==='plane'||v.kind==='helicopter'){if(ground<.5){if(v.obj.reset)v.obj.reset(v);else if(v===V.plane)resetPlane();return;}v.grounded=true;v.v=0;v.throttle=0;v.pitch=0;v.roll=0;v.heave=0;v.pitchRate=0;v.vertical=0;g.position.set(x,Math.max(ground,platformY(x,z,ground+2))+(v.kind==='helicopter'?.12:.04),z);g.rotation.set(0,th,0);v.theta=th;if(v.kind==='plane'&&v.obj.animate)v.obj.animate(v,.1,0,0,-.04);}
+      else{if(ground<-.5)return;g.position.set(x,ground,z);g.rotation.set(0,th,0);v.theta=th;v.v=0;if(v.kind==='motorcycle')v.airborne=undefined;if(v.kind==='buggy'){v.springY=ground;v.springV=0;}}});
+    var veh=sp.vehicle&&V[sp.vehicle];
+    if(veh&&!veh.locked&&veh.obj&&veh.obj.pilot){P.mode='foot';P.vehicle=null;P.x=veh.obj.group.position.x;P.z=veh.obj.group.position.z;P.y=veh.obj.group.position.y;teleportTo(veh);if(P.vehicle!==veh)veh=null;}
+    if(!veh){P.mode='foot';P.vehicle=null;P.x=sp.x;P.z=sp.z;var gy=Math.max(terrainH(P.x,P.z),platformY(P.x,P.z,(Number(sp.y)||0)+1));P.y=isFinite(gy)?Math.max(gy,Math.min(Number(sp.y)||gy,gy+.5)):terrainH(P.x,P.z);player.group.position.set(P.x,P.y,P.z);P.theta=Number(sp.theta)||P.theta;}
+    if(isFinite(Number(sp.yaw)))cam.yaw=Number(sp.yaw);if(isFinite(Number(sp.userYaw)))cam.userYaw=Number(sp.userYaw);if(isFinite(Number(sp.pitch)))cam.pitch=Number(sp.pitch);cam.lastDrag=now;if(typeof sp.hearts==='number'&&sp.hearts>0)health.value=Math.min(health.max,sp.hearts);if(sp.fp)setView(true,true);
+    pebble.group.position.set(P.x+3,terrainH(P.x+3,P.z),P.z);return true;}
+  function progressData(){return {version:1,coast:{stage:adventure.stage,trust:adventure.trust,lead:adventure.lead,played:adventure.played,playTime:adventure.playTime},rescue:rescue.save(),wild:wild.save(),expeditions:expeditions.save(),spot:spotData()};}
   function saveProgress(){
     if(!saveAvailable)return;
     var data=JSON.stringify(progressData());if(data===lastSave)return;
@@ -2048,7 +2072,7 @@
       pebble.group.position.set(P.x+4,terrainH(P.x+4,P.z),P.z);
       if(wild.isActive()&&s.wild.stage==='sail')wild.start();
       expeditions.restore(s.expeditions||{selected:wild.isActive()?'wild':rescue.isActive()?'rescue':a.stage!=='coast'&&a.stage!=='done'?'coast':'free'});
-      saveStatus.textContent='Saved adventure restored';return true;
+      var resumed=applySpot(s.spot);saveStatus.textContent=resumed?'Resumed where you left off':'Saved adventure restored';return resumed?'spot':true;
     }catch(e){saveAvailable=false;saveStatus.textContent='Saved progress could not be loaded';return false;}
   }
   window.addEventListener('pagehide',saveProgress);
@@ -2153,6 +2177,6 @@
   cam.pitch = 0.28;
   if (isTouch) showHint('Drag to look · Use the buttons to explore');
   message('Explore at your own pace. Press M to choose an optional adventure.', 6000);
-  if(loadProgress())message('Welcome back! Your missions and rewards have been restored.',5000);
+  var loaded=loadProgress();if(loaded)message(loaded==='spot'?'Welcome back! Picking up right where you left off.':'Welcome back! Your missions and rewards have been restored.',5000);
   frame();
 })();

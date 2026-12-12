@@ -72,3 +72,6 @@ The October 5 page was implemented 2026-10-09: the battleship DDS Pebble and the
 ## Chat requests, 10 November 2026 (implemented the same day)
 
 - A new island with a car designer: pick from several styles, colours, wheels, accessories and weapons, and the cars should persist when created → Chop Shop Island, assets/mission/chop-shop-island.js. Unlike Armory Island's single reworkable battle car, every car you build keeps its own bay in a six-bay garage (scrap one to free a bay when full) and is saved in this browser and in the save file.
+- Gnardogs more deadly and ferocious, with vehicles (2026-11-23) → assets/mission/gnardog-warbands.js (riders, cutters, wings, raids on the north beach), pack rage in game.js, faster biting battle raiders.
+- Boss Island / Super Prison from the hand-drawn map IMG_5552 (2026-11-23): gun towers, cell blocks, the SAC castle and vault, military base, three forts, ghosts and zombies, the Boss (Drizzer the Warden) cave → assets/mission/boss-island.js.
+- Three black bomber submarines and three aircraft carriers, Blender-rendered as realistically as possible (2026-11-29) → models/submarine, models/carrier, assets/mission/navy.js.

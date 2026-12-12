@@ -90,6 +90,10 @@ The six-wheel Mars rover is based on your photographed model and approved concep
 
 Stop and press **Space** to deploy or stow the rear crane. It folds back before driving. The crane currently provides an articulated animation; picking up objects is not yet implemented. No mission is required, and existing saves retain immediate access. See [the Blender model notes](models/rover/README.md).
 
+## Play online
+
+The game is published with GitHub Pages from the `main` branch: **https://wzeller.github.io/Dog-Dash-2/** (and the single-file build at `/PLAY-PEBBLE-COVE.html`, the trailer at `/share/`). Pushing to `main` republishes it.
+
 ## Share an offline copy
 
 Run `python3 build.py` for `dist/dogdash2-pebble-cove.html`, and `python3 build.py PLAY-PEBBLE-COVE.html` to update the main playable copy. Both include the game, Blender buggy asset, and local Three.js library. No installation, account, or API key is needed. The development page optionally loads web fonts; the offline copy uses system fonts.
@@ -332,6 +336,14 @@ A sandy roadside island far to the north-west (harbor map → Chop Shop Island, 
 - Unlike the Motor Armory, **building a car never overwrites an old one** — each one you build parks in its own bay and stays. Walk up to any of your cars and press **E** to drive it (W drives, A/D steer, **hold F** to fire if it's armed). The garage holds up to six; when it's full, reopen the desk to scrap one and free a bay.
 - Every car in the garage is saved in this browser and in the save file, so they're all still there next time.
 
+## The Pebble Cove Navy: three bomber submarines and three aircraft carriers
+
+Moored at the naval base off the home island's south-west shore, all six are Blender-built (`models/submarine/build_submarine.py`, `models/carrier/build_carrier.py`, one `MODEL=` per hull) and modelled as realistically as the pipeline allows.
+
+- **DDS Orca, Shadow and Nightfall** are 70 m matte-black bomber submarines moored west of the pier: teardrop hulls of anechoic tiles, a flattened casing with a safety track and deck drains, a rounded sail with fairwater planes, periscope, radar and comms masts, sixteen missile hatches aft of the sail, cruciform stern planes and rudder, a seven-blade skewed propeller, a sonar dome, torpedo shutters, escape trunks and navigation lights. Swim or boat out to the **boarding ladder on the port (left) side** — a floating pontoon and gangway by the sail — walk up onto the casing and press **E behind the sail** to take the helm. W/S speed, A/D steer, **Shift dives** to periscope depth (the periscope stays up, so the camera does too), **Space surfaces**; she never dives closer than four metres to the bottom. **F launches two missiles** that boost out of the hatches and arc down 260 m along your view with a big blast — only at periscope depth or shallower.
+- **DDS Pebble Bay, Bramble and Verdant** are 120 m aircraft carriers moored south of the pier: flared hulls with bulbous bows, angled flight decks with sponsons and deck-edge elevators, catapult tracks, jet-blast deflectors, arrestor wires, foul lines and landing stripes, a starboard island with bridge levels and glazing, a lattice mast with two turning radars, funnel, antenna whips, CIWS mounts, liferafts, safety nets and hangar openings. Swim to the **accommodation ladder on the port quarter** (pontoon and a long gangway up to the deck), or land on the deck; **E at the island door** rides the lift to the navigation bridge; **E at the helm** sails her (W/S, A/D, Shift slows). The flight deck counts as ground: land the plane, battle plane, jet or helicopter on it, or drive the buggy aboard, and it is lashed down and sails with the ship. The bridge has a lift back down.
+- All six unlock with the battleship (Oogalopolis level 4) in the campaign; positions and depth are saved.
+
 ## The DDS Mule landing ship
 
 Beached on the sand just east of the naval pier is the **DDS Mule**, a Blender-built 58 m landing ship (`models/transport/build_transport.py`): an open well deck between bulwarks, a bow ramp hinged at the stem, a stern deckhouse with the bridge on top and a stair up its starboard side. Whenever the ship is stopped with sand under the ramp's tip the ramp swings down onto the beach; under way it stands up as the bow door.
@@ -340,6 +352,23 @@ Beached on the sand just east of the naval pier is the **DDS Mule**, a Blender-b
 - Climb the stair aft, through the bridge door, and press **E at the helm**: W/S speed, A/D rudder, Shift slows. Everything on the deck sails with the ship. Run the bow up any beach with a gentle slope and stop: the ramp drops and your vehicles drive off onto that island. Driving astern (S) backs you off the sand. The ship warns you when the bow grounds.
 - Planes can take off from the deck at sea (full power, then S once you are rolling fast); the well deck is 45 m long, so start from the stern.
 - The ship's position and what is aboard are saved.
+
+## Boss Island — the Super Prison
+
+Built from the hand-drawn map: an oval rock island far to the south (harbor map → Boss Island, or the monorail's Boss Island station). From the pier a road climbs to a walled prison compound ringed by **eight gun towers** with sweeping searchlights — they shell you on sight — with four barred **cell blocks** of captives, the **Super Armed Castle** ("the SAC") in the middle with its own cannon towers and a keep, a **military base** in the south-east corner (fortress, two bunkers with turrets, crates), three **forts flying the Warden's flag**, ghosts and zombies on the yards, and the **Boss cave** in the western hill where Drizzer the Warden sleeps.
+
+- **E at the lever** beside the portcullis opens the gate. **E at a flagpole** captures that fort and silences its towers (Gate Fort, West Fort, the Military Base). **E at a cell-block door** frees three prisoners; all twelve join your army for the Final Battle.
+- Walk into the cave and **Drizzer the Warden** wakes: an armour-plated giant Gnardog that charges, bites and slams the ground. Bombs, shells, your gun and your battle car all hurt it (40 health). Slay it and the castle guns fall silent and the **vault** in the keep opens: the Warden's hoard — a master key that frees any cell still locked, and three Mega Bombs.
+- Towers can also be knocked out one by one with bombs or shells. Everything — flags, cells, towers, the Warden, the vault — is saved.
+- **From the key paper:** ten **cannons** on poles around the island's rim (they fire too, and go quiet with the third flag); two **helicopter pads** with the Warden's skull-marked helicopters and a tall **helicopter house** hangar; a **prison airport** east of the wall with a runway, grid hangar, a parked prison plane and three L-marked **landing/launching pads**; four X-marked **death traps** in the yards that snap shut on whoever steps on them; eight studded **Lego guards** with pikes patrolling the castle; a **guards' quarter** of houses and a pool south of the wall; the **dock** with the Warden's caged **army ship** and two beached boats; two prowling **alien cats**; four **venus human traps** along the cave road; **skeletons**; and a **motorcycle** and **car** parked by the base.
+
+## Gnardog warbands
+
+The Gnardogs have vehicles now, and they are not friendly. A **war camp** beside Homecoming Harbor on the Gnardog homeland builds three kinds of war machine: **Fang Riders** (spiked war buggies with a Gnardog driver and a bolt-throwing gunner), **Fang Cutters** (spiked gunboats with a skull banner) and **Howler Wings** (bat-winged gliders). Riders patrol the homeland's dirt circuit, cutters prowl its north shore and wings circle overhead; come near and they hunt you — riders ram and shoot bolts, wings dive and strafe, cutters shell anything close to the water.
+
+- **Raids.** A few minutes into a visit to the home island, war horns sound and two cutters ferry four riders across the strait (the route skirts the north coast) to land on the **north beach** by the Alliance Bridge, with two wings overhead. The riders hunt you for about two minutes, then fall back to the boats. Raids repeat every six minutes while you are on the home island; the HUD shows the countdown, how many are hunting you and your wreck count.
+- **Wrecking them.** Jet bombs, battleship shells, the fleets' tanks and planes, your custom gun (plasma and rockets outright, bullets with persistence) and your battle car's weapons all damage them; riders take six hits, cutters ten, wings three. Wrecks burn out and the camp rebuilds them a minute and a half later. In the Final Battle every rider and wing piles in with the raiders, so the pledged fleets have more to shoot at.
+- **Ferocious.** Battle raiders now break off for you from twelve metres, close at a run, pounce the last stretch and bite every second. The wild pack at the camp west of home stays calm until provoked: shoot or bomb near them and the pack goes into a rage for half a minute — seven-metre-a-second charges, lunges and bites, eyes blazing — unless you vanish (Catnip Cloak / Ghost power).
 
 ## Godzilla and the burrow
 
@@ -370,6 +399,10 @@ Four pods of humpbacks cruise loops of deep water: between the home runway and A
 A Blue Angels-style **display jet** (navy and gold, number 02) is parked on the apron beside the home runway. Press **7** to board, or walk up and press **E**. Hold **Space** for power, pull up with **S** once you pass 20 m/s, and it climbs far faster and higher than the bush plane (118 m/s in the air). **V** gives the cockpit view; Pebble rides in the back seat.
 
 Press **F** in flight to **drop a bomb**. A yellow sight ring on the ground shows where the bomb will land, allowing for your speed, height and dive. Bombs flatten whatever they hit: Mammoth Village houses (the damage persists, like the battle car's), lava-world and Red Planet creatures, crystal invaders and Sky World hazards. The jet carries six bombs; land back by the hangar and the ground crew reloads it. **R** returns the jet to its parking spot if a landing goes wrong.
+
+## Resuming where you left off
+
+The game saves to this browser every second: missions, rewards, designs, and now **where you are** — your spot and heading, the view you were using, your hearts, the vehicle you were in and where every vehicle is parked. Open the same page again in the same browser and you carry on from that exact spot (in the buggy, if you were in it). Inside a dungeon level, the Sky World, the Red Planet or a monorail station, the realm's own checkpoint takes over instead. Saves are per browser and per address, so the public site and a local copy keep separate games.
 
 ## Starting over
 

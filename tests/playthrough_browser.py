@@ -7,7 +7,7 @@ html=(root/'PLAY-PEBBLE-COVE.html').read_text()
 html=html.replace('<head>','<head><script>window.__errors=[];window.onerror=function(m,s,l,c){window.__errors.push(String(m)+" @ line "+l);document.documentElement.setAttribute("data-err",window.__errors.join(" || "));};try{localStorage.clear();}catch(e){}</script>',1)
 html=html.replace('requestAnimationFrame(frame);','/* manual test frames */')
 html=html.replace('  frame();\n})();','  frame();\n'+test+'\n})();')
-areas=sys.argv[1:] or ['soak','base','village','storm','moonmist','fortress','tower','castle','homeland','derby','deathtrap','harbor','city','ship','mesa','sky','boardwalk','planet','mammoth','bridges','arcade','verdant','naval','pool','powers','alliance','armory']
+areas=[a for a in sys.argv[1:] if not a.startswith('--')] or ['soak','base','village','storm','moonmist','fortress','tower','castle','homeland','derby','deathtrap','harbor','city','ship','mesa','sky','boardwalk','planet','mammoth','bridges','arcade','verdant','naval','pool','powers','alliance','armory','boss']
 failures=0
 with tempfile.TemporaryDirectory(prefix='dogdash-playthrough-') as tmp:
     page=Path(tmp)/'game.html';page.write_text(html)
@@ -19,16 +19,23 @@ with tempfile.TemporaryDirectory(prefix='dogdash-playthrough-') as tmp:
             process=subprocess.Popen(command,stdout=out,stderr=err)
             try:
                 deadline=time.monotonic()+420
+                last=0
                 while process.poll() is None and time.monotonic()<deadline:
-                    if '</html>' in output.read_text():break
+                    size=output.stat().st_size
+                    if size>last:
+                        last=size
+                        if '</html>' in output.read_text()[-2000:]:break
                     time.sleep(.3)
             finally:
                 if process.poll() is None:
                     process.terminate()
                     try:process.wait(timeout=5)
                     except subprocess.TimeoutExpired:process.kill();process.wait()
+        t_exit=time.monotonic()-started
         dom=output.read_text()
-        match=re.search(r'data-playthrough="([^"]+)"',dom);page_errors=re.search(r'data-err="([^"]+)"',dom)
+        match=re.search(r'data-playthrough="([^"]+)"',dom)
+        page_errors=re.search(r'data-err="([^"]+)"',dom)
+        if '--timing' in sys.argv:print(f'   timing: chrome {t_exit:.0f}s, parse {time.monotonic()-started-t_exit:.0f}s',file=sys.stderr)
         if not match:
             failures+=1;print(f'{area:10s} NO RESULT ({time.monotonic()-started:.0f}s)',page_errors.group(1)[:300] if page_errors else '');continue
         report=json.loads(urllib.parse.unquote(match.group(1)))
