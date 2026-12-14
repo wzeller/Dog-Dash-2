@@ -4830,15 +4830,15 @@ return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:z
   var canvas = document.getElementById('c');
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
 
   var scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(PAL.fog, 0.0016);
-  var camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 1100);
+  var camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 900);
 
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
