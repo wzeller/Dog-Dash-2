@@ -192,11 +192,11 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
   var scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(PAL.fog, 0.0016);
-  var camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 4000);
+  var camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 1100);
 
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
@@ -220,7 +220,7 @@
 
   // Sky dome
   var sunDir = new THREE.Vector3(-0.55, 0.16, -0.82).normalize();
-  var sky = new THREE.Mesh(new THREE.SphereGeometry(1900, 32, 16), new THREE.ShaderMaterial({
+  var sky = new THREE.Mesh(new THREE.SphereGeometry(camera.far * 0.95, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: {
       top: { value: new THREE.Color(PAL.skyTop) }, mid: { value: new THREE.Color(PAL.skyMid) },
@@ -248,7 +248,7 @@
   // Lights
   var sun = new THREE.DirectionalLight(PAL.sun, 2.0);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -110; sun.shadow.camera.right = 110;
   sun.shadow.camera.top = 110; sun.shadow.camera.bottom = -110;
   sun.shadow.camera.near = 10; sun.shadow.camera.far = 600;

@@ -5,9 +5,19 @@ var T=c.THREE,P=c.P,weapon='',complete=false,cooldown=0,shots=[],guards=[],walls
 function mat(color){return new T.MeshStandardMaterial({color:color,roughness:.7});}
 var stone=mat(0x6d788c),trim=mat(0xb4b9bb),orange=mat(0xe8a34a),blue=mat(0x4aa9ba),dark=mat(0x263746),pulse=new T.MeshBasicMaterial({color:0x8ef9ed});
 function box(name,x,y,z,w,h,d,m,solid){var o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.name=name;o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;c.scene.add(o);if(solid){c.colliders.push({x1:x-w/2,x2:x+w/2,y1:y-h/2,y2:y+h/2,z1:z-d/2,z2:z+d/2});walls.push(o);}return o;}
+// Many identical bridge segments become one draw call instead of hundreds; items carry position, an optional Z roll, and a box scale.
+function instanced(name,items,m){var mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),m,items.length),mat4=new T.Matrix4(),tmp=new T.Matrix4();
+  items.forEach(function(it,i){mat4.makeTranslation(it.x,it.y,it.z);if(it.rz)mat4.multiply(tmp.makeRotationZ(it.rz));mat4.multiply(tmp.makeScale(it.sx,it.sy,it.sz));mesh.setMatrixAt(i,mat4);});
+  mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;c.scene.add(mesh);return mesh;}
 var geo=new T.PlaneGeometry(380,360,100,96);geo.rotateX(-Math.PI/2);geo.translate(650,0,40);var p=geo.attributes.position;for(var i=0;i<p.count;i++){var vx=p.getX(i),vz=p.getZ(i);p.setY(i,Math.hypot((vx-650)/155,(vz-40)/145)<1.18?c.terrainH(vx,vz):-14);}geo.computeVertexNormals();// only this island's own ground; beyond its shelf the sheet sinks under the sea so it never overlaps Alliance Islevar land=new T.Mesh(geo,mat(0x6a9275));land.name='Bastion Island';land.receiveShadow=true;c.scene.add(land);
 function bridgeY(x){var t=Math.max(0,Math.min(1,(x-180)/365));return c.terrainH(180,40)*(1-t)+c.terrainH(545,40)*t+Math.sin(t*Math.PI)*11+.12;}
-for(var x=180;x<545;x+=3){var w=Math.min(3,545-x),b=box('Bastion bridge deck',x+w/2,bridgeY(x+w/2)-.2,40,w+.05,.4,13,trim);b.rotation.z=Math.atan2(bridgeY(x+w)-bridgeY(x),w);for(var side of [-1,1])box('Bridge railing',x+w/2,bridgeY(x+w/2)+.8,40+side*6.3,w+.05,1.6,.16,blue,true);}
+(function(){var deckItems=[],railItems=[];
+  for(var x=180;x<545;x+=3){var w=Math.min(3,545-x),cx=x+w/2,rz=Math.atan2(bridgeY(x+w)-bridgeY(x),w);
+    deckItems.push({x:cx,y:bridgeY(cx)-.2,z:40,rz:rz,sx:w+.05,sy:.4,sz:13});
+    for(var side of [-1,1]){var ry=bridgeY(cx)+.8,rzz=40+side*6.3;
+      railItems.push({x:cx,y:ry,z:rzz,sx:w+.05,sy:1.6,sz:.16});
+      c.colliders.push({x1:cx-(w+.05)/2,x2:cx+(w+.05)/2,y1:ry-.8,y2:ry+.8,z1:rzz-.08,z2:rzz+.08});}}
+  instanced('Bastion bridge deck',deckItems,trim);instanced('Bridge railing',railItems,blue);})();
 for(var x=200;x<545;x+=40)box('Bridge sea pier',x,bridgeY(x)/2-2,40,3,bridgeY(x)+4,8,stone);
 c.platforms.push({x1:180,x2:545,z1:33.5,z2:46.5,yAt:function(x){return bridgeY(x);}});
 window.createHarborSign(c,'Bastion Island',179,49,{width:4});
