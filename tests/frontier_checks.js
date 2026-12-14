@@ -154,7 +154,7 @@ usePower('water');foot(-300,-600,-.5);P.swim=true;keys={KeyW:true};cam.yaw=0;for
 usePower('dash');foot(10,10);keys={KeyW:true,ShiftLeft:true};cam.yaw=0;for(var i=0;i<20;i++)updateFoot(.05);keys={};check(P.x-10>15,'Dash Boots did not double the sprint ('+(P.x-10).toFixed(1)+' m in a second)');
 health.value=2;usePower('heart');check(health.value===5,'Heart Burst did not heal');
 // ── The monorail: kiosk down, board, ride, climb out on another island. ──
-var MO=expeditions.mono,MST=window.MONORAIL.stations;check(MST.length===9&&MST.every(function(st){return Math.abs(terrainH(st.x+3,st.z)-st.y)<.6;}),'Monorail kiosks should stand on level ground');
+var MO=expeditions.mono,MST=window.MONORAIL.stations;check(MST.length===10&&MST.every(function(st){return Math.abs(terrainH(st.x+3,st.z)-st.y)<.6;}),'Monorail kiosks should stand on level ground');
 foot(MST[0].x+1,MST[0].z,MST[0].y);check(expeditions.interact()&&MO.inside()&&MO.station()===0,'Could not enter the home station');var mr=MO.rooms[0];check(Math.abs(P.y-window.MONORAIL.hub.y)<.1&&Math.abs(P.x-(mr.cx+12))<.1,'Not standing on the station platform');
 foot(mr.cx+1.5,mr.cz-1,P.y);check(expeditions.interact()&&document.getElementById('monorail-dialog').open,'Car door should open the destination picker');document.getElementById('monorail-dialog').close();
 MO.ride(4);check(MO.riding()&&expeditions.locked(),'Ride should start and lock the map');tick(100);check(MO.riding()&&Math.abs(P.x-MO.car.position.x)<3,'Player should ride inside the car');tick(120);check(!MO.riding()&&MO.station()===4&&!expeditions.locked(),'Ride should end at Verdant Isle station');

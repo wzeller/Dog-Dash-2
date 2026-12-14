@@ -3235,7 +3235,7 @@ return {update:update,activate:activate,is:is,reset:function(){Object.keys(activ
 window.ALLIANCE={x:1400,z:-700,r:950,y:8,pier:{x:1400-950+5,z:-700},strip:{x:1400,z:-700},post:{x:1400,z:-700},ring:520,quarter:330,cruise:1080,patrolAlt:[46,54,62,70]};
 window.allianceHeight=function(x,z,fbm){var A=window.ALLIANCE,r=Math.hypot(x-A.x,z-A.z)/A.r;function smooth(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}
   if(r>1.18)return -14;var k=1-smooth(.86,1.03,r);var h=-14+k*(22+(fbm?(fbm(x*.004+3,z*.004+9,3)-.5)*6:0));var pk=1-smooth(.62,.84,r);h=h*(1-pk)+A.y*pk;
-  var dock=1-smooth(20,60,Math.hypot((x-A.pier.x)*1.2,z-A.pier.z));h=h*(1-dock)+4*dock;return h;};
+  var dock=1-smooth(20,110,Math.hypot((x-A.pier.x)*1.2,z-A.pier.z));h=h*(1-dock)+4*dock;return h;};
 window.createAllianceIsle=function(c){
 'use strict';
 var T=c.THREE,P=c.P,K=c.kit,A=window.ALLIANCE,y0=A.y,X=window.CRYSTAL;
