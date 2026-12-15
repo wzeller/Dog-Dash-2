@@ -3,6 +3,47 @@ window.createExpeditions=function(c){
 'use strict';
 var T=c.THREE,selected='free',done=[false,false,false,false,false],carrying='',logs=0,calmed=0,reward=false;
 var dialog=document.getElementById('harbor-map'),title=document.getElementById('journey-title'),bearing=document.getElementById('bearing-label'),mood=document.getElementById('friend-mood'),prompt=document.getElementById('interaction');
+// Known world position of every map destination, for the harbor map and the free-roam compass. Matches select()'s travel() targets exactly.
+var TARGETS={
+  deathtrap:{x:-700,z:900,label:'Death Trap Island'},colossus:{x:346,z:1050,label:'Colossus Isle'},level1:{x:900,z:1058,label:'Level 1'},
+  boardwalk:{x:135,z:-27,label:'Boardwalk'},derby:{x:-920,z:-650,label:'Gnardog Derby'},planet:{x:10,z:-70,label:'Red Planet'},
+  mammoth:{x:-1060,z:412,label:'Mammoth Isle'},boss:{x:window.BOSS.pier.x+6,z:window.BOSS.pier.z+6,label:'Boss Island'},
+  armory:{x:window.ARMORY.pier.x+6,z:window.ARMORY.pier.z+6,label:'Armory Island'},chopshop:{x:window.CHOPSHOP.pier.x+6,z:window.CHOPSHOP.pier.z+6,label:'Chop Shop Island'},
+  alliance:{x:window.ALLIANCE.pier.x+6,z:window.ALLIANCE.pier.z+6,label:'Alliance Isle'},verdant:{x:-800,z:1162,label:'Verdant Isle'},
+  arcade:{x:6,z:24,label:'Arcade Isle'},battle:{x:window.CRYSTAL.x+9,z:window.CRYSTAL.z+9,label:'Final Battle'},fortress:{x:178,z:40,label:'Bastion Island'},
+  tree:{x:-65,z:156,label:'The Golden Door'},homeland:{x:-820,z:-374,label:'Gnardog Reach'},tower:{x:120,z:66,label:'Skywatch Tower'},
+  free:{x:4,z:4,label:'Home base'},village:{x:80,z:151,label:'Bramble Harbor'},rescue:{x:-237,z:0,label:'Project Goodwill'},
+  wild:{x:288,z:-250,label:'Wild Island'},zombie:{x:207,z:280,label:'Moonmist Island'},storm:{x:-302,z:270,label:'Stormbreak Island'}
+};
+// A simple top-down map: dots only (no permanent text) so the dense home-base cluster doesn't overlap the far-flung islands at this scale; names show on hover.
+var mapCanvas=document.getElementById('harbor-map-canvas'),mapHover=document.getElementById('harbor-map-hover'),mapCtx=mapCanvas&&mapCanvas.getContext('2d'),mapProj=null;
+var MAP_HOVER_DEFAULT='Hover a dot for its name · click to travel there · red = you';
+function drawHarborMap(){
+  if(!mapCtx)return;var w=mapCanvas.width,h=mapCanvas.height,ids=Object.keys(TARGETS);
+  var xs=ids.map(function(id){return TARGETS[id].x;}).concat([c.P.x]),zs=ids.map(function(id){return TARGETS[id].z;}).concat([c.P.z]);
+  var minX=Math.min.apply(null,xs)-150,maxX=Math.max.apply(null,xs)+150,minZ=Math.min.apply(null,zs)-150,maxZ=Math.max.apply(null,zs)+150;
+  var pad=20,s=Math.min((w-pad*2)/(maxX-minX),(h-pad*2)/(maxZ-minZ));
+  var ox=pad+((w-pad*2)-(maxX-minX)*s)/2-minX*s,oz=pad+((h-pad*2)-(maxZ-minZ)*s)/2-minZ*s;
+  function px(x){return ox+x*s;}function pz(z){return oz+z*s;}
+  mapProj={px:px,pz:pz,ids:ids};
+  mapCtx.clearRect(0,0,w,h);mapCtx.fillStyle='#0d2436';mapCtx.fillRect(0,0,w,h);
+  mapCtx.strokeStyle='#17384a';mapCtx.lineWidth=1;
+  for(var gx=Math.ceil(minX/500)*500;gx<=maxX;gx+=500){mapCtx.beginPath();mapCtx.moveTo(px(gx)+.5,0);mapCtx.lineTo(px(gx)+.5,h);mapCtx.stroke();}
+  for(var gz=Math.ceil(minZ/500)*500;gz<=maxZ;gz+=500){mapCtx.beginPath();mapCtx.moveTo(0,pz(gz)+.5);mapCtx.lineTo(w,pz(gz)+.5);mapCtx.stroke();}
+  ids.forEach(function(id){var t=TARGETS[id];mapCtx.fillStyle=id===selected?'#ffd27a':'#8ef9ed';mapCtx.beginPath();mapCtx.arc(px(t.x),pz(t.z),id===selected?6:4.5,0,Math.PI*2);mapCtx.fill();});
+  mapCtx.fillStyle='#ff6a5a';mapCtx.beginPath();mapCtx.arc(px(c.P.x),pz(c.P.z),5,0,Math.PI*2);mapCtx.fill();mapCtx.strokeStyle='#fff';mapCtx.lineWidth=1.5;mapCtx.stroke();
+  if(mapHover)mapHover.textContent=MAP_HOVER_DEFAULT;
+}
+function mapNearest(e){
+  if(!mapProj)return null;var r=mapCanvas.getBoundingClientRect(),cx=(e.clientX-r.left)*mapCanvas.width/r.width,cy=(e.clientY-r.top)*mapCanvas.height/r.height,best=null,bd=20;
+  mapProj.ids.forEach(function(id){var t=TARGETS[id],d=Math.hypot(mapProj.px(t.x)-cx,mapProj.pz(t.z)-cy);if(d<bd){bd=d;best=id;}});
+  return best;
+}
+if(mapCanvas){
+  mapCanvas.addEventListener('mousemove',function(e){var id=mapNearest(e);if(mapHover)mapHover.textContent=id?TARGETS[id].label:MAP_HOVER_DEFAULT;});
+  mapCanvas.addEventListener('mouseleave',function(){if(mapHover)mapHover.textContent=MAP_HOVER_DEFAULT;});
+  mapCanvas.addEventListener('click',function(e){var id=mapNearest(e);if(id)select(id);});
+}
 var homeland=window.createGnardogHomeland(c);
 var zombie=window.createZombieIsland(c),village=window.createFishingVillage(c);
 var fortress=window.createFortressIsland(c);
@@ -112,6 +153,7 @@ function openMap(){if(locked()){c.message(world.realm()?'The portal is sealed. F
   var vs=verdant.save();document.querySelector('[data-status="verdant"]').textContent=(vs.inv.tonic+vs.inv.cloak+vs.inv.cell+vs.inv.mega)+' items made · '+Object.keys(vs.have).reduce(function(n,k){return n+vs.have[k];},0)+' materials carried'+(zilla.save().wins?' · Godzilla driven off '+zilla.save().wins+'×':'');
   var ms=mammoth.save();document.querySelector('[data-status="mammoth"]').textContent=mammoth.standing()+'/17 buildings standing · '+(ms.best?'Best race: '+['','1st','2nd','3rd','4th','5th'][ms.best]:'Jetski race open');
   document.getElementById('army-line').textContent='Your army: '+army()+' friends (tamed Gnardogs, rescued dogs, Pebble, Biscuit and Pepper).';
+  drawHarborMap();
   if(!dialog.open)campaign.refreshPanel();dialog.showModal();
 }
 document.getElementById('harbor-open').addEventListener('click',openMap);
@@ -156,9 +198,14 @@ function updateHUD(){
   if(selected==='zombie'&&zombie.nearby())return zombie.hud();
   if(selected==='coast')return false;
   if(selected==='rescue'&&c.rescue.isActive()||selected==='wild'&&c.wild.isActive())return false;
-  document.getElementById('trust').hidden=true;document.getElementById('bearing-arrow').textContent='';
+  document.getElementById('trust').hidden=true;
+  // Free-roam compass: point toward whatever the map picked last, unless Stormbreak's own activity guidance (below) already covers it.
+  var arrowEl=document.getElementById('bearing-arrow'),compassTarget=selected!=='free'&&selected!=='storm'?TARGETS[selected]:null;
+  var compassDist=compassTarget?Math.hypot(compassTarget.x-c.P.x,compassTarget.z-c.P.z):0;
+  if(compassTarget&&compassDist>8){arrowEl.textContent='↑';arrowEl.style.transform='rotate('+(Math.atan2(compassTarget.z-c.P.z,compassTarget.x-c.P.x)+c.facing())+'rad)';}
+  else{arrowEl.textContent='';arrowEl.style.transform='';}
   title.textContent=selected==='storm'?(reward?'Stormbreak restored':'Help Stormbreak recover'):'Explore at your own pace';
-  bearing.textContent=selected==='storm'?(carrying==='pup'||carrying==='planks'?'Deliver to the central shelter':carrying==='food'?'Deliver to the east-shore bowls':'Choose any three activities'):'Harbor map · Choose any destination';
+  bearing.textContent=selected==='storm'?(carrying==='pup'||carrying==='planks'?'Deliver to the central shelter':carrying==='food'?'Deliver to the east-shore bowls':'Choose any three activities'):compassTarget&&compassDist>8?compassTarget.label+' · '+Math.round(compassDist)+' m':'Harbor map · Choose any destination';
   mood.textContent=selected==='storm'?total()+'/5 complete · '+(reward?'Lantern earned':Math.max(0,3-total())+' more for your reward'):'';
   var a=selected==='storm'?activity():null;prompt.textContent=a?a.text:c.freePrompt();prompt.hidden=!prompt.textContent;return true;
 }

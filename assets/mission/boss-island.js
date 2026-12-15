@@ -74,6 +74,19 @@ K.box('Castle gate arch',[12,1.6,2],[Cst.x,y0+7.4,Cst.z-Cst.d/2],stone);window.c
 var Kp=B.keep;box('Keep',Kp.x,y0+Kp.h/2,Kp.z,Kp.w,Kp.h,Kp.d,stone,null,true);box('Keep roof',Kp.x,y0+Kp.h+.4,Kp.z,Kp.w+1.5,.8,Kp.d+1.5,dark);for(var k=0;k<6;k++)box('Keep merlon',Kp.x-Kp.w/2+2+k*4,y0+Kp.h+1.3,Kp.z-Kp.d/2,1.4,1.2,1.4,stone);
 [-1,1].forEach(function(s){box('Keep window',Kp.x+s*6,y0+8,Kp.z-Kp.d/2-.05,2.4,2.8,.1,dark);var arch=new T.Mesh(new T.CylinderGeometry(1.2,1.2,.1,12,1,false,0,Math.PI),dark);arch.rotation.x=Math.PI/2;arch.rotation.z=Math.PI/2;arch.position.set(Kp.x+s*6,y0+9.4,Kp.z-Kp.d/2-.05);c.scene.add(arch);});
 var vault={open:false,taken:false,door:box('Vault door',Kp.x,y0+2.2,Kp.z-Kp.d/2-.3,5,4.4,.5,iron),x:Kp.x,z:Kp.z-Kp.d/2-2};for(var b=0;b<5;b++)box('Vault bar',Kp.x-1.6+b*.8,y0+2.2,Kp.z-Kp.d/2-.6,.14,4,.14,bars);box('Vault chest',Kp.x,y0+.8,Kp.z-Kp.d/2+1.5,2,1.2,1.2,mat(0xd9a24a,{metalness:.6,roughness:.4}));
+// ── A floating marker over the next uncompleted objective — this island is huge and multi-step, so a spatial pointer beats text alone. ──
+var objCanvas=document.createElement('canvas');objCanvas.width=128;objCanvas.height=128;var octx=objCanvas.getContext('2d');
+octx.fillStyle='#ffd27a';octx.beginPath();octx.arc(64,48,28,0,Math.PI*2);octx.fill();octx.fillStyle='#4a3a1a';octx.font='bold 46px sans-serif';octx.textAlign='center';octx.textBaseline='middle';octx.fillText('!',64,51);
+octx.beginPath();octx.moveTo(44,74);octx.lineTo(84,74);octx.lineTo(64,108);octx.closePath();octx.fillStyle='#ffd27a';octx.fill();
+var objMarker=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(objCanvas),transparent:true,depthTest:false,depthWrite:false}));
+objMarker.scale.set(7,7,1);objMarker.renderOrder=20;objMarker.visible=false;c.scene.add(objMarker);
+function nextObjective(){
+  var openForts=forts.filter(function(f){return !f.captured;});if(openForts.length)return {x:openForts[0].stand.x,z:openForts[0].stand.z,y:y0+4};
+  var openCells=cells.filter(function(cl){return !cl.freed;});if(openCells.length)return {x:openCells[0].x,z:openCells[0].z,y:y0+4};
+  if(!(WD.dead||WD.state==='dead'))return {x:B.cave.x,z:B.cave.z,y:y0+4};
+  if(vault.open&&!vault.taken)return {x:vault.x,z:vault.z,y:y0+4};
+  return null;
+}
 // ── The military base: a fortress with the base flag, two L-shaped bunkers with turrets, crates ──
 var Mb=B.base;box('Base fortress',Mb.x,y0+4,Mb.z,26,8,14,concrete,null,true);box('Fortress roof',Mb.x,y0+8.3,Mb.z,27,.6,15,dark);for(var k=0;k<7;k++)box('Fortress merlon',Mb.x-12+k*4,y0+9.1,Mb.z-7,1.4,1.2,1.4,concrete);box('Fortress gate',Mb.x,y0+2.6,Mb.z-7.1,5,5.2,.2,dark);
 [[Mb.x-32,Mb.z+10,0],[Mb.x-32,Mb.z-18,1]].forEach(function(q){box('Bunker',q[0],y0+1.6,q[1],10,3.2,4,concrete,null,true);box('Bunker wing',q[0]-3,y0+1.6,q[1]+(q[2]?-5:5),4,3.2,6,concrete,null,true);box('Bunker slit',q[0],y0+2.2,q[1]-2.05,6,.5,.1,dark);var tg=new T.Group();tg.position.set(q[0],y0+3.4,q[1]);c.scene.add(tg);K.box('Bunker turret',[1.4,.7,1.4],[0,.35,0],iron,tg);var bb=new T.Mesh(new T.CylinderGeometry(.14,.18,2.4,8),iron);bb.rotation.z=-Math.PI/2;bb.position.set(1.4,.7,0);tg.add(bb);towers.push({x:q[0],z:q[1],g:tg,turret:tg,lamp:null,fort:'base',active:true,cool:3,hp:4,h:3,bunker:true});});
@@ -176,7 +189,8 @@ function nearby(){return Math.hypot((P.x-B.x)/B.rx,(P.z-B.z)/B.rz)<1.3&&P.y<140;
 function update(dt){var now=c.clock();if(!introShown&&nearby()&&Math.hypot(P.x-B.pier.x,P.z-B.pier.z)<40){introShown=true;c.message('Boss Island — the Super Prison. Capture the three flags to silence the towers, free the cell blocks, and face Drizzer the Warden in the cave to the west.',8000);}
   gate.lift+=((gate.open?5.6:0)-gate.lift)*Math.min(1,dt*1.5);gate.bars.position.y=y0+gate.lift;gateCol.y1=gate.open&&gate.lift>5?y0+9:y0;
   cells.forEach(function(cl){cl.lift+=((cl.freed?3.2:0)-cl.lift)*Math.min(1,dt*2);cl.door.position.y=cl.lift;cl.pups.forEach(function(pp,q){var g=pp.group;if(cl.freed){var tx=cl.x-8+q*8,tz=cl.z+14+q*3;g.position.x+=(tx-g.position.x)*Math.min(1,dt*1.5);g.position.z+=(tz-g.position.z)*Math.min(1,dt*1.5);g.position.y=y0+Math.abs(Math.sin(now*6+q))*.15;g.rotation.y=Math.sin(now+q)*.5;}else{g.position.set(cl.x-6+q*6,y0,cl.z-1);}});});
-  var inRange=nearby();if(!inRange){return;}
+  var inRange=nearby();if(!inRange){objMarker.visible=false;return;}
+  var obj=nextObjective();if(obj){objMarker.position.set(obj.x,obj.y+Math.sin(now*2)*.4,obj.z);objMarker.visible=true;}else objMarker.visible=false;
   var tp=P.vehicle?P.vehicle.obj.group.position:{x:P.x,z:P.z};
   towers.forEach(function(t){if(t.lamp){t.lamp.rotation.y=t.active?now*.5+t.x*.01:t.lamp.rotation.y;}if(!t.active)return;var d=Math.hypot(tp.x-t.x,tp.z-t.z);var want=Math.atan2(-(tp.z-t.z),tp.x-t.x);t.turret.rotation.y+=Math.atan2(Math.sin(want-t.turret.rotation.y),Math.cos(want-t.turret.rotation.y))*Math.min(1,dt*2);
     t.cool-=dt;if(d<120&&d>6&&t.cool<=0&&!c.stealth()&&!c.isDown()&&P.y<y0+60){t.cool=3.2+Math.random()*1.5;fireShell(t);}});

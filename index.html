@@ -115,6 +115,8 @@
   #harbor-map { width:min(800px,92vw); max-height:85vh; overflow:auto; border:1px solid #86cdbd; border-radius:18px; background:#142f3e; color:#effaf6; padding:24px; }
   #harbor-map::backdrop { background:#081725c9; }
   #harbor-map h2 { margin:0 0 8px; } #harbor-map p { line-height:1.5; }
+  #harbor-map-canvas { width:100%; height:auto; display:block; border:1px solid #86cdbd; border-radius:12px; background:#0d2436; cursor:pointer; }
+  #harbor-map-hover { margin:6px 0 14px; font-size:12px; opacity:.8; }
   .island-choices { display:grid; grid-template-columns:1fr 1fr; gap:14px; background:radial-gradient(ellipse at center,#397886,#183c54); padding:18px; border-radius:14px; }
   .island-choices button { background:#e6ecd1; border:3px solid #90b899; border-radius:28px; color:#163b3b; padding:18px; cursor:pointer; text-align:left; font:inherit; }
   .island-choices strong,.island-choices span { display:block; margin-bottom:6px; }
@@ -249,6 +251,8 @@
   <p>Every destination is open. Explore, help out, or return later. Your progress stays with you.</p>
   <p style="margin:0 0 10px"><button id="avatar-open" type="button" style="padding:7px 14px;border-radius:8px;border:1px solid #ffd27a;background:#4a3a1a;color:#ffe9b0;cursor:pointer;font-weight:600">🎨 Design your avatar · play as the ranger or as Pebble (dog mode)</button></p>
 <div id="campaign-panel" style="margin:0 0 14px;padding:12px 14px;border:1px solid #ffd27a80;border-radius:12px;background:#1a2a30"><strong style="font-family:Kanit,sans-serif;text-transform:uppercase;letter-spacing:.06em">Campaign · Oogalopolis</strong><p id="campaign-objective" style="margin:6px 0 8px"></p><div id="campaign-line" style="font-size:12px;line-height:1.9"></div><p style="margin:8px 0 0"><button id="campaign-mode" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #86cdbd;background:#245c55;color:#fff;cursor:pointer">Switch to Free roam</button> <span style="opacity:.8">Island missions and the five planets of Oogalopolis unlock in turn; vehicles unlock as you go. Free roam opens everything.</span></p></div>
+<canvas id="harbor-map-canvas" width="760" height="420"></canvas>
+<p id="harbor-map-hover">Hover a dot for its name · click to travel there · red = you</p>
 <div class="island-choices">
     <button data-trip="fortress"><strong>Bastion Island</strong><span>Cross the bridge · Explore the stronghold</span></button>
 <button data-trip="tree"><strong>The Golden Door</strong><span>A haunted castle · Find your escape</span></button>

@@ -57,6 +57,12 @@ function house(x,z,w,d,ci,name){var h=3.6,t=.3,parts=[],cols=[],wc=wallColors[ci
 for(var j=0;j<4;j++)for(var i=0;i<4;i++)house(VL.x-110+i*62,VL.z-80+j*52,10,8,i+j*3,'Cottage '+(j*4+i+1));
 var hall=house(VL.x+105,VL.z-62,18,12,2,'Town hall');boxes.add(mat4(hall.x,y0+5.6,hall.z,2,3,2),0x6b4c3b);sign('Town hall · Mayor and the rebuild lever',hall.x+11,hall.z+9,6);
 boxes.add(mat4(hall.x-6,y0+.8,hall.z-4,.6,1.6,.6),0xc8352b);boxes.add(mat4(hall.x-6,y0+1.75,hall.z-4,.25,.5,.25),0xf1c15e);
+// A floating marker over the rebuild lever once something's been flattened — the island is huge, so a spatial pointer beats the status text alone.
+var objCanvas=document.createElement('canvas');objCanvas.width=128;objCanvas.height=128;var octx=objCanvas.getContext('2d');
+octx.fillStyle='#ffd27a';octx.beginPath();octx.arc(64,48,28,0,Math.PI*2);octx.fill();octx.fillStyle='#4a3a1a';octx.font='bold 46px sans-serif';octx.textAlign='center';octx.textBaseline='middle';octx.fillText('!',64,51);
+octx.beginPath();octx.moveTo(44,74);octx.lineTo(84,74);octx.lineTo(64,108);octx.closePath();octx.fillStyle='#ffd27a';octx.fill();
+var objMarker=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(objCanvas),transparent:true,depthTest:false,depthWrite:false}));
+objMarker.scale.set(7,7,1);objMarker.renderOrder=20;objMarker.visible=false;c.scene.add(objMarker);
 // Village scenery, all destructible.
 function prop(x,z,r,list,opts){var parts=[],cols=[];list.forEach(function(q){var set=q[0]==='c'?cyls:q[0]==='n'?cones:boxes,y=(opts&&opts.y!==undefined?opts.y:c.terrainH(x,z));parts.push(set.add(mat4(x+q[1],y+q[2],z+q[3],q[4],q[5],q[6],q[8]||0),q[7]));if(q[9])cols.push(solid(x+q[1],y+q[2],z+q[3],q[4],q[5],q[6]));});return thing(x,z,r,parts,cols,Object.assign({y:c.terrainH(x,z)},opts||{}));}
 var sqx=VL.x+112,sqz=VL.z+38;
@@ -171,6 +177,7 @@ function update(dt){cool=Math.max(0,cool-dt);if(car.cannons){car.recoil=Math.max
   shells.forEach(function(s){if(!s.live)return;s.vel.y-=14*dt;s.mesh.position.addScaledVector(s.vel,dt);s.life-=dt;var p=s.mesh.position,hit=p.y<=c.terrainH(p.x,p.z)+.2||s.life<=0;if(!hit)for(var i=0;i<things.length;i++){var t=things[i];if(t.alive&&Math.abs(t.x-p.x)<t.r&&Math.abs(t.z-p.z)<t.r&&p.y<t.y+t.r*1.6+2&&p.y>t.y-1){hit=true;break;}}if(hit){s.live=false;s.mesh.visible=false;explode(p);}});
   blasts.forEach(function(b){if(!b.live)return;b.t+=dt;var k=b.t/.55;b.mesh.scale.setScalar(1+k*9);b.mesh.material.opacity=Math.max(0,.9*(1-k));if(k>=1){b.live=false;b.mesh.visible=false;}});
   if(P.vehicle!==c.V.jetski){jet.position.y=c.waveH(jet.position.x,jet.position.z,c.clock())*.8+jetLift;if(c.V.jetski.v)c.V.jetski.v=0;}
+  if(nearby()&&things.filter(function(t){return !t.alive;}).length){objMarker.position.set(hall.x-6,y0+4+Math.sin(c.clock()*2)*.4,hall.z-4);objMarker.visible=true;}else objMarker.visible=false;
   if(!nearby()&&race.state==='idle')return;updateRace(dt);
   villagers.forEach(function(n,i){var t=c.clock()*.25+n.phase,p=n.group.position,tx=n.home.x+Math.sin(t)*5,tz=n.home.z+Math.cos(t*.8)*4;n.group.rotation.y=Math.atan2(-(tz-p.z),tx-p.x);p.x+=(tx-p.x)*Math.min(1,dt*.6);p.z+=(tz-p.z)*Math.min(1,dt*.6);});}
 function hud(){if(!nearby())return false;var a=action(),at=inHouse(),el=document.getElementById('interaction'),lost=things.filter(function(t){return !t.alive;}).length;
