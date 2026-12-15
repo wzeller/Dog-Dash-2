@@ -2124,7 +2124,7 @@
         if (P.vehicle) exitVehicle();
         else if (!expeditions.interact()&&!(home&&home.interact())&&!(wild&&wild.interact())&&!(rescue&&rescue.interact())&&!(expeditions.coastal()?interactCoast():canPetPebble()&&petPebble())) { var nv = nearestVehicle(); if (nv) enterVehicle(nv); else message('Walk closer to an activity, or choose an adventure on the harbor map.', 1600); }
       }
-      if(pressed.KeyF){if(expeditions.shoot())expeditions.sfxShot();else if(now-lastNoGunMsg>4){lastNoGunMsg=now;message('Nothing to fire with right now.',1400);}}
+      if(pressed.KeyF){if(expeditions.shoot())sfxShot();else if(now-lastNoGunMsg>4){lastNoGunMsg=now;message('Nothing to fire with right now.',1400);}}
       if(pressed.KeyQ)expeditions.swap();
       if(!expeditions.locked()){
       if (pressed.Digit1) teleportTo(V.buggy);
