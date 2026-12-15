@@ -35,7 +35,7 @@ buggy += '\n' + (root / 'assets' / 'mission' / 'fishing-village.js').read_text()
 buggy += '\n' + (root / 'assets' / 'helicopter' / 'helicopter-model.js').read_text()
 buggy += '\n' + (root / 'assets' / 'helicopter' / 'helicopter-runtime.js').read_text()
 buggy += '\n' + (root / 'assets' / 'mission' / 'fortress-island.js').read_text()
-for name in ['creature-kit','death-trap-island','colossus-isle','sky-world','dog-rescue-level','boardwalk','gnardog-derby','red-planet','crystal-battle','mammoth-isle','bridges','arcade-level','verdant-isle','godzilla','whales','warfare','oogalopolis','campaign','motor-pool','powerups','alliance-isle','monorail','transport','armory-island','gnardog-warbands','boss-island','navy']:
+for name in ['creature-kit','death-trap-island','colossus-isle','sky-world','dog-rescue-level','boardwalk','gnardog-derby','red-planet','crystal-battle','mammoth-isle','bridges','arcade-level','verdant-isle','godzilla','whales','warfare','oogalopolis','campaign','motor-pool','battle-helicopter','powerups','alliance-isle','monorail','transport','armory-island','gnardog-warbands','boss-island','navy']:
     buggy += '\n' + (root / 'assets' / 'mission' / (name + '.js')).read_text()
 buggy += '\n' + (root / 'assets' / 'mission' / 'chop-shop-island.js').read_text()
 buggy += '\n' + (root / 'assets' / 'mission' / 'island-adventures.js').read_text()

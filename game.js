@@ -1113,7 +1113,7 @@
 
   function updateHelicopter(v,dt){
     var a=axis(),p=v.obj.group.position,up=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0);
-    v.theta-=a.x*dt*1.15;v.v+=(a.y*32-v.v)*Math.min(1,dt*2);v.vertical+=(up*17-v.vertical)*Math.min(1,dt*3);
+    v.theta-=a.x*dt*1.15;v.v+=(a.y*(v.obj.maxSpeed||32)-v.v)*Math.min(1,dt*2);v.vertical+=(up*(v.obj.vertSpeed||17)-v.vertical)*Math.min(1,dt*3);
     var dir=fwd(v.theta),nx=p.x+dir.x*v.v*dt,nz=p.z+dir.z*v.v*dt,ny=p.y+v.vertical*dt;
     var floor=Math.max(terrainH(nx,nz),platformY(nx,nz,p.y),.3)+.12;
     var q={x:nx,z:nz};var blocked=collide(q,2,ny+.15,ny+3.7);

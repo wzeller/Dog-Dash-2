@@ -1,7 +1,7 @@
 /* The motor pool: a terrace beside our house with a marked bay for every main vehicle. The fleet board gathers whatever is unlocked. */
-window.MOTOR_POOL={x:-96,z:118,w:58,d:34,y:4,bays:[
+window.MOTOR_POOL={x:-96,z:118,w:68,d:34,y:4,bays:[
  {key:'custom',x:-122,z:118,theta:-Math.PI/2,label:'YOUR CAR'},
- {key:'buggy',x:-113,z:127,theta:-Math.PI/2,label:'BUGGY'},{key:'motorcycle',x:-105,z:127,theta:-Math.PI/2,label:'BIKE'},{key:'rover',x:-95,z:127,theta:-Math.PI/2,label:'ROVER'},{key:'helicopter',x:-80,z:127,theta:-Math.PI/2,label:'HELI'},
+ {key:'buggy',x:-113,z:127,theta:-Math.PI/2,label:'BUGGY'},{key:'motorcycle',x:-105,z:127,theta:-Math.PI/2,label:'BIKE'},{key:'rover',x:-95,z:127,theta:-Math.PI/2,label:'ROVER'},{key:'helicopter',x:-80,z:127,theta:-Math.PI/2,label:'HELI'},{key:'gunship',x:-65,z:127,theta:-Math.PI/2,label:'GUNSHIP'},
  {key:'plane',x:-110,z:109,theta:-Math.PI/2,label:'PLANE'},{key:'jet',x:-94,z:109,theta:-Math.PI/2,label:'JET'},{key:'fighter',x:-78,z:109,theta:-Math.PI/2,label:'FIGHTER'}]};
 window.EXTRA_FLATS=(window.EXTRA_FLATS||[]).concat([{x:window.MOTOR_POOL.x,z:window.MOTOR_POOL.z,w:window.MOTOR_POOL.w,d:window.MOTOR_POOL.d,y:window.MOTOR_POOL.y,blend:14}]);
 window.createMotorPool=function(c){
@@ -10,9 +10,9 @@ var T=c.THREE,P=c.P,K=c.kit,M=window.MOTOR_POOL,y0=M.y;
 function lin(h){return new T.Color(h).convertSRGBToLinear();}
 var asphalt=new T.MeshStandardMaterial({color:lin(0x3a3d44),roughness:1}),paint=new T.MeshStandardMaterial({color:lin(0xf2e9c8),roughness:.8}),dark=K.mat(0x1d2a3a),steel=K.mat(0x727e8c,{metalness:.5,roughness:.4});
 K.box('Motor pool apron',[M.w,.12,M.d],[M.x,y0+.02,M.z],asphalt).receiveShadow=true;
-var marks=[];M.bays.forEach(function(b){var w=b.key==='plane'||b.key==='jet'||b.key==='fighter'?14:b.key==='helicopter'?10:5,d=b.key==='helicopter'?10:b.key==='motorcycle'?4:8;
+var marks=[];M.bays.forEach(function(b){var isHeli=b.key==='helicopter'||b.key==='gunship',w=b.key==='plane'||b.key==='jet'||b.key==='fighter'?14:isHeli?10:5,d=isHeli?10:b.key==='motorcycle'?4:8;
   marks.push({x:b.x-w/2,y:y0+.1,z:b.z,sx:.18,sy:.02,sz:d});marks.push({x:b.x+w/2,y:y0+.1,z:b.z,sx:.18,sy:.02,sz:d});marks.push({x:b.x,y:y0+.1,z:b.z-d/2,sx:w,sy:.02,sz:.18});marks.push({x:b.x,y:y0+.1,z:b.z+d/2,sx:w,sy:.02,sz:.18});
-  if(b.key==='helicopter'){marks.push({x:b.x-1.6,y:y0+.1,z:b.z,sx:.5,sy:.02,sz:4.5});marks.push({x:b.x+1.6,y:y0+.1,z:b.z,sx:.5,sy:.02,sz:4.5});marks.push({x:b.x,y:y0+.1,z:b.z,sx:2.8,sy:.02,sz:.5});}
+  if(isHeli){marks.push({x:b.x-1.6,y:y0+.1,z:b.z,sx:.5,sy:.02,sz:4.5});marks.push({x:b.x+1.6,y:y0+.1,z:b.z,sx:.5,sy:.02,sz:4.5});marks.push({x:b.x,y:y0+.1,z:b.z,sx:2.8,sy:.02,sz:.5});}
   window.createHarborSign(c,b.label,b.x,b.z+(b.z<M.z?-5.5:5.5),{width:2.6});});
 K.instanced('Motor pool markings',new T.BoxGeometry(1,1,1),paint,marks).frustumCulled=false;
 [[M.x-M.w/2+1,M.z-M.d/2+1],[M.x+M.w/2-1,M.z-M.d/2+1],[M.x-M.w/2+1,M.z+M.d/2-1],[M.x+M.w/2-1,M.z+M.d/2-1]].forEach(function(q){K.box('Pool lamp post',[.22,6,.22],[q[0],y0+3,q[1]],dark);K.box('Pool lamp',[.9,.3,.9],[q[0],y0+6.1,q[1]],new T.MeshStandardMaterial({color:0xfff2d0,emissive:0xffe0a0,emissiveIntensity:1.2}));});
