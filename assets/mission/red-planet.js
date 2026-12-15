@@ -28,7 +28,7 @@ for(var i=0;i<24;i++){var a=i*1.13,r=45+(i*53)%170,x=R.x+Math.cos(a)*r,z=R.z+Mat
 var furs=[0xdca870,0xeee5d5,0x8b726c,0xd9a066,0x6a8089,0xce9873];
 for(var i=0;i<20;i++){var a=i*1.9+.7,r=35+(i*71)%175,x=R.x+Math.cos(a)*r,z=R.z+Math.sin(a)*r,y=planetH(x,z),cage=new T.Group();cage.position.set(x,y,z);c.scene.add(cage);K.box('Kennel roof',[4,.2,3.4],[0,2.3,0],K.mat(0x776356),cage);var gate=new T.Group();cage.add(gate);for(var k=-2;k<=2;k++)K.box('Kennel gate bar',[.1,2.2,.1],[k*.7,1.1,-1.6],steel,gate);
   var pup=K.pup(x,y,z,furs[i%6]);pup.group.scale.setScalar(.8);dogs.push({group:pup.group,tail:pup.tail,gate:gate,home:{x:x,z:z},freed:false,slot:i});}
-var blaster=K.blaster({name:'Red Planet blaster',temps:['cold'],targets:function(){return zombies;},available:function(){return onPlanet&&weapon&&P.mode==='foot'&&!c.isDown();},effective:function(){return true;}});
+var blaster=K.blaster({name:'Red Planet blaster',temps:['cold'],targets:function(){return zombies;},available:function(){return onPlanet&&weapon&&P.mode==='foot'&&!c.isDown()&&!c.gunFree();},effective:function(){return true;}});
 var weapon=false;
 var roverHere=false;function placeRover(){var v=c.V.rover;if(!v||P.vehicle===v)return;roverHere=true;var x=arrival.x,z=arrival.z+12;v.obj.group.position.set(x,planetH(x,z),z);v.theta=0;v.v=0;v.heave=0;v.craneOpen=false;v.craneBlend=0;v.craneHeld=false;v.obj.group.rotation.set(0,v.theta,0,'YXZ');}
 function returnRover(){var v=c.V.rover;if(!v||P.vehicle===v)return;roverHere=false;v.obj.group.position.set(-8,c.terrainH(-8,-4),-4);v.theta=Math.PI/2;v.v=0;v.heave=0;v.obj.group.rotation.set(0,v.theta,0,'YXZ');}

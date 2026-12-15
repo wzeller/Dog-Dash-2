@@ -35,7 +35,7 @@ var crown=new T.Mesh(new T.TorusGeometry(1.1,.22,10,28),new T.MeshStandardMateri
 window.createHarborSign(c,'The Sky Crown',altar.x,altar.z+5,{height:S.y+1.8,width:4,post:false});
 var exit=ring('Sky return portal',exitRing.x,S.y+3,exitRing.z,2.6,0xc191ff);window.createHarborSign(c,'Return to the Sky Temple',exitRing.x,exitRing.z+5,{height:S.y+1.8,width:5,post:false});
 box('Bike stand',S.x-40,S.y+.15,S.z+70,4,.3,3,teal);window.createHarborSign(c,'Your motorcycle is waiting',S.x-40,S.z+74,{height:S.y+1.8,width:5,post:false});
-var blaster=K.blaster({name:'Twin-tank blaster',temps:['hot','cold'],targets:function(){return ghosts.concat(zombies);},available:function(){return inSky&&P.mode==='foot'&&!c.isDown();},
+var blaster=K.blaster({name:'Twin-tank blaster',temps:['hot','cold'],targets:function(){return ghosts.concat(zombies);},available:function(){return inSky&&P.mode==='foot'&&!c.isDown()&&!c.gunFree();},
   effective:function(z,temp){return (z.kind==='ghost')===(temp==='hot');},
   onWrong:function(z,temp){if(c.clock()-lastWrong<2)return;lastWrong=c.clock();c.message(z.kind==='ghost'?'The ghost laughs — cold water tickles it. Press Q for hot water.':'Steam! Zombies only melt to cold water. Press Q to switch.',3200);},
   onDefeat:function(z){var left=ghosts.filter(function(g){return g.hp>0;}).length;if(z.kind==='ghost'&&!left)c.message('The gate is clear! Cold water for the zombies inside — and your motorcycle is waiting.',5000);}});

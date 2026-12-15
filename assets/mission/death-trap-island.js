@@ -52,7 +52,7 @@ var cloakOnMaster=new T.Mesh(new T.ConeGeometry(1.4,2.6,20,1,true),new T.MeshSta
 var cloakWorn=new T.Mesh(new T.ConeGeometry(.55,1.5,16,1,true),new T.MeshStandardMaterial({color:0xb8baff,transparent:true,opacity:.23,side:T.DoubleSide}));cloakWorn.position.set(0,1,0);cloakWorn.visible=false;c.player.group.add(cloakWorn);
 function sleeping(){return (c.clock()%15)<8.5;}
 function onShelf(x,z){return Math.abs(x-L.x)<L.size/2-1&&Math.abs(z-L.z)<L.size/2-1;}
-var blaster=K.blaster({name:'Coolant blaster',temps:['cold'],targets:function(){return zombies;},available:function(){return lava&&weapon&&P.mode==='foot'&&!c.isDown();},effective:function(){return true;}});
+var blaster=K.blaster({name:'Coolant blaster',temps:['cold'],targets:function(){return zombies;},available:function(){return lava&&weapon&&P.mode==='foot'&&!c.isDown()&&!c.gunFree();},effective:function(){return true;}});
 function nearby(){return Math.hypot(P.x-D.x,P.z-D.z)<D.r*1.1;}
 function insidePyramid(){return !lava&&Math.abs(P.x-D.x)<30&&Math.abs(P.z-D.z)<30&&P.y<base+7;}
 function fall(){lava=true;weapon=false;cloak=false;cloakOnMaster.visible=true;move(arrival.x,L.y,arrival.z);c.message('The floor gives way! You land in a lava world full of zombies. Grab the coolant blaster and find a way out.',7000);}

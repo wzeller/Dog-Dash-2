@@ -1728,6 +1728,9 @@
   }
   var pebble = buildPebble();
   // ── The avatar: who you play as (a ranger you design, or Pebble in dog mode, with the ranger as companion). ──
+  // Gun-free mode: the ranger/dog never fires or shows a personal weapon on foot. Vehicles and planes are unaffected.
+  var GUNFREE_KEY='dogdash2.gunfree.v1',gunFreeMode=localStorage.getItem(GUNFREE_KEY)==='1',gunFreeBox=document.getElementById('gun-free');
+  if(gunFreeBox){gunFreeBox.checked=gunFreeMode;gunFreeBox.addEventListener('change',function(){gunFreeMode=gunFreeBox.checked;try{localStorage.setItem(GUNFREE_KEY,gunFreeMode?'1':'0');}catch(e){}});}
   var AVATAR_KEY='dogdash2.avatar.v1', AVATAR_DEFAULT={mode:'ranger',name:'Ranger',suit:0x3ea8c8,accent:0xffa64a,skin:0xd9a279,hair:'none',hairColor:0x3a2a1a,hat:'helmet',backpack:true,face:'none',faceColor:0xb03030,dogFace:'none',coat:0xe7c79d,points:0x94745c,ears:'floppy',scarf:0x48aaa3,spots:false,size:1};
   var AVATAR=Object.assign({},AVATAR_DEFAULT);try{var savedAv=JSON.parse(localStorage.getItem(AVATAR_KEY)||'null');if(savedAv&&typeof savedAv==='object')Object.keys(AVATAR_DEFAULT).forEach(function(k){if(savedAv[k]!==undefined)AVATAR[k]=savedAv[k];});}catch(e){}
   function isDog(){return AVATAR.mode==='dog';}
@@ -2046,7 +2049,7 @@
     message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,bounceOff:bounceOff,HOME:HOME,platformY:platformY,buildDogModel:buildDogModel,dogMode:isDog,avatar:AVATAR,demolish:demolish,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return fwd(cam.yaw);},pitch:function(){return view.fp?-cam.pitch:0;},clock:function(){return now;},
     clearInput:function(){keys={};pressed={};},input:function(){return keys;},fwd:fwd,waveH:waveH,
     travel:function(x,z,face){if(cast.on)exitCast();home.leave();if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.vehicle=null;P.mode='foot';P.x=x;P.z=z;P.y=terrainH(x,z);player.group.position.set(x,P.y,z);health.downUntil=0;healPlayer(5);setView(false,true);setHUD('foot');cam.userYaw=face?Math.atan2(-(face.z-z),face.x-x):0;if(face){P.theta=cam.userYaw;player.group.rotation.y=P.theta;}cam.pitch=.28;},
-    firstPerson:function(){return view.fp;},facing:function(){return view.fp&&P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw;},setView:setView,camera:camera,sfxShot:function(){sfxShot();},sfxBoom:function(){sfxBoom();},resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
+    firstPerson:function(){return view.fp;},facing:function(){return view.fp&&P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw;},setView:setView,camera:camera,sfxShot:function(){sfxShot();},sfxBoom:function(){sfxBoom();},gunFree:function(){return gunFreeMode;},resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
     startCoast:function(){if(adventure.stage==='coast')startTripButton.click();},
     freePrompt:function(){return P.vehicle?'E · Get out and explore':canPetPebble()?(isDog()?'E · Nuzzle your ranger':'E · Pet Pebble'):nearestVehicle()?(nearestVehicle().locked?'🔒 '+nearestVehicle().name+' is locked':'E · Ride '+nearestVehicle().name):'';}
   });
