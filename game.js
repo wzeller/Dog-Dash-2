@@ -1002,7 +1002,7 @@
   }
   function damagePlayer(amount,source,why) {
     if(now<health.hurtUntil||health.downUntil)return false;
-    health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();
+    health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();sfxHit();
     damageFlash.classList.add('on');setTimeout(function(){damageFlash.classList.remove('on');},180);
     if(source&&P.mode==='foot'){
       // Knockback moves in short steps and stops at walls, so a hit beside a wall never pushes the player through it.
@@ -1101,7 +1101,7 @@
   /* ────────────────────────────────────────────────────────────────
      Simulation
   ──────────────────────────────────────────────────────────────── */
-  var now = 0;
+  var now = 0, lastNoGunMsg = -99;
   function axis() {
     var ix = 0, iy = 0;
     if (keys.KeyW || keys.ArrowUp) iy += 1;
@@ -1987,6 +1987,28 @@
       o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.7);
     });
   }
+  // A few universal, asset-free combat cues built the same way as the chime above; silent unless sound is on.
+  function sfxShot() {
+    if(!coastAudio||!soundOn)return;
+    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    o.type='square';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(220,t+.09);
+    gain.gain.setValueAtTime(.05,t);gain.gain.exponentialRampToValueAtTime(.001,t+.1);
+    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.12);
+  }
+  function sfxBoom() {
+    if(!coastAudio||!soundOn)return;
+    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(35,t+.35);
+    gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+.4);
+    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.42);
+  }
+  function sfxHit() {
+    if(!coastAudio||!soundOn)return;
+    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    o.type='sawtooth';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(90,t+.18);
+    gain.gain.setValueAtTime(.09,t);gain.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.22);
+  }
   soundButton.addEventListener('click',function(){
     try {
       if(!coastAudio) {
@@ -2024,7 +2046,7 @@
     message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,bounceOff:bounceOff,HOME:HOME,platformY:platformY,buildDogModel:buildDogModel,dogMode:isDog,avatar:AVATAR,demolish:demolish,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return fwd(cam.yaw);},pitch:function(){return view.fp?-cam.pitch:0;},clock:function(){return now;},
     clearInput:function(){keys={};pressed={};},input:function(){return keys;},fwd:fwd,waveH:waveH,
     travel:function(x,z,face){if(cast.on)exitCast();home.leave();if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.vehicle=null;P.mode='foot';P.x=x;P.z=z;P.y=terrainH(x,z);player.group.position.set(x,P.y,z);health.downUntil=0;healPlayer(5);setView(false,true);setHUD('foot');cam.userYaw=face?Math.atan2(-(face.z-z),face.x-x):0;if(face){P.theta=cam.userYaw;player.group.rotation.y=P.theta;}cam.pitch=.28;},
-    firstPerson:function(){return view.fp;},facing:function(){return view.fp&&P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw;},setView:setView,camera:camera,resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
+    firstPerson:function(){return view.fp;},facing:function(){return view.fp&&P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw;},setView:setView,camera:camera,sfxShot:function(){sfxShot();},sfxBoom:function(){sfxBoom();},resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
     startCoast:function(){if(adventure.stage==='coast')startTripButton.click();},
     freePrompt:function(){return P.vehicle?'E · Get out and explore':canPetPebble()?(isDog()?'E · Nuzzle your ranger':'E · Pet Pebble'):nearestVehicle()?(nearestVehicle().locked?'🔒 '+nearestVehicle().name+' is locked':'E · Ride '+nearestVehicle().name):'';}
   });
@@ -2102,7 +2124,7 @@
         if (P.vehicle) exitVehicle();
         else if (!expeditions.interact()&&!(home&&home.interact())&&!(wild&&wild.interact())&&!(rescue&&rescue.interact())&&!(expeditions.coastal()?interactCoast():canPetPebble()&&petPebble())) { var nv = nearestVehicle(); if (nv) enterVehicle(nv); else message('Walk closer to an activity, or choose an adventure on the harbor map.', 1600); }
       }
-      if(pressed.KeyF)expeditions.shoot();
+      if(pressed.KeyF){if(expeditions.shoot())expeditions.sfxShot();else if(now-lastNoGunMsg>4){lastNoGunMsg=now;message('Nothing to fire with right now.',1400);}}
       if(pressed.KeyQ)expeditions.swap();
       if(!expeditions.locked()){
       if (pressed.Digit1) teleportTo(V.buggy);

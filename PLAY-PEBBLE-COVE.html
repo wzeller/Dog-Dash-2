@@ -184,7 +184,7 @@
     <h1 class="title">Dog Dash 2<span>Pebble Cove · a new friend</span></h1>
   </div>
   <div class="panel">
-    <div class="modebar"><span class="chip" id="mode">On foot</span><span class="speed"><b id="speed">0</b><span>km/h</span></span></div>
+    <div class="modebar"><span class="chip" id="mode">On foot</span><span class="speed"><b id="speed">0</b><span>km/h</span></span><span class="chip" id="army-chip" style="background:#8e7cf0;color:#fff">Army 0/10</span></div>
   </div>
   <div class="panel">
     <dl class="keys" id="keys"></dl>
@@ -1404,7 +1404,14 @@ function pup(x,y,z,color){var g=new T.Group(),fur=mat(color);function part(w,h,d
 // Creatures wander near home, hunt a visible ranger on foot, and hurt on contact.
 function chase(z,dt,o){if(z.hp<=0)return;var p=z.group.position,dx=c.P.x-p.x,dz=c.P.z-p.z,d=Math.hypot(dx,dz);z.hit=Math.max(0,z.hit-dt);var base=z.baseScale||1;z.group.scale.setScalar(z.hit>0?base*.9:base);
   var hunting=!o.hidden&&!(c.stealth&&c.stealth())&&c.P.mode==='foot'&&!c.isDown()&&d<o.range&&Math.hypot(c.P.x-z.home.x,c.P.z-z.home.z)<o.leash&&Math.abs(c.P.y-p.y)<5;
-  if(hunting){if(d>1.7){var q={x:p.x+dx/d*o.speed*dt,z:p.z+dz/d*o.speed*dt};c.collide(q,.45,p.y+.1,p.y+2);if(o.walkable(q.x,q.z)){p.x=q.x;p.z=q.z;}}else c.damage(1,p);z.group.rotation.y=Math.atan2(-dz,dx);}
+  if(hunting){
+    // A ranged hunter keeps its distance and ticks damage on a cooldown instead of needing to close to melee range.
+    var stopDist=o.ranged?Math.max(1.7,o.range*.4):1.7;
+    if(d>stopDist){var q={x:p.x+dx/d*o.speed*dt,z:p.z+dz/d*o.speed*dt};c.collide(q,.45,p.y+.1,p.y+2);if(o.walkable(q.x,q.z)){p.x=q.x;p.z=q.z;}}
+    if(o.ranged){z.rangedCool=(z.rangedCool||0)-dt;if(z.rangedCool<=0){z.rangedCool=1.5+Math.random();c.damage(1,p);if(c.sfxShot)c.sfxShot();}}
+    else if(d<=1.7)c.damage(1,p);
+    z.group.rotation.y=Math.atan2(-dz,dx);
+  }
   else{var t=c.clock()*.5+z.phase,hx=z.home.x+Math.sin(t)*2.5,hz=z.home.z+Math.cos(t*.8)*2.5;p.x+=(hx-p.x)*Math.min(1,dt);p.z+=(hz-p.z)*Math.min(1,dt);}
   p.y=o.floor(p.x,p.z)+(z.kind==='ghost'?2+Math.sin(c.clock()*2+z.phase)*.4:Math.abs(Math.sin(c.clock()*5+z.phase))*.04);
   if(z.feet)z.feet.forEach(function(f,i){f.rotation.z=Math.sin(c.clock()*5+i*Math.PI+z.phase)*.22;});}
@@ -1774,7 +1781,7 @@ function update(dt){document.getElementById('t-swap').hidden=!inSky;arrivalRing.
   if(!inSky)return;
   if(P.mode==='foot'&&P.y<S.y-6){move(arrival.x,S.y,arrival.z);c.message('The clouds catch you and carry you back to the arrival portal.',3000);}
   if(!nearSky()){inSky=false;return;}
-  ghosts.forEach(function(g){K.chase(g,dt,{range:18,leash:45,speed:2.2,walkable:onDeck,floor:floorAt});});
+  ghosts.forEach(function(g){K.chase(g,dt,{range:18,leash:45,speed:2.2,walkable:onDeck,floor:floorAt,ranged:true});});
   zombies.forEach(function(z){K.chase(z,dt,{range:15,leash:40,speed:1.9,walkable:onDeck,floor:floorAt});});
 }
 function hud(){if(!inSky)return false;var a=action(),gl=ghosts.filter(function(g){return g.hp>0;}).length,zl=zombies.filter(function(z){return z.hp>0;}).length;
@@ -4103,7 +4110,7 @@ function update(dt){var now=c.clock();if(!introShown&&nearby()&&Math.hypot(P.x-B
   var tp=P.vehicle?P.vehicle.obj.group.position:{x:P.x,z:P.z};
   towers.forEach(function(t){if(t.lamp){t.lamp.rotation.y=t.active?now*.5+t.x*.01:t.lamp.rotation.y;}if(!t.active)return;var d=Math.hypot(tp.x-t.x,tp.z-t.z);var want=Math.atan2(-(tp.z-t.z),tp.x-t.x);t.turret.rotation.y+=Math.atan2(Math.sin(want-t.turret.rotation.y),Math.cos(want-t.turret.rotation.y))*Math.min(1,dt*2);
     t.cool-=dt;if(d<120&&d>6&&t.cool<=0&&!c.stealth()&&!c.isDown()&&P.y<y0+60){t.cool=3.2+Math.random()*1.5;fireShell(t);}});
-  stepShells(dt);var o={range:26,leash:80,speed:3.2,walkable:walkable,floor:function(x,z){return c.terrainH(x,z);},hidden:false};zombies.forEach(function(z){K.chase(z,dt,o);});ghosts.forEach(function(g){K.chase(g,dt,{range:30,leash:90,speed:4,walkable:walkable,floor:function(x,z){return c.terrainH(x,z);},hidden:false});});
+  stepShells(dt);var o={range:26,leash:80,speed:3.2,walkable:walkable,floor:function(x,z){return c.terrainH(x,z);},hidden:false};zombies.forEach(function(z){K.chase(z,dt,o);});ghosts.forEach(function(g){K.chase(g,dt,{range:30,leash:90,speed:4,walkable:walkable,floor:function(x,z){return c.terrainH(x,z);},hidden:false,ranged:true});});
   legoGuards.forEach(function(z){K.chase(z,dt,{range:24,leash:60,speed:2.6,walkable:walkable,floor:function(x,z){return c.terrainH(x,z);},hidden:false});});alienCats.forEach(function(z){K.chase(z,dt,{range:34,leash:120,speed:5.2,walkable:walkable,floor:function(x,z){return c.terrainH(x,z);},hidden:false});});
   deathTraps.forEach(function(tr){tr.cool-=dt;if(tr.cool<=0&&P.mode==='foot'&&Math.abs(P.x-tr.x)<2.2&&Math.abs(P.z-tr.z)<2.2&&Math.abs(P.y-y0)<2){tr.cool=2.5;c.damage(1,{x:tr.x-3,z:tr.z-3},'A death trap snaps shut on you!');puff(new T.Vector3(tr.x,y0+.5,tr.z),1.2,0xcfc6b0);}});
   venusTraps.forEach(function(v){var d=Math.hypot(P.x-v.x,P.z-v.z);v.snap-=dt;if(d<2.6&&P.mode==='foot'&&v.snap<=0){v.snap=2.2;c.damage(1,{x:v.x,z:v.z},'A venus human trap bites!');}v.upper.rotation.x=v.snap>1.6?0:(d<8?-.3-Math.sin(c.clock()*6)*.3:-.6);});
@@ -4551,7 +4558,7 @@ var sky=window.createSkyWorld(c);c.enterSky=sky.enter;
 var deathtrap=window.createDeathTrapIsland(c),colossus=window.createColossusIsle(c),level=window.createDogRescueLevel(c);
 var boardwalk=window.createBoardwalk(c),derby=window.createGnardogDerby(c),planet=window.createRedPlanet(c);
 function army(){var n=c.rescue.state().tamed+c.wild.state().tamed+zombie.save().dogs.filter(function(d){return d.safe;}).length+planet.freed();if(level.state()==='done')n++;if(village.save().reunited)n++;if(c.adventure.stage==='done')n++;n+=boss.freed();return n;}
-c.army=army;var battle=window.createCrystalBattle(c);var mammoth=window.createMammothIsle(c);var spans=window.createIslandBridges(c);var arcade=window.createArcadeLevel(c);var verdant=window.createVerdantIsle(c);var zilla=window.createGodzilla(c,verdant);var whales=window.createWhales(c);var warfare=window.createWarfare(c);var ooga=window.createOogalopolis(c);var pool=window.createMotorPool(c);var powers=window.createPowerUps(c);c.battleRef=function(){return battle;};var alliance=window.createAllianceIsle(c);var mono=window.createMonorail(c);var transport=window.createTransport(c);c.hitEnemies=function(p,r){[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.provokeGnardogs)window.provokeGnardogs(p,r);};c.gunAllowed=function(){return !ooga.inLevel()&&!arcade.inLevel()&&!sky.inside()&&!planet.onPlanet()&&!deathtrap.inLava()&&!world.realm()&&!mono.inside()&&!fortress.inside();};var armory=window.createArmoryIsland(c);var chopshop=window.createChopShopIsland(c);var warbands=window.createGnardogWarbands(c);c.verdantRef=function(){return verdant;};var boss=window.createBossIsland(c);var navy=window.createNavy(c);var campaign=window.createCampaign(c,{zombie:zombie,deathtrap:deathtrap,planet:planet,verdant:verdant,zilla:zilla,ooga:ooga});c.bomb=function(p,r){var n=c.demolish(p,r);[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.provokeGnardogs)window.provokeGnardogs(p,r);if(n)c.message('Boom! '+n+' things flattened.',1400);};
+c.army=army;var battle=window.createCrystalBattle(c);var mammoth=window.createMammothIsle(c);var spans=window.createIslandBridges(c);var arcade=window.createArcadeLevel(c);var verdant=window.createVerdantIsle(c);var zilla=window.createGodzilla(c,verdant);var whales=window.createWhales(c);var warfare=window.createWarfare(c);var ooga=window.createOogalopolis(c);var pool=window.createMotorPool(c);var powers=window.createPowerUps(c);c.battleRef=function(){return battle;};var alliance=window.createAllianceIsle(c);var mono=window.createMonorail(c);var transport=window.createTransport(c);c.hitEnemies=function(p,r){[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.provokeGnardogs)window.provokeGnardogs(p,r);};c.gunAllowed=function(){return !ooga.inLevel()&&!arcade.inLevel()&&!sky.inside()&&!planet.onPlanet()&&!deathtrap.inLava()&&!world.realm()&&!mono.inside()&&!fortress.inside();};var armory=window.createArmoryIsland(c);var chopshop=window.createChopShopIsland(c);var warbands=window.createGnardogWarbands(c);c.verdantRef=function(){return verdant;};var boss=window.createBossIsland(c);var navy=window.createNavy(c);var campaign=window.createCampaign(c,{zombie:zombie,deathtrap:deathtrap,planet:planet,verdant:verdant,zilla:zilla,ooga:ooga});c.bomb=function(p,r){c.sfxBoom();var n=c.demolish(p,r);[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.provokeGnardogs)window.provokeGnardogs(p,r);if(n)c.message('Boom! '+n+' things flattened.',1400);};
 function locked(){return world.realm()||deathtrap.inLava()||sky.inside()||planet.onPlanet()||arcade.inLevel()||ooga.inLevel()||mono.riding()||verdant.panelOpen()||armory.panelOpen()||chopshop.panelOpen();}
 function checkpoint(){if(mono.inside())return mono.checkpoint();if(ooga.inLevel())return ooga.checkpoint();if(arcade.inLevel()||arcade.onIsle())return arcade.checkpoint();if(world.realm())return world.checkpoint();if(deathtrap.inLava())return deathtrap.checkpoint();if(sky.inside())return sky.checkpoint();if(planet.onPlanet())return planet.checkpoint();if(battle.active())return battle.checkpoint();if(selected==='level1')return level.checkpoint();if(selected==='deathtrap'||deathtrap.nearby())return deathtrap.checkpoint();if(selected==='colossus'||colossus.nearby())return colossus.checkpoint();if(selected==='mammoth'||mammoth.nearby())return mammoth.checkpoint();if(selected==='verdant'||verdant.nearby())return verdant.checkpoint();return null;}
 var names=['Rescue the stranded pup','Repair the shelter','Clear the stream','Calm the nervous animals','Deliver food'];
@@ -4667,6 +4674,7 @@ function update(dt){
 }
 function updateHUD(){
   document.getElementById('bearing-arrow').textContent='↑';
+  document.getElementById('army-chip').textContent='Army '+army()+(army()>=10?'/10 ready':'/10');
   if(ooga.hud())return true;
   if(mono.hud())return true;
   if(arcade.hud())return true;
@@ -5716,7 +5724,7 @@ return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:z
   }
   function damagePlayer(amount,source,why) {
     if(now<health.hurtUntil||health.downUntil)return false;
-    health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();
+    health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();sfxHit();
     damageFlash.classList.add('on');setTimeout(function(){damageFlash.classList.remove('on');},180);
     if(source&&P.mode==='foot'){
       // Knockback moves in short steps and stops at walls, so a hit beside a wall never pushes the player through it.
@@ -5815,7 +5823,7 @@ return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:z
   /* ────────────────────────────────────────────────────────────────
      Simulation
   ──────────────────────────────────────────────────────────────── */
-  var now = 0;
+  var now = 0, lastNoGunMsg = -99;
   function axis() {
     var ix = 0, iy = 0;
     if (keys.KeyW || keys.ArrowUp) iy += 1;
@@ -6701,6 +6709,28 @@ return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:z
       o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.7);
     });
   }
+  // A few universal, asset-free combat cues built the same way as the chime above; silent unless sound is on.
+  function sfxShot() {
+    if(!coastAudio||!soundOn)return;
+    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    o.type='square';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(220,t+.09);
+    gain.gain.setValueAtTime(.05,t);gain.gain.exponentialRampToValueAtTime(.001,t+.1);
+    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.12);
+  }
+  function sfxBoom() {
+    if(!coastAudio||!soundOn)return;
+    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(35,t+.35);
+    gain.gain.setValueAtTime(.16,t);gain.gain.exponentialRampToValueAtTime(.001,t+.4);
+    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.42);
+  }
+  function sfxHit() {
+    if(!coastAudio||!soundOn)return;
+    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    o.type='sawtooth';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(90,t+.18);
+    gain.gain.setValueAtTime(.09,t);gain.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.22);
+  }
   soundButton.addEventListener('click',function(){
     try {
       if(!coastAudio) {
@@ -6738,7 +6768,7 @@ return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:z
     message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,bounceOff:bounceOff,HOME:HOME,platformY:platformY,buildDogModel:buildDogModel,dogMode:isDog,avatar:AVATAR,demolish:demolish,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return fwd(cam.yaw);},pitch:function(){return view.fp?-cam.pitch:0;},clock:function(){return now;},
     clearInput:function(){keys={};pressed={};},input:function(){return keys;},fwd:fwd,waveH:waveH,
     travel:function(x,z,face){if(cast.on)exitCast();home.leave();if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.vehicle=null;P.mode='foot';P.x=x;P.z=z;P.y=terrainH(x,z);player.group.position.set(x,P.y,z);health.downUntil=0;healPlayer(5);setView(false,true);setHUD('foot');cam.userYaw=face?Math.atan2(-(face.z-z),face.x-x):0;if(face){P.theta=cam.userYaw;player.group.rotation.y=P.theta;}cam.pitch=.28;},
-    firstPerson:function(){return view.fp;},facing:function(){return view.fp&&P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw;},setView:setView,camera:camera,resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
+    firstPerson:function(){return view.fp;},facing:function(){return view.fp&&P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw;},setView:setView,camera:camera,sfxShot:function(){sfxShot();},sfxBoom:function(){sfxBoom();},resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
     startCoast:function(){if(adventure.stage==='coast')startTripButton.click();},
     freePrompt:function(){return P.vehicle?'E · Get out and explore':canPetPebble()?(isDog()?'E · Nuzzle your ranger':'E · Pet Pebble'):nearestVehicle()?(nearestVehicle().locked?'🔒 '+nearestVehicle().name+' is locked':'E · Ride '+nearestVehicle().name):'';}
   });
@@ -6816,7 +6846,7 @@ return {fortress:fortress,world:world,homeland:homeland,village:village,zombie:z
         if (P.vehicle) exitVehicle();
         else if (!expeditions.interact()&&!(home&&home.interact())&&!(wild&&wild.interact())&&!(rescue&&rescue.interact())&&!(expeditions.coastal()?interactCoast():canPetPebble()&&petPebble())) { var nv = nearestVehicle(); if (nv) enterVehicle(nv); else message('Walk closer to an activity, or choose an adventure on the harbor map.', 1600); }
       }
-      if(pressed.KeyF)expeditions.shoot();
+      if(pressed.KeyF){if(expeditions.shoot())expeditions.sfxShot();else if(now-lastNoGunMsg>4){lastNoGunMsg=now;message('Nothing to fire with right now.',1400);}}
       if(pressed.KeyQ)expeditions.swap();
       if(!expeditions.locked()){
       if (pressed.Digit1) teleportTo(V.buggy);

@@ -25,7 +25,14 @@ function pup(x,y,z,color){var g=new T.Group(),fur=mat(color);function part(w,h,d
 // Creatures wander near home, hunt a visible ranger on foot, and hurt on contact.
 function chase(z,dt,o){if(z.hp<=0)return;var p=z.group.position,dx=c.P.x-p.x,dz=c.P.z-p.z,d=Math.hypot(dx,dz);z.hit=Math.max(0,z.hit-dt);var base=z.baseScale||1;z.group.scale.setScalar(z.hit>0?base*.9:base);
   var hunting=!o.hidden&&!(c.stealth&&c.stealth())&&c.P.mode==='foot'&&!c.isDown()&&d<o.range&&Math.hypot(c.P.x-z.home.x,c.P.z-z.home.z)<o.leash&&Math.abs(c.P.y-p.y)<5;
-  if(hunting){if(d>1.7){var q={x:p.x+dx/d*o.speed*dt,z:p.z+dz/d*o.speed*dt};c.collide(q,.45,p.y+.1,p.y+2);if(o.walkable(q.x,q.z)){p.x=q.x;p.z=q.z;}}else c.damage(1,p);z.group.rotation.y=Math.atan2(-dz,dx);}
+  if(hunting){
+    // A ranged hunter keeps its distance and ticks damage on a cooldown instead of needing to close to melee range.
+    var stopDist=o.ranged?Math.max(1.7,o.range*.4):1.7;
+    if(d>stopDist){var q={x:p.x+dx/d*o.speed*dt,z:p.z+dz/d*o.speed*dt};c.collide(q,.45,p.y+.1,p.y+2);if(o.walkable(q.x,q.z)){p.x=q.x;p.z=q.z;}}
+    if(o.ranged){z.rangedCool=(z.rangedCool||0)-dt;if(z.rangedCool<=0){z.rangedCool=1.5+Math.random();c.damage(1,p);if(c.sfxShot)c.sfxShot();}}
+    else if(d<=1.7)c.damage(1,p);
+    z.group.rotation.y=Math.atan2(-dz,dx);
+  }
   else{var t=c.clock()*.5+z.phase,hx=z.home.x+Math.sin(t)*2.5,hz=z.home.z+Math.cos(t*.8)*2.5;p.x+=(hx-p.x)*Math.min(1,dt);p.z+=(hz-p.z)*Math.min(1,dt);}
   p.y=o.floor(p.x,p.z)+(z.kind==='ghost'?2+Math.sin(c.clock()*2+z.phase)*.4:Math.abs(Math.sin(c.clock()*5+z.phase))*.04);
   if(z.feet)z.feet.forEach(function(f,i){f.rotation.z=Math.sin(c.clock()*5+i*Math.PI+z.phase)*.22;});}

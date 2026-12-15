@@ -56,7 +56,7 @@ function update(dt){document.getElementById('t-swap').hidden=!inSky;arrivalRing.
   if(!inSky)return;
   if(P.mode==='foot'&&P.y<S.y-6){move(arrival.x,S.y,arrival.z);c.message('The clouds catch you and carry you back to the arrival portal.',3000);}
   if(!nearSky()){inSky=false;return;}
-  ghosts.forEach(function(g){K.chase(g,dt,{range:18,leash:45,speed:2.2,walkable:onDeck,floor:floorAt});});
+  ghosts.forEach(function(g){K.chase(g,dt,{range:18,leash:45,speed:2.2,walkable:onDeck,floor:floorAt,ranged:true});});
   zombies.forEach(function(z){K.chase(z,dt,{range:15,leash:40,speed:1.9,walkable:onDeck,floor:floorAt});});
 }
 function hud(){if(!inSky)return false;var a=action(),gl=ghosts.filter(function(g){return g.hp>0;}).length,zl=zombies.filter(function(z){return z.hp>0;}).length;
