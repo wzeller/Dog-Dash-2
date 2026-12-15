@@ -4,20 +4,36 @@ window.createExpeditions=function(c){
 var T=c.THREE,selected='free',done=[false,false,false,false,false],carrying='',logs=0,calmed=0,reward=false;
 var dialog=document.getElementById('harbor-map'),title=document.getElementById('journey-title'),bearing=document.getElementById('bearing-label'),mood=document.getElementById('friend-mood'),prompt=document.getElementById('interaction');
 // Known world position of every map destination, for the harbor map and the free-roam compass. Matches select()'s travel() targets exactly.
+// shape gives the island's real footprint (its own center/radius, which can differ from the pier/travel point above) for drawing an outline.
 var TARGETS={
-  deathtrap:{x:-700,z:900,label:'Death Trap Island'},colossus:{x:346,z:1050,label:'Colossus Isle'},level1:{x:900,z:1058,label:'Level 1'},
-  boardwalk:{x:135,z:-27,label:'Boardwalk'},derby:{x:-920,z:-650,label:'Gnardog Derby'},planet:{x:10,z:-70,label:'Red Planet'},
-  mammoth:{x:-1060,z:412,label:'Mammoth Isle'},boss:{x:window.BOSS.pier.x+6,z:window.BOSS.pier.z+6,label:'Boss Island'},
-  armory:{x:window.ARMORY.pier.x+6,z:window.ARMORY.pier.z+6,label:'Armory Island'},chopshop:{x:window.CHOPSHOP.pier.x+6,z:window.CHOPSHOP.pier.z+6,label:'Chop Shop Island'},
-  alliance:{x:window.ALLIANCE.pier.x+6,z:window.ALLIANCE.pier.z+6,label:'Alliance Isle'},verdant:{x:-800,z:1162,label:'Verdant Isle'},
-  arcade:{x:6,z:24,label:'Arcade Isle'},battle:{x:window.CRYSTAL.x+9,z:window.CRYSTAL.z+9,label:'Final Battle'},fortress:{x:178,z:40,label:'Bastion Island'},
-  tree:{x:-65,z:156,label:'The Golden Door'},homeland:{x:-820,z:-374,label:'Gnardog Reach'},tower:{x:120,z:66,label:'Skywatch Tower'},
-  free:{x:4,z:4,label:'Home base'},village:{x:80,z:151,label:'Bramble Harbor'},rescue:{x:-237,z:0,label:'Project Goodwill'},
-  wild:{x:288,z:-250,label:'Wild Island'},zombie:{x:207,z:280,label:'Moonmist Island'},storm:{x:-302,z:270,label:'Stormbreak Island'}
+  deathtrap:{x:-700,z:900,label:'Death Trap Island',icon:'\u{1F3DB}',shape:{cx:window.DEATH_TRAP.x,cz:window.DEATH_TRAP.z,rx:window.DEATH_TRAP.r,rz:window.DEATH_TRAP.r}},
+  colossus:{x:346,z:1050,label:'Colossus Isle',icon:'\u{1F6A2}',shape:{cx:window.COLOSSUS_ISLE.x,cz:window.COLOSSUS_ISLE.z,rx:window.COLOSSUS_ISLE.rx,rz:window.COLOSSUS_ISLE.rz}},
+  level1:{x:900,z:1058,label:'Level 1',icon:'\u{1F43E}'},
+  boardwalk:{x:135,z:-27,label:'Boardwalk',icon:'\u{1F3AC}',shape:{cx:window.BOARDWALK.x,cz:window.BOARDWALK.z,rx:window.BOARDWALK.w/2,rz:window.BOARDWALK.d/2}},
+  derby:{x:-920,z:-650,label:'Gnardog Derby',icon:'\u{1F3C1}',shape:{cx:window.GNARDOG_DERBY.x,cz:window.GNARDOG_DERBY.z,rx:window.GNARDOG_DERBY.w/2,rz:window.GNARDOG_DERBY.d/2}},
+  planet:{x:10,z:-70,label:'Red Planet',icon:'\u{1F680}',shape:{cx:window.RED_PLANET.x,cz:window.RED_PLANET.z,rx:window.RED_PLANET.r,rz:window.RED_PLANET.r}},
+  mammoth:{x:-1060,z:412,label:'Mammoth Isle',icon:'\u{1F418}',shape:{cx:window.MAMMOTH_ISLE.x,cz:window.MAMMOTH_ISLE.z,rx:window.MAMMOTH_ISLE.rx,rz:window.MAMMOTH_ISLE.rz}},
+  boss:{x:window.BOSS.pier.x+6,z:window.BOSS.pier.z+6,label:'Boss Island',icon:'\u{1F512}',shape:{cx:window.BOSS.x,cz:window.BOSS.z,rx:window.BOSS.rx,rz:window.BOSS.rz}},
+  armory:{x:window.ARMORY.pier.x+6,z:window.ARMORY.pier.z+6,label:'Armory Island',icon:'\u{1F52B}',shape:{cx:window.ARMORY.x,cz:window.ARMORY.z,rx:window.ARMORY.rx,rz:window.ARMORY.rz}},
+  chopshop:{x:window.CHOPSHOP.pier.x+6,z:window.CHOPSHOP.pier.z+6,label:'Chop Shop Island',icon:'\u{1F697}',shape:{cx:window.CHOPSHOP.x,cz:window.CHOPSHOP.z,rx:window.CHOPSHOP.rx,rz:window.CHOPSHOP.rz}},
+  alliance:{x:window.ALLIANCE.pier.x+6,z:window.ALLIANCE.pier.z+6,label:'Alliance Isle',icon:'⚓',shape:{cx:window.ALLIANCE.x,cz:window.ALLIANCE.z,rx:window.ALLIANCE.r,rz:window.ALLIANCE.r}},
+  verdant:{x:-800,z:1162,label:'Verdant Isle',icon:'\u{1F334}',shape:{cx:window.VERDANT.x,cz:window.VERDANT.z,rx:window.VERDANT.rx,rz:window.VERDANT.rz}},
+  arcade:{x:6,z:24,label:'Arcade Isle',icon:'\u{1F47E}',shape:{cx:window.ARCADE.isle.x,cz:window.ARCADE.isle.z,rx:window.ARCADE.isle.rx,rz:window.ARCADE.isle.rz}},
+  battle:{x:window.CRYSTAL.x+9,z:window.CRYSTAL.z+9,label:'Final Battle',icon:'\u{1F48E}'},
+  fortress:{x:178,z:40,label:'Bastion Island',icon:'\u{1F3F0}'},
+  tree:{x:-65,z:156,label:'The Golden Door',icon:'\u{1F333}'},
+  homeland:{x:-820,z:-374,label:'Gnardog Reach',icon:'\u{1F3D5}'},
+  tower:{x:120,z:66,label:'Skywatch Tower',icon:'\u{1F5FC}'},
+  free:{x:4,z:4,label:'Home base',icon:'\u{1F3E0}'},
+  village:{x:80,z:151,label:'Bramble Harbor',icon:'\u{1F3A3}'},
+  rescue:{x:-237,z:0,label:'Project Goodwill',icon:'\u{1F436}'},
+  wild:{x:288,z:-250,label:'Wild Island',icon:'\u{1F3CD}'},
+  zombie:{x:207,z:280,label:'Moonmist Island',icon:'\u{1F9DF}'},
+  storm:{x:-302,z:270,label:'Stormbreak Island',icon:'⛈'}
 };
 // A simple top-down map: dots only (no permanent text) so the dense home-base cluster doesn't overlap the far-flung islands at this scale; names show on hover.
 var mapCanvas=document.getElementById('harbor-map-canvas'),mapHover=document.getElementById('harbor-map-hover'),mapCtx=mapCanvas&&mapCanvas.getContext('2d'),mapProj=null;
-var MAP_HOVER_DEFAULT='Hover a dot for its name · click to travel there · red = you';
+var MAP_HOVER_DEFAULT='Hover an island or dot for its name · click anywhere on it to travel there · red = you';
 function drawHarborMap(){
   if(!mapCtx)return;var w=mapCanvas.width,h=mapCanvas.height,ids=Object.keys(TARGETS);
   var xs=ids.map(function(id){return TARGETS[id].x;}).concat([c.P.x]),zs=ids.map(function(id){return TARGETS[id].z;}).concat([c.P.z]);
@@ -25,18 +41,30 @@ function drawHarborMap(){
   var pad=20,s=Math.min((w-pad*2)/(maxX-minX),(h-pad*2)/(maxZ-minZ));
   var ox=pad+((w-pad*2)-(maxX-minX)*s)/2-minX*s,oz=pad+((h-pad*2)-(maxZ-minZ)*s)/2-minZ*s;
   function px(x){return ox+x*s;}function pz(z){return oz+z*s;}
-  mapProj={px:px,pz:pz,ids:ids};
+  mapProj={px:px,pz:pz,ids:ids,s:s};
   mapCtx.clearRect(0,0,w,h);mapCtx.fillStyle='#0d2436';mapCtx.fillRect(0,0,w,h);
   mapCtx.strokeStyle='#17384a';mapCtx.lineWidth=1;
   for(var gx=Math.ceil(minX/500)*500;gx<=maxX;gx+=500){mapCtx.beginPath();mapCtx.moveTo(px(gx)+.5,0);mapCtx.lineTo(px(gx)+.5,h);mapCtx.stroke();}
   for(var gz=Math.ceil(minZ/500)*500;gz<=maxZ;gz+=500){mapCtx.beginPath();mapCtx.moveTo(0,pz(gz)+.5);mapCtx.lineTo(w,pz(gz)+.5);mapCtx.stroke();}
-  ids.forEach(function(id){var t=TARGETS[id];mapCtx.fillStyle=id===selected?'#ffd27a':'#8ef9ed';mapCtx.beginPath();mapCtx.arc(px(t.x),pz(t.z),id===selected?6:4.5,0,Math.PI*2);mapCtx.fill();});
+  // Island outlines (real footprint, from the same radius the island's own terrain function uses), behind everything else.
+  ids.forEach(function(id){var t=TARGETS[id];if(!t.shape)return;var cx=px(t.shape.cx),cz=pz(t.shape.cz),rx=Math.max(t.shape.rx*s,8),rz=Math.max(t.shape.rz*s,8);
+    mapCtx.beginPath();mapCtx.ellipse(cx,cz,rx,rz,0,0,Math.PI*2);
+    mapCtx.fillStyle=id===selected?'rgba(255,210,122,.16)':'rgba(142,249,237,.1)';mapCtx.fill();
+    mapCtx.strokeStyle=id===selected?'rgba(255,210,122,.7)':'rgba(142,249,237,.45)';mapCtx.lineWidth=1.5;mapCtx.stroke();});
+  // A small dot at the exact travel point, and a themed icon centered on the island (or on the dot, for landmarks with no footprint).
+  ids.forEach(function(id){var t=TARGETS[id],x=px(t.x),z=pz(t.z);
+    mapCtx.fillStyle=id===selected?'#ffd27a':'#8ef9ed';mapCtx.beginPath();mapCtx.arc(x,z,id===selected?5:3.5,0,Math.PI*2);mapCtx.fill();
+    if(t.icon){var ix=t.shape?px(t.shape.cx):x,iz=t.shape?pz(t.shape.cz):z-9;mapCtx.font='15px sans-serif';mapCtx.textAlign='center';mapCtx.textBaseline='middle';mapCtx.fillText(t.icon,ix,iz);}});
   mapCtx.fillStyle='#ff6a5a';mapCtx.beginPath();mapCtx.arc(px(c.P.x),pz(c.P.z),5,0,Math.PI*2);mapCtx.fill();mapCtx.strokeStyle='#fff';mapCtx.lineWidth=1.5;mapCtx.stroke();
   if(mapHover)mapHover.textContent=MAP_HOVER_DEFAULT;
 }
 function mapNearest(e){
   if(!mapProj)return null;var r=mapCanvas.getBoundingClientRect(),cx=(e.clientX-r.left)*mapCanvas.width/r.width,cy=(e.clientY-r.top)*mapCanvas.height/r.height,best=null,bd=20;
   mapProj.ids.forEach(function(id){var t=TARGETS[id],d=Math.hypot(mapProj.px(t.x)-cx,mapProj.pz(t.z)-cy);if(d<bd){bd=d;best=id;}});
+  if(best)return best;
+  // Clicking anywhere inside a drawn island outline also counts, so a big island doesn't require hitting its exact (often edge-of-shore) pier dot.
+  mapProj.ids.forEach(function(id){var t=TARGETS[id];if(!t.shape||best)return;var sx=mapProj.px(t.shape.cx),sz=mapProj.pz(t.shape.cz),rx=Math.max(t.shape.rx*mapProj.s,8),rz=Math.max(t.shape.rz*mapProj.s,8),dx=(cx-sx)/rx,dz=(cz-sz)/rz;
+    if(dx*dx+dz*dz<=1)best=id;});
   return best;
 }
 if(mapCanvas){
