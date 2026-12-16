@@ -964,8 +964,8 @@
   var KEYS = {
     jetski:[['W / S','throttle, reverse'],['A / D','steer and lean'],['Shift','brake'],['V','rider view'],['E','step off'],['R','return to the pier']],
     ship:[['W / S','ahead / astern'],['A / D','rudder'],['Shift','all stop'],['V','bridge view'],['E','leave the helm'],['R','return to the berth']],
-    helicopter:[['W / S','forward / reverse'],['A / D','turn'],['Space / Shift','ascend / descend'],['V','cockpit'],['E','exit when landed'],['R','return to rooftop']],
-    foot: [['W A S D', 'walk'], ['Shift', 'sprint'], ['Mouse', 'look around'], ['V', 'change view'], ['E', 'interact / enter vehicle'], ['F', 'fire an equipped blaster'], ['Q', 'switch hot / cold water'], ['1 2 3 4 5 6 7', 'buggy, boat, plane, bike, rover, helicopter, jet'], ['8 9 0', 'use crafted items'], ['C', 'cast gallery']],
+    helicopter:[['W / S','forward / reverse'],['A / D','turn'],['Space / Shift','ascend / descend'],['V','cockpit'],['E','exit when landed'],['R','return to base']],
+    foot: [['W A S D', 'walk'], ['Shift', 'sprint'], ['Mouse', 'look around'], ['V', 'change view'], ['E', 'interact / enter vehicle'], ['F', 'fire an equipped blaster'], ['Q', 'switch hot / cold water'], ['1 2 3 4 5 6 7 8', 'buggy, boat, plane, bike, rover, helicopter, jet, gunship'], ['9 0', 'use crafted items'], ['C', 'cast gallery']],
     buggy: [['W / S', 'throttle, reverse'], ['A / D', 'steer'], ['Space', 'handbrake'], ['Mouse', 'look around'], ['V', 'first person'], ['E', 'get out']],
     motorcycle: [['W / S', 'throttle, reverse'], ['A / D', 'steer and lean'], ['Space', 'jump'], ['Shift', 'brake'], ['Mouse', 'look around'], ['V', 'helmet view'], ['E', 'get off']],
     rover:[['W / S','drive, reverse'],['A / D','steer'],['Shift','brake'],['Space','deploy / stow crane when stopped'],['V','cockpit view'],['E','get out'],['R','reset to runway']],
@@ -2137,7 +2137,8 @@
       if (pressed.Digit5) teleportTo(V.rover);
       if (pressed.Digit6) teleportTo(V.helicopter);
       if (pressed.Digit7 && V.jet) teleportTo(V.jet);
-      if (pressed.KeyR&&P.mode==='helicopter'){var h=V.helicopter;h.obj.group.position.set(155,expeditions.world.roof+.12,44);h.v=h.vertical=0;h.grounded=true;}
+      if (pressed.Digit8 && V.gunship) teleportTo(V.gunship);
+      if (pressed.KeyR&&P.mode==='helicopter'){var h=P.vehicle,rp=h.obj.resetTo?h.obj.resetTo():{x:155,y:expeditions.world.roof+.12,z:44};h.obj.group.position.set(rp.x,rp.y,rp.z);h.v=h.vertical=0;h.grounded=true;}
       }
       if (pressed.KeyR&&P.mode==='rover'){resetRover();message('Rover back beside the runway',1800);}
       if (pressed.KeyR&&(P.mode==='ship'||P.mode==='jetski')){P.vehicle.obj.moor();message(P.vehicle.name+' is back at its berth',2000);}

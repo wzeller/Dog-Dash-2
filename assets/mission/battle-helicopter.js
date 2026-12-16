@@ -37,6 +37,7 @@ var SPAWN={x:-65,z:127};
 heli.group.position.set(SPAWN.x,c.terrainH(SPAWN.x,SPAWN.z),SPAWN.z);
 c.scene.add(heli.group);
 heli.maxSpeed=95;heli.vertSpeed=30; // ~342 km/h forward -- between the fighter (~317) and the jet (~425), the fastest helicopter in the game by far
+heli.resetTo=function(){return {x:SPAWN.x,y:c.terrainH(SPAWN.x,SPAWN.z)+.12,z:SPAWN.z};}; // R returns it to its own motor-pool pad, not the Sky Scout's rooftop
 var v=c.V.gunship={kind:'helicopter',name:'Gunship',obj:heli,theta:0,v:0,vertical:0,grounded:true,enterR:5};
 
 // Bomb-drop system: the same predict-impact-and-demolish pattern the display jet already uses (verdant-isle.js), reused here.
