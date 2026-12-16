@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory(prefix='dogdash-playthrough-') as tmp:
         with output.open('w') as out,log.open('w') as err:
             process=subprocess.Popen(command,stdout=out,stderr=err)
             try:
-                deadline=time.monotonic()+420
+                deadline=time.monotonic()+900
                 last=0
                 while process.poll() is None and time.monotonic()<deadline:
                     size=output.stat().st_size

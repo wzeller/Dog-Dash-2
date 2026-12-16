@@ -41,10 +41,14 @@ heli.resetTo=function(){return {x:SPAWN.x,y:c.terrainH(SPAWN.x,SPAWN.z)+.12,z:SP
 var v=c.V.gunship={kind:'helicopter',name:'Gunship',obj:heli,theta:0,v:0,vertical:0,grounded:true,enterR:5};
 
 // Bomb-drop system: the same predict-impact-and-demolish pattern the display jet already uses (verdant-isle.js), reused here.
-var POOL_SIZE=8,pool=[];
+var POOL_SIZE=8,pool=[],BLAST_R=17; // a bigger, more forgiving blast radius than the jet's standard bomb, befitting a dedicated bomber
 for(var i=0;i<POOL_SIZE;i++){var g=new T.Group();g.visible=false;c.scene.add(g);buildBomb(g);pool.push({mesh:g,live:false,vel:new T.Vector3(),life:0});}
-var sight=new T.Mesh(new T.RingGeometry(1.1,1.5,20),new T.MeshBasicMaterial({color:0xff5533,transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));
+// The sight ring is drawn at the true blast radius, so "anything inside the ring gets hit" is literally true, not a decorative guess.
+var sight=new T.Mesh(new T.RingGeometry(BLAST_R-1.2,BLAST_R+1.2,28),new T.MeshBasicMaterial({color:0xff5533,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false,depthTest:false}));
 sight.rotation.x=-Math.PI/2;sight.visible=false;sight.renderOrder=5;c.scene.add(sight);
+// A tracer line from the aircraft straight to the predicted impact point, so the sight's ground position is never disconnected from where you're actually flying.
+var tracer=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xff8a66,transparent:true,opacity:.6,depthTest:false}));
+tracer.visible=false;tracer.renderOrder=4;c.scene.add(tracer);
 var cooldown=0;
 function airborne(){return P.vehicle===v&&!v.grounded;}
 function currentVel(){return new T.Vector3(Math.sin(v.theta)*v.v,v.vertical||0,Math.cos(v.theta)*v.v);}
@@ -66,10 +70,16 @@ function update(dt){
   pool.forEach(function(b){
     if(!b.live)return;b.life-=dt;b.vel.y-=12*dt;b.mesh.position.addScaledVector(b.vel,dt);
     var ground=c.terrainH(b.mesh.position.x,b.mesh.position.z);
-    if(b.mesh.position.y<=ground||b.life<=0){b.live=false;b.mesh.visible=false;c.bomb(b.mesh.position,13);}
+    if(b.mesh.position.y<=ground||b.life<=0){b.live=false;b.mesh.visible=false;c.bomb(b.mesh.position,BLAST_R);}
   });
-  if(airborne()){var ip=predictImpact();if(ip){sight.visible=true;sight.position.set(ip.x,c.terrainH(ip.x,ip.z)+.1,ip.z);}else sight.visible=false;}
-  else sight.visible=false;
+  if(airborne()){
+    var ip=predictImpact();
+    if(ip){
+      var gy=c.terrainH(ip.x,ip.z);
+      sight.visible=true;sight.position.set(ip.x,gy+.15,ip.z);sight.rotation.z+=dt*1.4;
+      tracer.visible=true;tracer.geometry.setFromPoints([heli.group.position,new T.Vector3(ip.x,gy+.2,ip.z)]);
+    }else{sight.visible=false;tracer.visible=false;}
+  }else{sight.visible=false;tracer.visible=false;}
 }
 return {update:update,dropBomb:dropBomb,spawn:SPAWN};
 };

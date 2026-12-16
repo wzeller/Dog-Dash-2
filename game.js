@@ -1121,6 +1121,7 @@
     // The tower has a solid roof: approaching from below cannot fly through it.
     if(p.x>118&&p.x<172&&p.z>8&&p.z<62&&p.y<expeditions.world.roof-1&&ny>expeditions.world.roof-1)ny=expeditions.world.roof-1;
     p.y=Math.max(floor,Math.min(480,ny));v.grounded=p.y<=floor+.03;v.obj.group.rotation.set(0,v.theta,0);
+    if(v.obj.animate)v.obj.animate(dt,true);
     return Math.abs(v.v)*3.6;
   }
 
@@ -1917,7 +1918,7 @@
       } else if(P.mode==='rover'){
         rover.group.updateMatrixWorld();p.copy(rover.group.localToWorld(rover.companionSeat.clone()));pebble.group.scale.setScalar(.48);pebble.group.rotation.copy(rover.group.rotation);
       } else if(P.mode==='helicopter'){
-        var hg=V.helicopter.obj.group;hg.updateMatrixWorld();p.copy(hg.localToWorld(new THREE.Vector3(.2,1.42,.43)));pebble.group.scale.setScalar(.3);pebble.group.rotation.copy(hg.rotation);
+        var hg=P.vehicle.obj.group;hg.updateMatrixWorld();p.copy(hg.localToWorld(P.vehicle.obj.companionSeat?P.vehicle.obj.companionSeat.clone():new THREE.Vector3(.2,1.42,.43)));pebble.group.scale.setScalar(.3);pebble.group.rotation.copy(hg.rotation);
       } else if(P.mode==='plane'){
         var craft=P.vehicle.obj;craft.group.updateMatrixWorld();p.copy(craft.group.localToWorld(craft.companionSeat.clone()));pebble.group.scale.setScalar(.35);pebble.group.rotation.copy(craft.group.rotation);
       } else if(P.mode==='boat'){
