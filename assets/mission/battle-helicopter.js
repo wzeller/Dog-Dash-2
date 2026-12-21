@@ -52,8 +52,10 @@ tracer.visible=false;tracer.renderOrder=4;c.scene.add(tracer);
 var cooldown=0;
 function airborne(){return P.vehicle===v&&!v.grounded;}
 function currentVel(){return new T.Vector3(Math.sin(v.theta)*v.v,v.vertical||0,Math.cos(v.theta)*v.v);}
+// Bombs leave the racks straight down, so the sight ring is always right under the helicopter.
+function dropVel(){var cv=currentVel();return new T.Vector3(0,Math.min(0,cv.y),0);}   // straight down: the sight ring sits right under the helicopter
 function predictImpact(){
-  var p=heli.group.position.clone(),vel=currentVel();
+  var p=heli.group.position.clone(),vel=dropVel();
   for(var i=0;i<400;i++){vel.y-=12*.05;p.addScaledVector(vel,.05);if(p.y<=c.terrainH(p.x,p.z))return {x:p.x,z:p.z};}
   return null;
 }
@@ -61,7 +63,7 @@ function dropBomb(){
   if(!airborne()||cooldown>0)return false;
   var free=null;for(var i=0;i<pool.length;i++)if(!pool[i].live){free=pool[i];break;}
   if(!free)return false;
-  cooldown=.55;free.live=true;free.life=8;free.mesh.visible=true;free.mesh.position.copy(heli.group.position);free.mesh.rotation.y=v.theta;free.vel.copy(currentVel());
+  cooldown=.55;free.live=true;free.life=8;free.mesh.visible=true;free.mesh.position.copy(heli.group.position);free.mesh.rotation.y=v.theta;free.vel.copy(dropVel());
   c.message('💣 Bomb away!',900);
   return true;
 }

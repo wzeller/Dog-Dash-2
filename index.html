@@ -175,6 +175,9 @@
     #vitality { left:10px; bottom:10px; min-width:164px; padding:7px 9px; }
     #hearts { gap:3px; } #hearts span { font-size:20px; }
   }
+  body.info-hidden #topleft, body.info-hidden #journey, body.info-hidden #cast { display:none; }
+  #info-chip { position:fixed; left:14px; bottom:14px; z-index:40; padding:6px 10px; border-radius:999px; border:1px solid #ffffff33; background:#0d243699; color:#cfe; font:600 12px 'Instrument Sans',sans-serif; cursor:pointer; opacity:.7; }
+  #info-chip:hover { opacity:1; }
 </style>
 <!-- build:end -->
 </head>
@@ -217,6 +220,7 @@
   <progress id="trust" max="3" value="0" aria-label="Pebble’s trust" hidden></progress>
 </div>
 <div id="interaction" class="hud" hidden></div>
+<button id="info-chip" type="button" hidden>I · info boxes · M · map</button>
 <dialog id="avatar-dialog" aria-labelledby="avatar-title" style="width:min(520px,94vw);padding:18px 20px;border:1px solid #86cdbd;border-radius:16px;background:#142f3ef2;color:#effaf6;font:14px 'Instrument Sans',sans-serif">
   <h2 id="avatar-title" style="margin:0 0 4px;font:800 22px Kanit,sans-serif;text-transform:uppercase">Your avatar</h2>
   <p style="margin:0 0 12px;color:#99d8c2">Changes show live behind this panel (drag to spin). Saved on this browser, kept across new games.</p>
@@ -269,6 +273,13 @@
     <button data-trip="deathtrap"><strong>Death Trap Island</strong><span>Pyramid · Lava world escape</span><span>Dare the trap, steal the invisibility cloak from the zombie Gnardog master, and escape.</span><span data-status="deathtrap"></span></button>
     <button data-trip="colossus"><strong>Colossus Isle</strong><span>Vast island · Every vehicle · Cruise ship</span><span>Four villages, Lantern City, the MV Colossus Star, and the helicopter-only Sky Temple portal.</span><span data-status="colossus"></span></button>
     <button data-trip="level1"><strong>Level 1 · The kidnapped dog</strong><span>ATV chase · Unlocks after the Sky World</span><span>Catch the Rustpaw truck circling Lantern City and bring Pepper home.</span><span data-status="level1"></span></button>
+    <button data-trip="library"><strong>The Ginormous Library</strong><span>Shelves · Reading room · Your own books</span><span>A great hall on Colossus Isle: rows of shelves, reading tables, and the NEW BOOKS wall where players' photographed books stand on lecterns — open one and turn its pages, or add your own at the desk.</span></button>
+    <button data-trip="airport"><strong>Alliance Airport</strong><span>80 transports · 2 Hercules · Boarding troops</span><span>A terminal and control tower east of the Alliance airstrip, eighty transport planes on the apron, two flyable Hercules, and people walking the base and the ring road — boarding parties file up the ramps all day.</span></button>
+    <button data-trip="watchtower"><strong>The Watchtower</strong><span>40 m tower · Switchback ramp · Cabin with bunks</span><span>A ginormous watchtower on the Mammoth mountain: a railed ramp winds round all four sides for cars, bikes and feet, a garage at the foot, and a lookout cabin with bunks on top.</span></button>
+    <button data-trip="city"><strong>Mammoth City</strong><span>Skyscrapers · Hotel · Bank · Pizza jobs</span><span>A hilltop city on Mammoth Isle: eight skyscrapers with glass lifts to every floor, the Mammoth Grand Hotel, the First Bank with a vault, and Pebble's Pizza — take delivery jobs on the pizza motorcycle to the village houses.</span><span data-status="city"></span></button>
+    <button data-trip="jungle"><strong>Jungle Islands</strong><span>SAC castle · Bomb station · Temple key · Hounds</span><span>Four jungle isles south of Boss Island: the SAC castle with a helipad and a locked gate, the bomb blowing-up station and its plunger, the temple that holds the castle key, hounds and traps in the trees, bombs on every bridge, and portals to Boss, Dungeon and Killer Islands.</span><span data-status="jungle"></span></button>
+    <button data-trip="dungeon"><strong>Dungeon Islands</strong><span>Dungeons · Super dungeon · Hounds · Helicopters</span><span>Three isles in a chain with bombed bridges, patrolling hounds and kennels, helipads with helicopters, dungeons under the gatehouses and the Dungeon Keeper's super dungeon. Portals to the castle, the Killer Islands and home.</span><span data-status="dungeon"></span></button>
+    <button data-trip="killer"><strong>Killer Islands · no luck</strong><span>Bombs · Death traps · Shuttles · Sharks · Acid</span><span>Five hazard isles joined by bridges: proximity bombs and nukes, snapping hatches, shuttles that launch in your face, shark lagoons, an acid pit, and portals home.</span><span data-status="killer"></span></button>
     <button data-trip="boss"><strong>Boss Island · Super Prison</strong><span>Gun towers · Cell blocks · The Warden</span><span>Capture the three flags to silence the towers, free the prisoners from the cell blocks, and slay Drizzer the Warden in the cave to open the castle vault.</span><span data-status="boss"></span></button>
     <button data-trip="armory"><strong>Armory Island</strong><span>Jungle · Gunsmith · Motor Armory</span><span>Design your own gun at the Gunsmith's desk and your own battle car at the Motor Armory, then try them on the range and the ring road.</span><span data-status="armory"></span></button>
     <button data-trip="chopshop"><strong>Chop Shop Island</strong><span>Sandy roadside island · Car designer</span><span>Design your own car at the garage desk: style, wheels, colours, accessories and a weapon. Build up to six and keep them all in your garage.</span><span data-status="chopshop"></span></button>
@@ -396,6 +407,18 @@
 <script src="assets/mission/gnardog-warbands.js"></script>
 <script src="assets/mission/boss-island.js"></script>
 <script src="assets/mission/navy.js"></script>
+<script src="assets/mission/killer-islands.js"></script>
+<script src="assets/mission/dungeon-islands.js"></script>
+<script src="assets/mission/jungle-islands.js"></script>
+<script src="assets/mission/mammoth-city.js"></script>
+<script src="assets/mission/mammoth-watchtower.js"></script>
+<script src="assets/mission/alliance-airport.js"></script>
+<script src="assets/mission/army-base.js"></script>
+<script src="assets/mission/stronghold.js"></script>
+<script src="assets/mission/mega-city.js"></script>
+<script src="assets/mission/home-horses.js"></script>
+<script src="assets/mission/colossus-library.js"></script>
+<script src="assets/dev/bug-reporter.js"></script>
 <script src="assets/mission/island-adventures.js"></script>
 <script src="assets/mission/expeditions.js"></script>
 <script src="game.js"></script>

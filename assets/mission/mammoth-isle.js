@@ -5,15 +5,18 @@ window.MAMMOTH_ISLE={x:-1700,z:400,rx:700,rz:600,y:8,village:{x:-1180,z:400,w:30
 window.mammothHeight=function(x,z,fbm){
   var M=window.MAMMOTH_ISLE,dx=(x-M.x)/M.rx,dz=(z-M.z)/M.rz,r=Math.hypot(dx,dz);
   function smooth(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}
-  if(r>1.18)return -14;
+  if(r>1.18&&!(window.megaCityInside&&window.megaCityInside(x,z)))return -14;
   var edge=1-smooth(.8,1.06,r),h=-12+edge*(22+fbm(x*.005+60,z*.005-20,4)*34);
   h+=edge*Math.exp(-((dx+.45)*(dx+.45)*8+(dz+.4)*(dz+.4)*8))*70;
   var road={d:Infinity,h:0};M.roads.forEach(function(path){for(var i=1;i<path.length;i++){var a=path[i-1],b=path[i],sx=b[0]-a[0],sz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*sx+(z-a[1])*sz)/(sx*sx+sz*sz))),d=Math.hypot(x-a[0]-sx*t,z-a[1]-sz*t);if(d<road.d)road={d:d,h:a[2]+(b[2]-a[2])*t};}});
   var blend=1-smooth(9,32,road.d);h=h*(1-blend)+road.h*blend;
   var V=M.village,k=1-smooth(0,30,Math.max(Math.abs(x-V.x)-V.w/2,Math.abs(z-V.z)-V.d/2));h=h*(1-k)+M.y*k;
+  if(M.city){var CT=M.city,ck=1-smooth(0,40,Math.max(Math.abs(x-CT.x)-CT.w/2,Math.abs(z-CT.z)-CT.d/2));h=h*(1-ck)+CT.y*ck;}
+  if(M.watch){var WT=M.watch,wk=1-smooth(0,30,Math.max(Math.abs(x-WT.x)-WT.shelf/2,Math.abs(z-WT.z)-WT.shelf/2));h=h*(1-wk)+WT.y*wk;}
   var B=M.bunker,pad=1-smooth(0,25,Math.max(Math.abs(x+1385)-40,Math.abs(z-397.5)-30));h=h*(1-pad)+M.y*pad;
   if(x>B.x1&&x<B.x2&&z>B.z1&&z<B.z2)return M.y-B.depth;
   var S=B.stair;if(x>=S.x1&&x<S.x2&&z>S.z1&&z<S.z2)return M.y-B.depth*Math.max(0,Math.min(1,(S.x2-x)/(S.x2-S.x1)));
+  if(window.megaCityShape)h=window.megaCityShape(x,z,h);
   return h;
 };
 window.createMammothIsle=function(c){
@@ -79,7 +82,7 @@ for(var i=0;i<26;i++){var fx=VL.x-150+i*11.5;[-108,108].forEach(function(o){prop
 for(var i=0;i<8;i++)prop(sqx-18+(i%4)*12,sqz+(i<4?18:-30),1.2,[['b',0,.45,0,2.2,.15,.7,0x8d6c4c,0,true],['b',0,.8,-.3,2.2,.6,.1,0x8d6c4c]],{rubble:false});
 // Forest and boulders across the island.
 function rand(i,n){var h=Math.sin(i*127.1+n*311.7)*43758.5453;return h-Math.floor(h);}
-function clearOf(x,z){if(Math.abs(x-VL.x)<VL.w/2+25&&Math.abs(z-VL.z)<VL.d/2+25)return false;if(Math.abs(x+1385)<50&&Math.abs(z-397.5)<40)return false;return !M.roads.some(function(path){for(var i=1;i<path.length;i++){var a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<22)return true;}return false;});}
+function clearOf(x,z){if(Math.abs(x-VL.x)<VL.w/2+25&&Math.abs(z-VL.z)<VL.d/2+25)return false;if(M.city&&Math.abs(x-M.city.x)<M.city.w/2+30&&Math.abs(z-M.city.z)<M.city.d/2+30)return false;if(M.watch&&Math.abs(x-M.watch.x)<M.watch.shelf/2+20&&Math.abs(z-M.watch.z)<M.watch.shelf/2+20)return false;if(Math.abs(x+1385)<50&&Math.abs(z-397.5)<40)return false;return !M.roads.some(function(path){for(var i=1;i<path.length;i++){var a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<22)return true;}return false;});}
 var planted=0;for(var i=0;i<2600&&planted<360;i++){var x=M.x+(rand(i,1)-.5)*1300,z=M.z+(rand(i,2)-.5)*1100,y=c.terrainH(x,z);if(y<7||y>62||!clearOf(x,z))continue;var s=.8+rand(i,3)*.9;planted++;thing(x,z,1.6*s,[cyls.add(mat4(x,y+1.5*s,z,.9*s,3*s,.9*s),0x5a3a2a),cones.add(mat4(x,y+6.5*s,z,6*s,9*s,6*s),0x2f6b4f)],[solid(x,y+1.5,z,.9,3,.9)],{y:y,rubble:false});}
 var stones=0;for(var i=0;i<900&&stones<70;i++){var x=M.x+(rand(i,7)-.5)*1300,z=M.z+(rand(i,8)-.5)*1100,y=c.terrainH(x,z);if(y<5||y>70||!clearOf(x,z))continue;var s=2+rand(i,9)*3.5;stones++;thing(x,z,s*.6,[rocks.add(mat4(x,y+s*.3,z,s,s*.8,s,i),0x78788c)],[solid(x,y+s*.3,z,s*.7,s*.8,s*.7)],{y:y,rubble:false});}
 [boxes,cyls,cones,rocks].forEach(function(s){s.flush();});
@@ -113,8 +116,16 @@ function buildBoxCar(){var g=new T.Group();g.name='Battle car';g.rotation.order=
   var pilot=c.buildRanger({rifle:false});K.unlit(pilot.group);pilot.group.scale.setScalar(.7);pilot.group.position.set(-.4,1.1,0);pilot.group.visible=false;g.add(pilot.group);return {group:g,wheels:wheels,pilot:pilot.group,parts:{},companionSeat:new T.Vector3(-1.3,1.45,0),cockpitFP:true};}
 // The Blender-built car is used when its asset is present; the box model above is only a fallback.
 function buildCar(){var model=window.createDogDashBattleCar&&window.createDogDashBattleCar(T,c.env);if(!model)return buildBoxCar();model.group.name='Battle car';model.group.rotation.order='YZX';var seat=new T.Group();seat.visible=false;model.group.add(seat);model.pilot=seat;return model;}
-var car=buildCar(),carHome={x:VL.x+60,z:VL.z+4};car.group.position.set(carHome.x,y0,carHome.z);c.scene.add(car.group);c.V.battlecar={kind:'buggy',obj:car,theta:Math.PI,v:0,name:'Battle car',enterR:4.5,springY:y0,springV:0};car.group.rotation.set(0,Math.PI,0);
-sign('Battle car · F fires the cannons',carHome.x,carHome.z+5,5);
+// The battle car lives in a proper parking lot north of the main road: asphalt, six painted bays, kerb, lamps and a sign.
+var LOT={x:VL.x+44,z:VL.z+30,w:46,d:26};(function(){var asphalt=K.mat(0x33363a,{roughness:.95}),paint=K.mat(0xf2efe6),kerb=K.mat(0xb9b4a8);
+  bbox('Parking lot',LOT.x,y0+.05,LOT.z,LOT.w,.1,LOT.d,asphalt);bbox('Lot entrance',LOT.x,y0+.05,LOT.z-LOT.d/2-5,16,.1,10,asphalt);
+  [[-1,0],[1,0]].forEach(function(s){bbox('Lot kerb',LOT.x+s[0]*(LOT.w/2+.3),y0+.2,LOT.z,.6,.3,LOT.d+.6,kerb);});bbox('Lot kerb',LOT.x,y0+.2,LOT.z+LOT.d/2+.3,LOT.w+.6,.3,.6,kerb);
+  [[-1,-9],[1,-9]].forEach(function(s){bbox('Lot kerb',LOT.x+s[0]*(LOT.w/2-7.5),y0+.2,LOT.z-LOT.d/2-.3,15,.3,.6,kerb);});
+  for(var i=0;i<=6;i++)bbox('Bay line',LOT.x-LOT.w/2+2+i*7,y0+.11,LOT.z+LOT.d/4,.2,.02,LOT.d/2-2,paint);bbox('Bay line',LOT.x,y0+.11,LOT.z+1,LOT.w-4,.02,.2,paint);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){var lx=LOT.x+s[0]*(LOT.w/2-2),lz=LOT.z+s[1]*(LOT.d/2-2);bbox('Lot lamp post',lx,y0+2.5,lz,.25,5,.25,kerb,true);bbox('Lot lamp',lx,y0+5.1,lz,1.2,.3,.6,K.mat(0xfff2c0,{emissive:0xfff2c0,emissiveIntensity:1.2}));});
+  sign('BATTLE CAR PARK · the car waits in bay 1 · F fires the cannons',LOT.x-LOT.w/2-3,LOT.z-LOT.d/2-2,6);})();
+var car=buildCar(),carHome={x:LOT.x-LOT.w/2+5.5,z:LOT.z+LOT.d/4+1};car.group.position.set(carHome.x,y0,carHome.z);c.scene.add(car.group);c.V.battlecar={kind:'buggy',obj:car,theta:-Math.PI/2,v:0,name:'Battle car',enterR:4.5,springY:y0,springV:0};car.group.rotation.set(0,Math.PI,0);
+
 var shellMat=new T.MeshBasicMaterial({color:0xfff1c8}),fire=new T.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.9});
 for(var i=0;i<6;i++){var sm=new T.Mesh(new T.SphereGeometry(.22,8,6),shellMat);sm.visible=false;c.scene.add(sm);shells.push({mesh:sm,vel:new T.Vector3(),life:0,live:false});var bm=new T.Mesh(new T.SphereGeometry(1,14,10),fire.clone());bm.visible=false;c.scene.add(bm);blasts.push({mesh:bm,t:0,live:false});}
 function driving(){return P.vehicle===c.V.battlecar;}

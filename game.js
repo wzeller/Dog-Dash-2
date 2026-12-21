@@ -15,7 +15,7 @@
     water: 0x2a7fb0, waterDeep: 0x184f80,
     orange: 0xffa64a, teal: 0x4fc3c8, white: 0xe6e8ee
   };
-  var TRAVEL_LIMIT = 3300;
+  var TRAVEL_LIMIT = 3800;
   var WORLD = 1000;          // terrain extent
   var SEA = 0;               // water level
   var PAD_Y = 6;             // base plateau height
@@ -33,7 +33,7 @@
     { id: 'hangar',   name: 'Hangar',       x: 28,  z: -46, w: 22, d: 16, h: 7,   door: { wall: 'w', width: 9,   height: 5.4 } }
   ];
   var TOWER = { x: -30, z: -34, deck: 6, height: 5, rampLen: 12, rampW: 2.4 };
-  var FLATS = BUILDINGS.map(function (b) { return { x: b.x, z: b.z, w: b.w + 4, d: b.d + 4 }; })
+  var FLATS = BUILDINGS.map(function (b) { return { x: b.x, z: b.z, w: b.w + 10, d: b.d + 10 }; })
     .concat([{ x: TOWER.x + TOWER.rampLen / 2, z: TOWER.z, w: TOWER.deck + TOWER.rampLen + 4, d: TOWER.deck + 4 }]);
 
   /* ────────────────────────────────────────────────────────────────
@@ -86,13 +86,16 @@
     if(window.gnardogHomelandHeight && Math.hypot((x+1000)/510,(z+700)/440)<1.18)return window.gnardogHomelandHeight(x,z,fbm);
     if(window.deathTrapHeight && Math.hypot((x+700)/150,(z-800)/150)<1.18)return window.deathTrapHeight(x,z,fbm);
     if(window.colossusHeight && Math.hypot((x-900)/640,(z-1050)/560)<1.18)return window.colossusHeight(x,z,fbm);
-    if(window.mammothHeight && Math.hypot((x+1700)/700,(z-400)/600)<1.18)return window.mammothHeight(x,z,fbm);
+    if(window.mammothHeight && (Math.hypot((x+1700)/700,(z-400)/600)<1.18 || (window.megaCityInside && window.megaCityInside(x,z))))return window.mammothHeight(x,z,fbm);
     if(window.arcadeIsleHeight && Math.hypot(x/60,(z+900)/130)<1.18)return window.arcadeIsleHeight(x,z,fbm);
     if(window.verdantHeight && Math.hypot((x+800)/350,(z-1450)/330)<1.18)return window.verdantHeight(x,z,fbm);
     // Alliance Isle owns its own ground; around it the archipelago's small islands show through (the hook's sea would otherwise flatten them)
     if(window.armoryHeight && Math.hypot((x-2450)/560,(z-900)/480)<1.18)return window.armoryHeight(x,z,fbm);
     if(window.chopShopHeight && Math.hypot((x+2650)/480,(z-1650)/400)<1.18)return window.chopShopHeight(x,z,fbm);
     if(window.bossHeight && Math.hypot((x-100)/520,(z-2250)/430)<1.18)return window.bossHeight(x,z,fbm);
+    if(window.killerHeight && Math.hypot((x+1600)/560,(z-2500)/620)<1.18)return window.killerHeight(x,z,fbm);
+    if(window.dungeonHeight && Math.hypot((x-1800)/420,(z-2450)/800)<1.18)return window.dungeonHeight(x,z,fbm);
+    if(window.jungleHeight && Math.hypot((x-150)/420,(z-3180)/470)<1.18)return window.jungleHeight(x,z,fbm);
     if(window.allianceHeight && Math.hypot((x-1400)/950,(z+700)/950)<1.18){var ah=window.allianceHeight(x,z,fbm);return Math.hypot(x-1400,z+700)<950*.9?ah:Math.max(ah,baseTerrainH(x,z));}
     return baseTerrainH(x,z);
   }
@@ -114,7 +117,6 @@
       flat = Math.max(flat, 1 - smoothstep(0, 12, Math.max(fx, fz)));
     }
     h = lerp(h, PAD_Y, flat);
-    if (window.EXTRA_FLATS) for (var i = 0; i < window.EXTRA_FLATS.length; i++) { var ef = window.EXTRA_FLATS[i], ex = Math.abs(x - ef.x) - ef.w / 2, ez = Math.abs(z - ef.z) - ef.d / 2; h = lerp(h, ef.y, 1 - smoothstep(0, ef.blend || 12, Math.max(ex, ez))); }
     var beach = Math.hypot((x - 178) * 0.85, z - 110);
     h = lerp(h, 2.8, 1 - smoothstep(24, 46, beach));
     // A sheltered inlet connects the beach to the existing ocean.
@@ -158,6 +160,8 @@
     var moonD=Math.hypot(x-250,z-280);
     if(moonD<105){var moonH=4.8+(fbm(x*.02+8,z*.02,3)-.5)*2;
       h=moonD<82?lerp(-5,moonH,1-smoothstep(55,80,moonD)):lerp(-5,h,smoothstep(82,105,moonD));}
+    // registered flats (motor pool, bridgeheads, kiosks) win over every carve above so a pad is level wherever it is put
+    if (window.EXTRA_FLATS) for (var i = 0; i < window.EXTRA_FLATS.length; i++) { var ef = window.EXTRA_FLATS[i], ex = Math.abs(x - ef.x) - ef.w / 2, ez = Math.abs(z - ef.z) - ef.d / 2; h = lerp(h, ef.y, 1 - smoothstep(0, ef.blend || 12, Math.max(ex, ez))); }
     return h;
   }
   function terrainNormal(x, z) {
@@ -188,7 +192,7 @@
   var canvas = document.getElementById('c');
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // soft-filtered: thin shadows (rotor blades, rails) read as shapes instead of stair-steps
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -248,7 +252,7 @@
   // Lights
   var sun = new THREE.DirectionalLight(PAL.sun, 2.0);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -110; sun.shadow.camera.right = 110;
   sun.shadow.camera.top = 110; sun.shadow.camera.bottom = -110;
   sun.shadow.camera.near = 10; sun.shadow.camera.far = 600;
@@ -595,6 +599,7 @@
     var g = new THREE.Group(); scene.add(g);
     var t = 0.3, y0 = PAD_Y, x1 = b.x - b.w / 2, x2 = b.x + b.w / 2, z1 = b.z - b.d / 2, z2 = b.z + b.d / 2;
     box(b.w, 0.12, b.d, FLOOR, b.x, y0 + 0.06, b.z, g, false);
+    box(b.w + 0.7, 1.2, b.d + 0.7, WALL_DARK, b.x, y0 - 0.25, b.z, g, false);   // plinth: hides the seam where the ground meets the walls
     box(b.w + 0.6, t, b.d + 0.6, ROOF, b.x, y0 + b.h + t / 2, b.z, g, true);
     box(b.w + 0.9, 0.25, b.d + 0.9, TRIM, b.x, y0 + b.h + t + 0.1, b.z, g, false);   // roof edge
     // walls: n (+z), s (−z), e (+x), w (−x); the door wall is split around the opening
@@ -718,6 +723,8 @@
   for(var di=0;di<40;di++){var dm=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),debrisMat);dm.visible=false;dm.castShadow=true;scene.add(dm);debris.push({mesh:dm,vel:new THREE.Vector3(),life:0,spin:0});}
   for(var si=0;si<30;si++){var sm=new THREE.Mesh(new THREE.CircleGeometry(1,16),scorchMat);sm.rotation.x=-Math.PI/2;sm.visible=false;sm.renderOrder=2;scene.add(sm);scorches.push(sm);}
   function demolishable(o){var n=o.name||'';if(!n||!DEMOLISH_OK.test(n)||DEMOLISH_KEEP.test(n)||o.userData.keep)return false;if(o===player.group)return false;for(var k in V)if(V[k]&&V[k].obj&&(V[k].obj.group===o||V[k].obj.group.parent===o))return false;return true;}
+  // gun hits and small blasts dent the ground too: a scorch tilted to the slope, sized by the hit
+  window.scorchGround=function(p,r){var ground=terrainH(p.x,p.z);if(ground<.2)return;var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.08,p.z);sc.scale.setScalar(Math.max(1,r));var gn=new THREE.Vector3(-(terrainH(p.x+1,p.z)-terrainH(p.x-1,p.z))/2,1,-(terrainH(p.x,p.z+1)-terrainH(p.x,p.z-1))/2).normalize();sc.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),gn);};
   function demolish(p,r){var n=0,tmp=new THREE.Vector3(),box=new THREE.Box3();
     scene.children.forEach(function(o){
       if(!o.visible)return;
@@ -728,11 +735,13 @@
       var cx=(box.min.x+box.max.x)/2,cz=(box.min.z+box.max.z)/2,near=Math.hypot(Math.max(0,Math.abs(p.x-cx)-size.x/2),Math.max(0,Math.abs(p.z-cz)-size.z/2));
       if(near>r||box.max.y<p.y-6||box.min.y>p.y+14)return;
       o.visible=false;o.userData.demolished=true;n++;
-      for(var i=COLLIDERS.length-1;i>=0;i--){var cb=COLLIDERS[i];if(cb.frame||cb.keep)continue;var ccx=(cb.x1+cb.x2)/2,ccz=(cb.z1+cb.z2)/2;if(ccx>=box.min.x-.5&&ccx<=box.max.x+.5&&ccz>=box.min.z-.5&&ccz<=box.max.z+.5&&cb.y2>box.min.y-.5&&cb.y1<box.max.y+.5&&(cb.x2-cb.x1)<30&&(cb.z2-cb.z1)<30)COLLIDERS.splice(i,1);}
+      for(var i=COLLIDERS.length-1;i>=0;i--){var cb=COLLIDERS[i];if(cb.frame||cb.keep)continue;var ccx=(cb.x1+cb.x2)/2,ccz=(cb.z1+cb.z2)/2;if(ccx>=box.min.x-.5&&ccx<=box.max.x+.5&&ccz>=box.min.z-.5&&ccz<=box.max.z+.5&&cb.y2>box.min.y-.5&&cb.y1<box.max.y+.5&&(cb.x2-cb.x1)<30&&(cb.z2-cb.z1)<30)COLLIDERS.splice(i,1),colliderGen++;}
     });
     var ground=Math.max(terrainH(p.x,p.z),0);
     for(var i=0;i<Math.min(16,6+n*2);i++){var d=debris[(scorchAt*16+i)%debris.length],a=Math.random()*Math.PI*2,sp=4+Math.random()*9;d.mesh.visible=true;d.mesh.position.set(p.x+Math.cos(a)*1.5,ground+1+Math.random()*2,p.z+Math.sin(a)*1.5);d.mesh.scale.setScalar(.6+Math.random()*1.4);d.vel.set(Math.cos(a)*sp,6+Math.random()*9,Math.sin(a)*sp);d.life=2.2+Math.random();d.spin=(Math.random()-.5)*8;}
-    if(ground>.2){var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.06,p.z);sc.scale.setScalar(Math.max(3,r*.6));}
+    if(ground>.2){var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.08,p.z);sc.scale.setScalar(Math.max(3,r*.6));
+      // lie on the slope instead of floating off it: tilt the disc to the ground's normal
+      var gn=new THREE.Vector3(-(terrainH(p.x+1,p.z)-terrainH(p.x-1,p.z))/2,1,-(terrainH(p.x,p.z+1)-terrainH(p.x,p.z-1))/2).normalize();sc.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),gn);}
     return n;}
   function updateDebris(dt){debris.forEach(function(d){if(!d.mesh.visible)return;d.life-=dt;d.vel.y-=22*dt;d.mesh.position.addScaledVector(d.vel,dt);d.mesh.rotation.x+=d.spin*dt;d.mesh.rotation.z+=d.spin*.7*dt;var g=terrainH(d.mesh.position.x,d.mesh.position.z);if(d.mesh.position.y<g+.25){d.mesh.position.y=g+.25;d.vel.set(d.vel.x*.5,-d.vel.y*.3,d.vel.z*.5);}if(d.life<=0)d.mesh.visible=false;});}
   // A vehicle that runs into a wall or railing glances off it (or bounces straight back from a head-on hit) instead of grinding to a halt against it.
@@ -744,18 +753,36 @@
     if (turn > 1.9) { v.v = -v.v * 0.35; } else { v.theta = Math.atan2(-rz, rx); v.v *= 0.6; }
     after.x += px * 0.25; after.z += pz * 0.25;
   }
+  // Static colliders live in a 24 m grid so a probe only looks at the boxes around it (there are thousands now); moving ones
+  // (deck-mounted `frame` boxes and the `keep` feet of the big monsters) are few and are checked every time. The grid is rebuilt
+  // whenever the collider list changes (demolition splices boxes out, modules push new ones).
+  var CELL=24,grid=null,gridLen=-1,gridGen=-1,colliderGen=0,dynamic=[];
+  function cellKey(cx,cz){return (cx+2048)*8192+(cz+2048);}
+  // frame-mounted colliders (bridge rails, decks, ramps, lifts) are grouped by frame with a bounding radius, so a probe far from a
+  // frame skips all of its boxes with one distance check instead of testing a thousand railings every call
+  var frameGroups=[];
+  function buildGrid(){grid=new Map();dynamic=[];frameGroups=[];var byFrame=new Map();for(var i=0;i<COLLIDERS.length;i++){var c=COLLIDERS[i];if(c.frame){var fg=byFrame.get(c.frame);if(!fg){fg={frame:c.frame,list:[],radius:0};byFrame.set(c.frame,fg);frameGroups.push(fg);}fg.list.push(c);fg.radius=Math.max(fg.radius,Math.hypot(Math.max(Math.abs(c.x1),Math.abs(c.x2)),Math.max(Math.abs(c.z1),Math.abs(c.z2))));continue;}if(c.keep){dynamic.push(c);continue;}
+      var x1=Math.floor((c.x1-4)/CELL),x2=Math.floor((c.x2+4)/CELL),z1=Math.floor((c.z1-4)/CELL),z2=Math.floor((c.z2+4)/CELL);if(x2-x1>400||z2-z1>400){dynamic.push(c);continue;}
+      for(var cx=x1;cx<=x2;cx++)for(var cz=z1;cz<=z2;cz++){var k=cellKey(cx,cz),list=grid.get(k);if(!list){list=[];grid.set(k,list);}list.push(c);}}
+    gridLen=COLLIDERS.length;gridGen=colliderGen;}
+  function collideOne(c,p,r,y1,y2){var px=p.x,pz=p.z,ly1=y1,ly2=y2;
+    if(c.frame){var l=frameLocal(c.frame,p.x,p.z);px=l.x;pz=l.z;ly1-=c.frame.position.y;ly2-=c.frame.position.y;}
+    if(ly2<=c.y1||ly1>=c.y2)return false;
+    var ox=Math.min(px-(c.x1-r),(c.x2+r)-px),oz=Math.min(pz-(c.z1-r),(c.z2+r)-pz);
+    if(ox<=0||oz<=0)return false;
+    if(ox<oz)px+=(px<(c.x1+c.x2)/2)?-ox:ox;else pz+=(pz<(c.z1+c.z2)/2)?-oz:oz;
+    if(c.frame){var w=frameWorld(c.frame,px,pz);p.x=w.x;p.z=w.z;}else{p.x=px;p.z=pz;}
+    return true;}
+  // every collider whose grid cell the segment a→b passes near, plus the moving ones (used by the camera's wall clip)
+  function collidersAlong(a,b){if(!grid||gridLen!==COLLIDERS.length||gridGen!==colliderGen)buildGrid();var out=dynamic.slice(),seen=new Set(),mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},half=Math.hypot(a.x-b.x,a.z-b.z)/2;for(var fi=0;fi<frameGroups.length;fi++){var fg=frameGroups[fi],fp=fg.frame.position;if(Math.hypot(mid.x-fp.x,mid.z-fp.z)<=fg.radius+half+3)for(var k=0;k<fg.list.length;k++)out.push(fg.list[k]);}var x1=Math.floor((Math.min(a.x,b.x)-2)/CELL),x2=Math.floor((Math.max(a.x,b.x)+2)/CELL),z1=Math.floor((Math.min(a.z,b.z)-2)/CELL),z2=Math.floor((Math.max(a.z,b.z)+2)/CELL);
+    for(var cx=x1;cx<=x2;cx++)for(var cz=z1;cz<=z2;cz++){var list=grid.get(cellKey(cx,cz));if(list)for(var i=0;i<list.length;i++){var c=list[i];if(!seen.has(c)){seen.add(c);out.push(c);}}}return out;}
   function collide(p, r, y1, y2) {
-    var hit = false;
-    for (var i = 0; i < COLLIDERS.length; i++) {
-      var c = COLLIDERS[i], px = p.x, pz = p.z, ly1 = y1, ly2 = y2;
-      if (c.frame) { var l = frameLocal(c.frame, p.x, p.z); px = l.x; pz = l.z; ly1 -= c.frame.position.y; ly2 -= c.frame.position.y; }
-      if (ly2 <= c.y1 || ly1 >= c.y2) continue;
-      var ox = Math.min(px - (c.x1 - r), (c.x2 + r) - px), oz = Math.min(pz - (c.z1 - r), (c.z2 + r) - pz);
-      if (ox <= 0 || oz <= 0) continue;
-      hit = true;
-      if (ox < oz) px += (px < (c.x1 + c.x2) / 2) ? -ox : ox; else pz += (pz < (c.z1 + c.z2) / 2) ? -oz : oz;
-      if (c.frame) { var w = frameWorld(c.frame, px, pz); p.x = w.x; p.z = w.z; } else { p.x = px; p.z = pz; }
-    }
+    if(!grid||gridLen!==COLLIDERS.length||gridGen!==colliderGen)buildGrid();
+    var hit=false;
+    for(var i=0;i<dynamic.length;i++)if(collideOne(dynamic[i],p,r,y1,y2))hit=true;
+    for(var fi=0;fi<frameGroups.length;fi++){var fg=frameGroups[fi],fp=fg.frame.position;if(Math.hypot(p.x-fp.x,p.z-fp.z)>fg.radius+r+3)continue;for(var i=0;i<fg.list.length;i++)if(collideOne(fg.list[i],p,r,y1,y2))hit=true;}
+    var x1=Math.floor((p.x-r)/CELL),x2=Math.floor((p.x+r)/CELL),z1=Math.floor((p.z-r)/CELL),z2=Math.floor((p.z+r)/CELL);
+    for(var cx=x1;cx<=x2;cx++)for(var cz=z1;cz<=z2;cz++){var list=grid.get(cellKey(cx,cz));if(list)for(var i=0;i<list.length;i++)if(collideOne(list[i],p,r,y1,y2))hit=true;}
     return hit;
   }
   function platformY(x, z, curY) {
@@ -1113,7 +1140,8 @@
 
   function updateHelicopter(v,dt){
     var a=axis(),p=v.obj.group.position,up=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0);
-    v.theta-=a.x*dt*1.15;v.v+=(a.y*(v.obj.maxSpeed||32)-v.v)*Math.min(1,dt*2);v.vertical+=(up*(v.obj.vertSpeed||17)-v.vertical)*Math.min(1,dt*3);
+    // hold X for turbo: four times the forward speed (the plain helicopter then outruns the Blackbird) and double the climb
+    var turbo=keys.KeyX?1:0;v.theta-=a.x*dt*1.15;v.v+=(a.y*(v.obj.maxSpeed||32)*(turbo?4:1)-v.v)*Math.min(1,dt*(turbo?1.2:2));v.vertical+=(up*(v.obj.vertSpeed||17)*(turbo?2:1)-v.vertical)*Math.min(1,dt*3);
     var dir=fwd(v.theta),nx=p.x+dir.x*v.v*dt,nz=p.z+dir.z*v.v*dt,ny=p.y+v.vertical*dt;
     var floor=Math.max(terrainH(nx,nz),platformY(nx,nz,p.y),.3)+.12;
     var q={x:nx,z:nz};var blocked=collide(q,2,ny+.15,ny+3.7);
@@ -1171,12 +1199,14 @@
     if (keys.Space) v.v *= Math.max(0, 1 - 4 * dt);
     var f = fwd(v.theta);
     var th = drivingH(g.position.x, g.position.z);
-    if (th < -0.5) { v.v *= Math.max(0, 1 - 3 * dt); if (Math.abs(v.v) < 0.5) message('The buggy can\'t swim — reverse out', 1400); }
+    if (v.obj.hover) th = Math.max(th, waveH(g.position.x, g.position.z, now) + 0.3);   // a hover car skims the water
+    else if (th < -0.5) { v.v *= Math.max(0, 1 - 3 * dt); if (Math.abs(v.v) < 0.5) message('The buggy can\'t swim — reverse out', 1400); }
     if (Math.abs(v.v) > 0.3) v.theta += a.x * -2.2 * clamp(v.v / 12, -1, 1) * dt;
     var nx = g.position.x + f.x * v.v * dt, nz = g.position.z + f.z * v.v * dt;
-    var nh = drivingH(nx, nz);
+    var nh = drivingH(nx, nz);if(v.obj.hover)nh=Math.max(nh,waveH(nx,nz,now)+0.3);
     var steep = (nh - th) / (Math.abs(v.v) * dt + 1e-6);
-    if (steep > 1.2 && v.v > 0) { v.v *= 0.5; } else { g.position.x = nx; g.position.z = nz; }
+    // climb anything short of a cliff: a steep grade only drags the speed down, a true wall (>2.4 rise per metre) stops you
+    if (steep > 2.4 && v.v > 0) { v.v *= 0.5; } else { g.position.x = nx; g.position.z = nz; if (steep > 0.9 && v.v > 0) v.v *= Math.max(0.6, 1 - (steep - 0.9) * 0.9 * dt); }
     if (Math.sqrt(nx * nx + nz * nz) > TRAVEL_LIMIT) v.v = 0;
     var bp = { x: g.position.x, z: g.position.z };
     if (collide(bp, 1.4, g.position.y, g.position.y + 2.2)) bounceOff(v, g.position, bp);
@@ -1339,7 +1369,13 @@
     // a landing ship's deck counts as ground for taxiing, take-off and landing
     function landH(x,z){var d=expeditions&&expeditions.deckH?expeditions.deckH(x,z):null;var h=terrainH(x,z);return d!==null&&d!==undefined&&d>h?d:h;}
     var a=axis(),g=v.obj.group,p=g.position,power=keys.Space?1:0,brake=keys.ShiftLeft||keys.ShiftRight?1:0;
-    v.throttle=clamp((v.throttle||0)+(power*.7-brake*.9)*dt,0,1);
+    if(v.autoBrake>0){v.autoBrake-=dt;brake=1;power=0;}
+    if(pressed.KeyL&&!v.grounded){v.landing=!v.landing;if(v.landing){v.autopilot=false;message('🛬 Landing assist ON — throttle back, nose level; I flare near the ground. Steer with A/D. L cancels.',2600);}else message('Landing assist off.',1500);}
+    if(v.grounded)v.landing=false;
+    if(pressed.KeyN&&!v.grounded){v.landing=false;v.autopilot=!v.autopilot;if(v.autopilot){v.apAlt=p.y;v.apTheta=v.theta;v.apThrottle=Math.max(.45,v.throttle||0);}message(v.autopilot?'✈ Autopilot ON — holding course and height. Shoot away; N switches it off.':'Autopilot off.',2200);}
+    if(v.grounded)v.autopilot=false;
+    if(v.autopilot&&!power&&!brake){v.throttle=v.apThrottle;if(!a.x)v.theta+=(Math.atan2(Math.sin(v.apTheta-v.theta),Math.cos(v.apTheta-v.theta)))*Math.min(1,dt*1.5);}
+    else v.throttle=clamp((v.throttle||0)+(power*.7-brake*.9)*dt,0,1);
     var compression=0;
     if(v.grounded){
       v.v=clamp(v.v+(v.throttle*(v.obj.thrust||10)-1.2-v.v*.055-brake*16)*dt,0,v.obj.maxGround||48);
@@ -1359,18 +1395,24 @@
       v.v=clamp(v.v+(v.throttle*(v.obj.thrust||10)-1.1-v.v*v.v*(v.obj.maxAir?.0007:.0018)-Math.sin(v.pitch)*5)*dt,0,v.obj.maxAir||72);
       var stall=v.v<15,pull=-a.y;
       v.pitchRate=lerp(v.pitchRate||0,stall?-.42:pull*.7,1-Math.exp(-5*dt));
+      // landing assist: settle the throttle low, hold a gentle descent, and flare in the last metres so the wheels touch softly
+      if(v.landing&&!stall){var agl=p.y-Math.max(landH(p.x,p.z),0),wantVert=agl>60?-10:agl>15?-5:-2;v.throttle=v.v<36?.35:0;if(v.v>46)v.v-=Math.min(v.v-46,8*dt);var dpL=clamp((wantVert-(v.lastVert||0))*.03-v.pitch*.6,-.25,.2);if(!pull){v.pitchRate=(dpL)*4;pull=1e-4;}}
+      // autopilot: a damped pitch hold on the altitude it was switched on at (altitude error and vertical speed set a target pitch)
+      if(v.autopilot&&!pull&&!stall){var dp=clamp((v.apAlt-p.y)*.008-(v.lastVert||0)*.03,-.3,.3);v.pitchRate=(dp-v.pitch)*3;pull=1e-4;}
       v.pitch=clamp(v.pitch+v.pitchRate*dt,-.95,.85);
       if(!pull&&!stall)v.pitch=lerp(v.pitch,0,1-Math.exp(-.22*dt));
       v.roll=lerp(v.roll,-a.x*.75,1-Math.exp(-2.8*dt));
       v.theta+=v.roll*.9*dt;
-      var vertical=v.v*Math.sin(v.pitch)-Math.max(0,18-v.v)*.45,forward=v.v*Math.cos(v.pitch),f=fwd(v.theta);
+      var vertical=v.v*Math.sin(v.pitch)-Math.max(0,18-v.v)*.45,forward=v.v*Math.cos(v.pitch),f=fwd(v.theta);v.lastVert=vertical;
       p.x+=f.x*forward*dt;p.z+=f.z*forward*dt;p.y+=vertical*dt;p.y=Math.min(p.y,700);
       var lim=TRAVEL_LIMIT;if(Math.abs(p.x)>lim||Math.abs(p.z)>lim){v.theta+=Math.PI*.5*dt;}
       var land=landH(p.x,p.z),ground=Math.max(land,waveH(p.x,p.z,now))+.04;
       if(collide({x:p.x,z:p.z},2.0,p.y+.25,p.y+2.5)){message('A bumpy detour — back to the runway',2200);if(v.obj.reset)v.obj.reset(v);else resetPlane();return 0;}
       if(p.y<=ground){
-        if(land>=-.5&&vertical>-7&&v.pitch>-.4&&Math.abs(v.roll)<.5&&v.v<38){
-          v.grounded=true;v.pitch=0;v.roll=0;p.y=ground;v.heave=Math.max(-3,vertical*.45);v.pitchRate=0;v.throttle=Math.min(v.throttle,.2);message('Nice landing! Hold Shift to brake.',2200);
+        // a touchdown is a landing inside the usual window; with the landing assist on the window is wider (it has already slowed and flared you)
+        var okLanding=v.landing?(vertical>-13&&v.pitch>-.6&&Math.abs(v.roll)<.7&&v.v<75):(vertical>-7&&v.pitch>-.4&&Math.abs(v.roll)<.5&&v.v<38);
+        if(land>=-.5&&okLanding){
+          v.grounded=true;v.pitch=0;v.roll=0;p.y=ground;v.heave=Math.max(-3,vertical*.45);v.pitchRate=0;v.throttle=Math.min(v.throttle,.2);if(v.landing){v.autoBrake=6;v.throttle=0;message('🛬 Down. Braking for you.',2200);}else message('Nice landing! Hold Shift to brake.',2200);
         }else{message('Rough landing — back to the runway',2200);if(v.obj.reset)v.obj.reset(v);else resetPlane();return 0;}
       }
     }
@@ -1386,10 +1428,14 @@
       {d:p.z-(HOME.z-20),x:p.x,z:HOME.z-20.1},{d:HOME.z+20-p.z,x:p.x,z:HOME.z+20.1}];
     edges.sort(function(a,b){return a.d-b.d;});p.x=edges[0].x;p.z=edges[0].z;
   }
-  window.provokeGnardogs=function(p,r){var n=0;gnardogs.forEach(function(d){if(d.isAlpha||d.boarded||d.tamed)return;var q=d.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<Math.max(r+3,12)){d.rage=25;n++;}});if(n)gnardogs.forEach(function(d){if(!d.isAlpha&&!d.boarded&&!d.tamed&&Math.hypot(d.group.position.x-p.x,d.group.position.z-p.z)<60)d.rage=Math.max(d.rage||0,18);});return n;};
+  // Bombs, shells and bullets knock Gnardogs out: hit ones drop where they stand for twenty seconds, then get up groggy and calm.
+  window.hitGnardogs=function(p,r,amount){var n=0;gnardogs.forEach(function(d){if(d.boarded)return;var q=d.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)>r+2.5*(d.scale||2)/2.3||Math.abs(q.y-p.y)>14)return;d.hp=(d.hp===undefined?4:d.hp)-(amount||1);d.hurtFlash=.4;n++;if(d.hp<=0){d.hp=0;d.ko=22;d.rage=0;d.alert=0;d.speed=0;}});return n;};
+  window.provokeGnardogs=function(p,r){var n=0;gnardogs.forEach(function(d){if(d.isAlpha||d.boarded||d.tamed||d.ko>0)return;var q=d.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<Math.max(r+3,12)){d.rage=25;n++;}});if(n)gnardogs.forEach(function(d){if(!d.isAlpha&&!d.boarded&&!d.tamed&&!(d.ko>0)&&Math.hypot(d.group.position.x-p.x,d.group.position.z-p.z)<60)d.rage=Math.max(d.rage||0,18);});return n;};
   function updateGnardogs(dt) {
     gnardogs.forEach(function (d) {
       var g = d.group, p = g.position;
+      if(d.ko>0){d.ko-=dt;p.y=terrainH(p.x,p.z);g.rotation.z=lerp(g.rotation.z,-1.35,Math.min(1,4*dt));g.rotation.y=d.theta;d.eyeMat.emissiveIntensity=.3;d.jaw.position.y=-.66;d.legs.forEach(function(l){l.hip.rotation.z=lerp(l.hip.rotation.z,.4,2*dt);l.knee.rotation.z=0;});d.tail.rotation.x=Math.sin(now*1.5)*.1;if(d.ko<=0){d.hp=4;d.rage=0;d.alert=0;g.rotation.z=0;}return;}
+      if(d.hurtFlash>0){d.hurtFlash-=dt;g.rotation.x=Math.sin(now*40)*.08;}else g.rotation.x=0;
       if(!(d.rage>0)&&rescue&&rescue.updateDog(d,dt))return;
       keepGnardogOutside(p);
       var dx = P.x - p.x, dz = P.z - p.z, dist = Math.sqrt(dx * dx + dz * dz);
@@ -1526,13 +1572,18 @@
     if (P.mode === 'plane') want.y += 2;
     var floor = Math.max(terrainH(want.x, want.z), SEA) + 1.0;
     if (want.y < floor) want.y = floor;
+    // the hill between you and the camera: raise the camera until the whole line of sight clears the ground
+    for (var ti = 0.15; ti < 1; ti += 0.12) { var lx = target.x + (want.x - target.x) * ti, lz = target.z + (want.z - target.z) * ti, ly = target.y + (want.y - target.y) * ti, lf = terrainH(lx, lz) + 0.8; if (ly < lf) want.y += (lf - ly) / ti; }
     if (gardenRocks && Math.hypot(P.x-GARDEN.x,P.z-GARDEN.z)<35) {
       var rayDirection=want.clone().sub(target), rayLength=rayDirection.length();
       var hits=new THREE.Raycaster(target,rayDirection.normalize(),0,rayLength).intersectObjects(gardenRocks);
       if(hits.length)want.copy(target).addScaledVector(rayDirection,Math.max(.7,hits[0].distance-.6));
     }
     if(home)home.clipCamera(target,want);
-    if(expeditions&&(expeditions.world.realm()||expeditions.fortress.inside()||expeditions.inside())){var rayDir=want.clone().sub(target),length=rayDir.length(),ray=new THREE.Ray(target,rayDir.normalize()),hit=new THREE.Vector3();for(var wall of COLLIDERS){var bounds=new THREE.Box3(new THREE.Vector3(wall.x1,wall.y1,wall.z1),new THREE.Vector3(wall.x2,wall.y2,wall.z2)),testRay=ray;if(wall.frame){var lo=frameLocal(wall.frame,target.x,target.z),ld=frameLocal(wall.frame,target.x+ray.direction.x,target.z+ray.direction.z);testRay=new THREE.Ray(new THREE.Vector3(lo.x,target.y-wall.frame.position.y,lo.z),new THREE.Vector3(ld.x-lo.x,ray.direction.y,ld.z-lo.z));}if(testRay.intersectBox(bounds,hit)){var hd=hit.distanceTo(testRay.origin);if(hd<length){length=Math.max(.25,hd-.25);want.copy(target).addScaledVector(rayDir,length);}}}}
+    // Walls block the camera everywhere, not only inside realms: cast from you to the wanted camera spot through the colliders near that
+    // segment (via the collider grid) and stop short of the first wall taller than a railing. Inside a house the camera stays inside;
+    // outside, it never pokes through a wall into a room.
+    if(expeditions){var rayDir=want.clone().sub(target),length=rayDir.length(),ray=new THREE.Ray(target,rayDir.normalize()),hit=new THREE.Vector3();for(var wall of collidersAlong(target,want)){if(!wall.frame&&(wall.y2-wall.y1)<2.2)continue;var bounds=new THREE.Box3(new THREE.Vector3(wall.x1,wall.y1,wall.z1),new THREE.Vector3(wall.x2,wall.y2,wall.z2)),testRay=ray;if(wall.frame){var lo=frameLocal(wall.frame,target.x,target.z),ld=frameLocal(wall.frame,target.x+ray.direction.x,target.z+ray.direction.z);testRay=new THREE.Ray(new THREE.Vector3(lo.x,target.y-wall.frame.position.y,lo.z),new THREE.Vector3(ld.x-lo.x,ray.direction.y,ld.z-lo.z));}if(testRay.intersectBox(bounds,hit)){var hd=hit.distanceTo(testRay.origin);if(hd<length){length=Math.max(.25,hd-.25);want.copy(target).addScaledVector(rayDir,length);}}}}
     var k = P.mode === 'plane' ? 6 : 10;
     camera.position.lerp(want, Math.min(1, k * dt));
     if (P.mode === 'plane') camera.position.copy(want);
@@ -1706,7 +1757,7 @@
       mesh(new THREE.SphereGeometry(.1,12,8),black,.32,.13,.34*side,head);
       mesh(new THREE.SphereGeometry(.028,6,4),std(0xffffff),.38,.17,.39*side,head);
       var ear = o.ears === 'up' ? mesh(new THREE.ConeGeometry(.18,.5,8),brown,-.12,.5,.3*side,head) : mesh(new THREE.SphereGeometry(.3,12,8),brown,-.18,.13,.44*side,head);
-      if (o.ears === 'up') ear.rotation.z = -.15; else ear.scale.set(.7,1.6,.45);
+      if (o.ears === 'up') ear.rotation.z = -.15; else { ear.scale.set(.8,1.45,.72); ear.rotation.x = .38*side; ear.position.y = .1; }   // floppy ears: full and rounded, drooping outward
       ears.push(ear);
     });
     if (o.face === 'outlaw') { var dband = std(o.faceColor || 0xb03030, { roughness: .8 }); var dcover = mesh(new THREE.SphereGeometry(.34,14,10), dband, .34, -.2, 0, head); dcover.scale.set(1,.5,1); var dtri = mesh(new THREE.ConeGeometry(.26,.36,4), dband, .3, -.48, 0, head); dtri.rotation.x = Math.PI; dtri.scale.set(1,1,.55); }
@@ -1730,6 +1781,12 @@
   var pebble = buildPebble();
   // ── The avatar: who you play as (a ranger you design, or Pebble in dog mode, with the ranger as companion). ──
   // Gun-free mode: the ranger/dog never fires or shows a personal weapon on foot. Vehicles and planes are unaffected.
+  // The info boxes (title, mode bar, key list, journey panel, cast card) stay hidden on the main display unless you press I.
+  var INFO_KEY='dogdash2.infoboxes.v1',infoChip=document.getElementById('info-chip');
+  function setInfoBoxes(show){document.body.classList.toggle('info-hidden',!show);if(infoChip)infoChip.hidden=show;try{localStorage.setItem(INFO_KEY,show?'1':'0');}catch(e){}}
+  setInfoBoxes((function(){try{return localStorage.getItem(INFO_KEY)==='1';}catch(e){return false;}})());
+  if(infoChip)infoChip.addEventListener('click',function(){setInfoBoxes(true);});
+  window.DOGDASH_DEBUG_STATE=function(){var vk=P.vehicle?vehicleKey(P.vehicle):null;return {pos:Math.round(P.x)+','+Math.round(P.y)+','+Math.round(P.z),mode:P.mode,vehicle:vk,hearts:health.value+'/5'};};window.DOGDASH_MESSAGE=function(t,ms){message(t,ms);};
   var GUNFREE_KEY='dogdash2.gunfree.v1',gunFreeMode=localStorage.getItem(GUNFREE_KEY)==='1',gunFreeBox=document.getElementById('gun-free');
   if(gunFreeBox){gunFreeBox.checked=gunFreeMode;gunFreeBox.addEventListener('change',function(){gunFreeMode=gunFreeBox.checked;try{localStorage.setItem(GUNFREE_KEY,gunFreeMode?'1':'0');}catch(e){}});}
   var AVATAR_KEY='dogdash2.avatar.v1', AVATAR_DEFAULT={mode:'ranger',name:'Ranger',suit:0x3ea8c8,accent:0xffa64a,skin:0xd9a279,hair:'none',hairColor:0x3a2a1a,hat:'helmet',backpack:true,face:'none',faceColor:0xb03030,dogFace:'none',coat:0xe7c79d,points:0x94745c,ears:'floppy',scarf:0x48aaa3,spots:false,size:1};
@@ -1757,7 +1814,7 @@
     function closeAvatar(){if(dlg.open)dlg.close();if(cast.on)exitCast();message((isDog()?'Dog mode: you are Pebble. Your ranger follows you.':'You are '+AVATAR.name+'.')+' Press B to change your look.',3200);}
     $('avatar-done').addEventListener('click',closeAvatar);$('avatar-reset').addEventListener('click',function(){Object.assign(AVATAR,AVATAR_DEFAULT);fill();applyAvatar();});
     var opener=document.getElementById('avatar-open');if(opener)opener.addEventListener('click',openAvatar);
-    window.addEventListener('keydown',function(e){if(e.code==='KeyB'&&!e.repeat&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){if(dlg.open)closeAvatar();else openAvatar();}});
+    window.addEventListener('keydown',function(e){if(e.code==='KeyB'&&!e.repeat&&!P.vehicle&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){if(dlg.open)closeAvatar();else openAvatar();}});
     window.openAvatarDesigner=openAvatar;})();
   var adventure = { stage:'coast', trust:0, lead:1, played:false, playTime:0, glow:0, lastX:P.x, lastZ:P.z };
   var toy = mesh(new THREE.SphereGeometry(.22,12,8),std(0xed9a62),0,0,0,scene); toy.visible=false;
@@ -1801,6 +1858,8 @@
     if(!canPetPebble())return false;
     if(now<petUntil)return true;
     petUntil=now+2.4;petCount++;P.moving=0;
+    // step in so the arm reaches naturally instead of stretching across the gap
+    var pq=pebble.group.position,pdx=pq.x-P.x,pdz=pq.z-P.z,pd=Math.hypot(pdx,pdz);if(pd>1.25){var pt={x:P.x+pdx/pd*(pd-1.15),z:P.z+pdz/pd*(pd-1.15)};collide(pt,.4,P.y+.2,P.y+1.7);P.x=pt.x;P.z=pt.z;player.group.position.set(P.x,P.y,P.z);}
     cam.userYaw=Math.atan2(-(pebble.group.position.z-P.z),pebble.group.position.x-P.x);
     P.theta=cam.userYaw;player.group.rotation.y=P.theta;
     cam.pitch=.16;
@@ -1818,7 +1877,7 @@
     var hand=pebble.head.localToWorld(new THREE.Vector3(-.1+Math.sin(now*8)*.2,.43,0));
     var shoulder=new THREE.Vector3(P.x,P.y+1.35,P.z);
     var side=fwd(cam.userYaw-Math.PI/2);shoulder.addScaledVector(side,.28);
-    var delta=hand.clone().sub(shoulder);
+    var delta=hand.clone().sub(shoulder);if(delta.length()>.95){delta.setLength(.95);hand.copy(shoulder).add(delta);}   // a real arm's reach
     petHand.position.copy(hand);petArm.position.copy(shoulder).addScaledVector(delta,.5);
     petArm.scale.y=delta.length();petArm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
     return true;
@@ -2113,6 +2172,7 @@
     var dt = Math.min(0.05, clock.getDelta());
     now = clock.elapsedTime;
     if(pressed.KeyM){expeditions.openMap();pressed={};}
+    if(pressed.KeyI){setInfoBoxes(document.body.classList.contains('info-hidden'));pressed={};}
     if(expeditions.mapOpen()){requestAnimationFrame(frame);return;}
     updateHealth();
     applyLook(dt);
@@ -2129,6 +2189,7 @@
         else if (!expeditions.interact()&&!(home&&home.interact())&&!(wild&&wild.interact())&&!(rescue&&rescue.interact())&&!(expeditions.coastal()?interactCoast():canPetPebble()&&petPebble())) { var nv = nearestVehicle(); if (nv) enterVehicle(nv); else message('Walk closer to an activity, or choose an adventure on the harbor map.', 1600); }
       }
       if(pressed.KeyF){if(expeditions.shoot())sfxShot();else if(now-lastNoGunMsg>4){lastNoGunMsg=now;message('Nothing to fire with right now.',1400);}}
+      if(pressed.KeyB&&P.vehicle){if(expeditions.bombKey&&expeditions.bombKey())sfxShot();else if(now-lastNoGunMsg>4){lastNoGunMsg=now;message('No bombs on this one — the jet and the Gunship carry them.',1600);}}
       if(pressed.KeyQ)expeditions.swap();
       if(!expeditions.locked()){
       if (pressed.Digit1) teleportTo(V.buggy);
@@ -2197,6 +2258,7 @@
     speedEl.textContent = Math.round(speed * 3.6);
     flightEl.hidden=P.mode!=='plane'&&P.mode!=='helicopter';if(P.mode==='helicopter')flightEl.textContent=(V.helicopter.grounded?'Landed · E exits':'Flying · Space rises / Shift descends')+' · Height '+Math.round(V.helicopter.obj.group.position.y)+' m';if(P.mode==='plane'){var ac=P.vehicle,ag=ac.obj.group.position;flightEl.textContent='Power '+Math.round(ac.throttle*100)+'% · '+(ac.grounded?'On ground':ac.v<15?'Low speed — add power':'Flying')+' · Alt '+Math.max(0,Math.round(ag.y-terrainH(ag.x,ag.z)))+' m'+(ac.bombs!==undefined?' · Bombs '+ac.bombs+' (F)':'');}
     renderer.render(scene, camera);
+    if(window.DOGDASH_AFTER_RENDER){var afterRender=window.DOGDASH_AFTER_RENDER;window.DOGDASH_AFTER_RENDER=null;try{afterRender();}catch(e){}}
     requestAnimationFrame(frame);
   }
   setView(false, true);

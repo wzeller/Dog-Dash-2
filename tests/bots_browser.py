@@ -3,7 +3,8 @@ from pathlib import Path
 import subprocess,tempfile,re,time,json,sys,urllib.parse
 root=Path(__file__).resolve().parents[1]
 test=(root/'tests/bots_checks.js').read_text()
-html=(root/'PLAY-PEBBLE-COVE.html').read_text()
+import os
+html=Path(os.environ.get('DD_HTML',str(root/'PLAY-PEBBLE-COVE.html'))).read_text()   # DD_HTML: test another build (e.g. a git worktree) with this harness
 html=html.replace('<head>','<head><script>window.__errors=[];window.onerror=function(m,s,l,c){window.__errors.push(String(m)+" @ line "+l);document.documentElement.setAttribute("data-err",window.__errors.join(" || "));};try{localStorage.clear();}catch(e){}</script>',1)
 html=html.replace('requestAnimationFrame(frame);','/* manual test frames */')
 html=html.replace('  frame();\n})();','  frame();\n'+test+'\n})();')

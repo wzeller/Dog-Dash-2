@@ -7,3 +7,7 @@ _site/
 trailer/frames/
 share/silent-trailer.mp4
 .claude/
+
+# local dev content (the kid's bug reports with screenshots, photographed books)
+bugs/
+books/

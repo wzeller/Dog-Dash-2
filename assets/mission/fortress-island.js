@@ -9,7 +9,8 @@ function box(name,x,y,z,w,h,d,m,solid){var o=new T.Mesh(new T.BoxGeometry(w,h,d)
 function instanced(name,items,m){var mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),m,items.length),mat4=new T.Matrix4(),tmp=new T.Matrix4();
   items.forEach(function(it,i){mat4.makeTranslation(it.x,it.y,it.z);if(it.rz)mat4.multiply(tmp.makeRotationZ(it.rz));mat4.multiply(tmp.makeScale(it.sx,it.sy,it.sz));mesh.setMatrixAt(i,mat4);});
   mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;c.scene.add(mesh);return mesh;}
-var geo=new T.PlaneGeometry(380,360,100,96);geo.rotateX(-Math.PI/2);geo.translate(650,0,40);var p=geo.attributes.position;for(var i=0;i<p.count;i++){var vx=p.getX(i),vz=p.getZ(i);p.setY(i,Math.hypot((vx-650)/155,(vz-40)/145)<1.18?c.terrainH(vx,vz):-14);}geo.computeVertexNormals();// only this island's own ground; beyond its shelf the sheet sinks under the sea so it never overlaps Alliance Islevar land=new T.Mesh(geo,mat(0x6a9275));land.name='Bastion Island';land.receiveShadow=true;c.scene.add(land);
+var geo=new T.PlaneGeometry(380,360,100,96);geo.rotateX(-Math.PI/2);geo.translate(650,0,40);var p=geo.attributes.position;for(var i=0;i<p.count;i++){var vx=p.getX(i),vz=p.getZ(i);p.setY(i,Math.hypot((vx-650)/155,(vz-40)/145)<1.18?c.terrainH(vx,vz):-14);}geo.computeVertexNormals();// only this island's own ground; beyond its shelf the sheet sinks under the sea so it never overlaps Alliance Isle
+var land=new T.Mesh(geo,mat(0x6a9275));land.name='Bastion Island';land.receiveShadow=true;c.scene.add(land);
 function bridgeY(x){var t=Math.max(0,Math.min(1,(x-180)/365));return c.terrainH(180,40)*(1-t)+c.terrainH(545,40)*t+Math.sin(t*Math.PI)*11+.12;}
 (function(){var deckItems=[],railItems=[];
   for(var x=180;x<545;x+=3){var w=Math.min(3,545-x),cx=x+w/2,rz=Math.atan2(bridgeY(x+w)-bridgeY(x),w);

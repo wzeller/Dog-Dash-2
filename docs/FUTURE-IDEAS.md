@@ -75,3 +75,62 @@ The October 5 page was implemented 2026-10-09: the battleship DDS Pebble and the
 - Gnardogs more deadly and ferocious, with vehicles (2026-11-23) → assets/mission/gnardog-warbands.js (riders, cutters, wings, raids on the north beach), pack rage in game.js, faster biting battle raiders.
 - Boss Island / Super Prison from the hand-drawn map IMG_5552 (2026-11-23): gun towers, cell blocks, the SAC castle and vault, military base, three forts, ghosts and zombies, the Boss (Drizzer the Warden) cave → assets/mission/boss-island.js.
 - Three black bomber submarines and three aircraft carriers, Blender-rendered as realistically as possible (2026-11-29) → models/submarine, models/carrier, assets/mission/navy.js.
+
+## 2026-12-16 — "Killer Islands (no luck)" map (IMG_5929) — implemented 2026-12-16
+
+Key: △ = space shuttle · A-12 = A-12 Blackbird · K-12 = Korean Air · Ⓑ = bomb · ⊠ = death trap · N/B = nuclear bomb · shark.
+Five islands joined by plank bridges; the big top island has a row of traps/bombs along its top edge, shuttles, bombs, K-12s and
+A-12s, a nuke in the corner, and "portal to island / main island" to its right. The west island has the acid pit (HOT), a portal
+home dial, K-12s, an A-12, a shark pool and shuttles. The middle island has a shark lagoon, nukes and bombs along its top edge,
+K-12 and A-12, shuttles and traps. The east island (with "Hindenburg" written beside a shuttle) has bombs, traps, nukes and a
+lagoon with sharks. The south island is a long beach of K-12/A-12, bombs, nukes, traps and shuttles.
+Built as assets/mission/killer-islands.js at (−1600, 2500).
+
+## 2026-12-19 — "Dungeon Islands" map (IMG_5931) — implemented 2026-12-19
+
+Key: D = dungeon · SD = super dungeon. Three islands in a vertical chain joined by bridges marked B (bombs) and X (death traps);
+H = helipad with a helicopter drawn beside each; G = guards; flags on the gatehouses; rows of "ooooo" kennels on the middle island;
+the big south island holds the SD block with cells, a D, another SD, cages and a portal; side bridges to small circled islands
+"to castle island" (left) and "to Killer Islands" (right); one more small portal island hangs off the south tip.
+Built as assets/mission/dungeon-islands.js at (1800, 2450).
+
+## 2026-12-19 — dictated in the bug box on Mammoth Isle at (−1278, 618): "Mammoth City" — queued
+
+"I want a city right here with big big skyscrapers and you can go in them, every floor; and there's a hotel, a bank — you can go in all
+of these; you can get jobs, from like a pizza place or something, and you can go in and you can use the motorcycle for a pizza
+motorcycle and deliver them to houses." → a city district on the north-east of Mammoth Isle: enterable skyscrapers (lift to every
+floor, like the Lego Hotel's glass lift), a hotel, a bank, a pizza place that gives delivery jobs on the motorcycle to the village houses.
+
+## 2026-12-19 — dictated in the bug box (queued)
+
+- **Ginormous parking lot** south of home base (around 0, 200 — the hill behind the house): "a big wide space for every single vehicle in the game" — one bay per land vehicle and aircraft, replacing the motor-pool terrace.
+- **Ginormous watchtower** on the Mammoth Isle mountain at (−1903, 157): a little building on top with beds, a ramp for the car and the motorcycle to drive up, a garage, and a railed ramp to walk up.
+- **Blue Angels**: fighter jets on all the giant aircraft carriers; the submarines' and ships' boarding ramps/gangways come off (retract) while they move; ships and submarines go faster.
+- **Airport on Alliance Isle** (dictated at 757,−867): "a bunch of planes, like 80 planes, that the army guys and all the other guys can go on", and "more people walking around — on Army Island there's no people, only on the base": an airport with transport planes the troops board, and civilians/soldiers wandering the island.
+
+## 2026-12-19 — "Jungle Islands" map (IMG_5932) — implemented 2026-12-19
+
+Four islands wrapped in rings of "ooo" jungle. Top-left: the SAC castle (H helipad on top, a gate, a cell grid, B below) with a bridge
+(B B) east and a line to a portal islet top-left. Top-right big island: a cell/grid box, a dark bunker doorway, an H helipad with a
+pyramid tent "key to bomb blowing-up station inside", a round ⊗ station, + crosses, a lighthouse at the left, two portal islets
+top-right and "to Killer Island" at the right. Bridge (B B) south to the big bottom island: G G guards at the top, a T tower in a
+circle, X traps, a bridge west (B X) to a pyramid "key to castle inside", bridges south-east and south to portal islets, and
+"to Killer Islands" bottom-left. Built as assets/mission/jungle-islands.js at (150, 3180).
+- **Request** (Colossus Isle, 585,21,1150): can there be a ginormous library right here  you can take pictures of a book you made and put it in so other people can read it and you can click on the book then you can see the book so then you can take out the book and read it
+- **Request** (Colossus Isle, 839,214,1115): Derby dragons in the sky that you can tame them with the bones and Godzilla's Lair by pressing e in Godzilla's lair pressing e near the bones can get you the bones to bring to the dragons you can tame them and ride them around and can there be lizards on the ground so you can tame with ginormous flies can there be ginormous flies in the sky that you can shoot down with your guns
+- **Request** (Colossus Isle, in flight): it is glitching when we move around → autopilot (hold course/altitude) for the planes and helicopters; gun hits that scorch/crater the ground; B as a bomb key.
+- **Request** (Colossus Isle, in flight): playing that you put on a autopilot  and then you can shoot down whatever you want the guns are strong so they make a big dent in the ground  and you can launch bombs from the guns bomb is B → autopilot (hold course/altitude) for the planes and helicopters; gun hits that scorch/crater the ground; B as a bomb key.
+- **Request** (Motor pool): can we have  10 hundred horses running around on home base Island
+- **Request** (Mammoth Isle): can we have a ginormous city with 100 houses and a lot of pizza shops and can the  people drive cars and there's a car shops and you can  and you can get jobs and you can get paid there's Pizza motorcycles guys drive around on motorcycles and there's a lot of banks a lot of skyscrapers and you can all go in them  and there's  a lot of  play there's  a lot of playgrounds there's a big Park  and there's a bridge  and there's a river  and you can  get boats in the river and  you will get paid when you do the jobs  and you can rob the bank if you want to but then to please can come after you and they can shoot
+- **Request** (Explore at your own pace): can we make Mammoth Island bigger
+- **Request** (Mammoth City): each level of the buildings can there be different rooms and stuff like that  and can we have the people drive cars  in Mammoth City
+- **Request** (Mammoth Isle): can we have a new city  on Mammoth on Mammoth Island  can it be bigger  with a 100 houses  you can go in  20 skyscrapers  that you can go in  and a lot of pizza places and a lot of banks you can rob the banks and the police come at you and shoot at you with guns  and you can run away in a getaway car  and there'll be a river and there's a bridge over it  and there's a lot of people there's cars motorcycles people driving cars people on motorcycles  and can we expand Mammoth Island to be bigger
+- **Request**: can there be a castle that I can go in and there's catapults on it and you and there's five floors each floor is different there will be soldiers waiting for me and all and the dog soldiers waiting to fight the final battle and all the battle guys will come  and  do the battle too
+- **Request (2026-12-20, dictated on Alliance Isle)**: We want A ginormous mansion with cannons and wall surrounding it and can we have planes and helicopters with it and can we go inside it and all the rooms are different and their stairs up to each room and there's ramps to each room and there and you can make friends in the rooms and you can get guns from the rooms and some and some of the rooms have spiders that you need to kill and there's some ginormous spiders that you need to kill with your guns and swords there will be swords in the armory and there will be a armory with gun swords And tigers and spears
+- **Request (2026-12-20, dictated on Colossus Isle)**: Can we have a guard tower that has a ramp and guns and it is big and you can go inside the rooms each room is different there is guns in each room you can collect the guns there is a armory with swords and and tigers And there is a bomber car that you can make and there is a building that you can make unlimited cars with and you can design your car and there's a list of all kinds of dog dash cars and other cars in the world That you can choose from and you can upgrade them with guns and other stuff like that and they'll be army equipment from all around the world and you can make more of it by cloning it in a cloning machine They'll be on the second floor of this ginormous scar to
+- **Built 2026-12-20**: Thornwall (stronghold) covers the mansion request and the enterable-floors parts of the castle and guard-tower requests; open: catapults + soldier battle, car factory.
+- **Built 2026-12-21**: Pebble Heights (mega-city) covers both city requests and 'bigger Mammoth Island'.
+- **Request (2026-12-20)**: The flames don't burn anything can they catch the trees on fire And can we teleport the cars can there be a portal on every island that you can teleport a car into into the portal And then you can decide which island do you want to go to with the portal then you can transport cars faster
+- **Request (2026-12-21)**: drive every single vehicle on Boss Island and every other island (today most parked vehicles are scenery).
+- **Request (2026-12-21, from a helicopter over Pebble Heights)**: in the police cars go off-road and can there be a monster truck rally  and can there be  a target practice with bow and arrows and can we make  a humongous mansion  and can we make there be 200 more houses and can we expand the island a little more and fix all the glitches around it  and can we have two rivers instead of one and can the boat and can there be police boats and fire boats and can we shoot down any buildings in  the whole  dog Dash 2 with the bomber helicopter
+- **Request (2026-12-21)**: can the please have planes and helicopters that shoot guns and can we do get tickets from the police if we go too fast and if we don't pay them they try to shoot us and  if and they don't shoot us right away in the cars can they  put us in jail  and then we need to break out

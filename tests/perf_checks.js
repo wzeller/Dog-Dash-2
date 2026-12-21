@@ -20,6 +20,7 @@ measure('Chop Shop Island',window.CHOPSHOP?window.CHOPSHOP.x:-2650,window.CHOPSH
 measure('Alliance Isle',1400,-700);
 measure('Pebble Cove Navy (subs/carriers)',-340,480);
 measure('Boss Island',window.BOSS?window.BOSS.x:100,window.BOSS?window.BOSS.z:2250);
+measure('Killer Islands',window.KILLER.x,window.KILLER.z);measure('Dungeon Islands',window.DUNGEON.x,window.DUNGEON.z);measure('Jungle Islands',window.JUNGLE.x,window.JUNGLE.z);measure('Mammoth City',window.MAMMOTH_CITY.x,window.MAMMOTH_CITY.z);measure('Ginormous motor pool',window.MOTOR_POOL.x,window.MOTOR_POOL.z);
 measure('Verdant Isle',-800,1450);
 measure('Open ocean (far, nothing nearby)',2000,-2000);
 measure('Chop Shop Island (revisit)',window.CHOPSHOP?window.CHOPSHOP.x:-2650,window.CHOPSHOP?window.CHOPSHOP.z:1650);

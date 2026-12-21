@@ -4,7 +4,8 @@
 window.ALLIANCE={x:1400,z:-700,r:950,y:8,pier:{x:1400-950+5,z:-700},strip:{x:1400,z:-700},post:{x:1400,z:-700},ring:520,quarter:330,cruise:1080,patrolAlt:[46,54,62,70]};
 window.allianceHeight=function(x,z,fbm){var A=window.ALLIANCE,r=Math.hypot(x-A.x,z-A.z)/A.r;function smooth(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}
   if(r>1.18)return -14;var k=1-smooth(.86,1.03,r);var h=-14+k*(22+(fbm?(fbm(x*.004+3,z*.004+9,3)-.5)*6:0));var pk=1-smooth(.62,.84,r);h=h*(1-pk)+A.y*pk;
-  var dock=1-smooth(20,110,Math.hypot((x-A.pier.x)*1.2,z-A.pier.z));h=h*(1-dock)+4*dock;return h;};
+  var dock=1-smooth(20,110,Math.hypot((x-A.pier.x)*1.2,z-A.pier.z));h=h*(1-dock)+4*dock;
+  var FB=window.ARMY_BASE;if(FB){var fb=1-smooth(0,30,Math.max(Math.abs(x-FB.x)-FB.w/2-10,Math.abs(z-FB.z)-FB.d/2-10));h=h*(1-fb)+FB.y*fb;}return h;};
 window.createAllianceIsle=function(c){
 'use strict';
 var T=c.THREE,P=c.P,K=c.kit,A=window.ALLIANCE,y0=A.y,X=window.CRYSTAL;
@@ -25,8 +26,8 @@ var asphalt=mat(0x3a3d44,{roughness:1}),concrete=mat(0x9a9d95,{roughness:.95}),d
 // ring road and a central airstrip
 var ring=[],RN=220;for(var i=0;i<RN;i++){var a=i/RN*Math.PI*2,a2=(i+1)/RN*Math.PI*2;ring.push({x:A.x+Math.cos(a+(a2-a)/2)*A.ring,y:y0+.06,z:A.z+Math.sin(a+(a2-a)/2)*A.ring,ry:-(a+(a2-a)/2)-Math.PI/2,sx:A.ring*Math.PI*2/RN+.4,sy:.08,sz:10});}
 [0,Math.PI/2,Math.PI,Math.PI*1.5].forEach(function(sa){var n=Math.floor((A.ring-70)/16);for(var i=0;i<n;i++){var rr=70+i*16;ring.push({x:A.x+Math.cos(sa)*rr,y:y0+.06,z:A.z+Math.sin(sa)*rr,ry:-sa,sx:16.4,sy:.08,sz:8});}});
-K.instanced('Alliance ring road',new T.BoxGeometry(1,1,1),asphalt,ring).frustumCulled=false;
-K.box('Alliance airstrip',[16,.08,560],[A.strip.x,y0+.05,A.strip.z],asphalt);var dashes=[];for(var z=-270;z<=270;z+=11)dashes.push({x:A.strip.x,y:y0+.1,z:A.strip.z+z,sx:.4,sy:.02,sz:4.5});K.instanced('Alliance strip dashes',new T.BoxGeometry(1,1,1),K.mat(0xffe0b0),dashes).frustumCulled=false;
+K.instanced('Alliance ring road',new T.BoxGeometry(1,1,1),asphalt,ring);
+K.box('Alliance airstrip',[16,.08,560],[A.strip.x,y0+.05,A.strip.z],asphalt);var dashes=[];for(var z=-270;z<=270;z+=11)dashes.push({x:A.strip.x,y:y0+.1,z:A.strip.z+z,sx:.4,sy:.02,sz:4.5});K.instanced('Alliance strip dashes',new T.BoxGeometry(1,1,1),K.mat(0xffe0b0),dashes);
 for(var z=A.pier.z-2;z<A.pier.z+2;z++){}for(var x=A.pier.x-60;x<A.pier.x+2;x+=2)K.box('Alliance pier planks',[1.95,.3,7],[x+1,3.9,A.pier.z],wood);c.platforms.push({x1:A.pier.x-60,x2:A.pier.x+2,z1:A.pier.z-3.5,z2:A.pier.z+3.5,yAt:function(){return 4.05;}});
 for(var x=A.pier.x-58;x<A.pier.x;x+=10)[-1,1].forEach(function(s){K.box('Alliance piling',[.65,12,.65],[x,-2,A.pier.z+s*3.4],wood);});
 window.createHarborSign(c,'ALLIANCE ISLE · four fleets · command post at the centre',A.pier.x+6,A.pier.z+6,{width:6});
@@ -35,8 +36,8 @@ c.colliders.push({x1:post.x-3,x2:post.x+3,y1:y0,y2:y0+4.4,z1:post.z-3,z2:post.z+
 var board=bx(.12,1.2,2,steel,post.x-3.3,y0+1.6,post.z);bx(.06,.9,1.7,new T.MeshStandardMaterial({color:0x6fe0ff,emissive:0x2fa8ff,emissiveIntensity:1.1}),post.x-3.4,y0+1.6,post.z);
 window.createHarborSign(c,'COMMAND POST · E pledges the fleets to the Final Battle',post.x-6,post.z+5,{width:6});
 // Dressing: pines along the rim, watchtowers at the four shore points, a radar by the post, fuel tanks and sandbags.
-var trunks=[],crowns=[];for(var i=0;i<900;i++){var ta=rand(i,1)*Math.PI*2,tr=A.r*(.58+rand(i,2)*.26),tx=A.x+Math.cos(ta)*tr,tz=A.z+Math.sin(ta)*tr;if(Math.abs(tz-A.pier.z)<30&&tx<A.x-A.r*.5)continue;if(Math.abs(tx-A.strip.x)<16&&Math.abs(tz-A.strip.z)<290)continue;if(Math.abs(tx-A.x)<14||Math.abs(tz-A.z)<14)continue;var ty=c.terrainH(tx,tz);if(ty<3)continue;var th=4+rand(i,3)*4;trunks.push({x:tx,y:ty+th*.3,z:tz,sx:.5,sy:th*.6,sz:.5});crowns.push({x:tx,y:ty+th*.3+th*.55,z:tz,sx:2.2+rand(i,4)*1.6,sy:th,sz:2.2+rand(i,4)*1.6});}
-K.instanced('Alliance pine trunks',new T.CylinderGeometry(.5,.6,1,6),mat(0x5a3a26),trunks).frustumCulled=false;K.instanced('Alliance pines',new T.ConeGeometry(.5,1,7),mat(0x2f6b3a),crowns).frustumCulled=false;
+var trunks=[],crowns=[];for(var i=0;i<900;i++){var ta=rand(i,1)*Math.PI*2,tr=A.r*(.58+rand(i,2)*.26),tx=A.x+Math.cos(ta)*tr,tz=A.z+Math.sin(ta)*tr;if(Math.abs(tz-A.pier.z)<30&&tx<A.x-A.r*.5)continue;if(Math.abs(tx-A.strip.x)<16&&Math.abs(tz-A.strip.z)<290)continue;if(Math.abs(tx-A.x)<14||Math.abs(tz-A.z)<14)continue;if(window.ARMY_BASE&&Math.abs(tx-window.ARMY_BASE.x)<window.ARMY_BASE.w/2+14&&Math.abs(tz-window.ARMY_BASE.z)<window.ARMY_BASE.d/2+14)continue;var ty=c.terrainH(tx,tz);if(ty<3)continue;var th=4+rand(i,3)*4;trunks.push({x:tx,y:ty+th*.3,z:tz,sx:.5,sy:th*.6,sz:.5});crowns.push({x:tx,y:ty+th*.3+th*.55,z:tz,sx:2.2+rand(i,4)*1.6,sy:th,sz:2.2+rand(i,4)*1.6});}
+K.instanced('Alliance pine trunks',new T.CylinderGeometry(.5,.6,1,6),mat(0x5a3a26),trunks);K.instanced('Alliance pines',new T.ConeGeometry(.5,1,7),mat(0x2f6b3a),crowns);
 [0,Math.PI/2,Math.PI,Math.PI*1.5,Math.PI*.25,Math.PI*.75,Math.PI*1.25,Math.PI*1.75].forEach(function(wa,i){var wx=A.x+Math.cos(wa)*A.r*.74,wz=A.z+Math.sin(wa)*A.r*.74,wy=c.terrainH(wx,wz);[-1,1].forEach(function(s){[-1,1].forEach(function(t){bx(.3,9,.3,wood,wx+s*1.6,wy+4.5,wz+t*1.6);});});bx(4.4,.3,4.4,wood,wx,wy+9,wz);bx(4.8,.2,4.8,dark,wx,wy+12,wz);[-1,1].forEach(function(s){bx(4.4,1,.15,wood,wx,wy+9.6,wz+s*2.2);bx(.15,1,4.4,wood,wx+s*2.2,wy+9.6,wz);});[-1,1].forEach(function(s){bx(.2,2.4,.2,dark,wx+s*2.1,wy+10.9,wz-2.1);bx(.2,2.4,.2,dark,wx+s*2.1,wy+10.9,wz+2.1);});c.colliders.push({x1:wx-2.2,x2:wx+2.2,y1:wy,y2:wy+12,z1:wz-2.2,z2:wz+2.2});c.platforms.push({x1:wx-2.2,x2:wx+2.2,z1:wz-2.2,z2:wz+2.2,yAt:function(){return wy+9.15;}});});
 bx(.4,9,.4,steel,A.x-20,y0+4.5,A.z-22);var dish=new T.Mesh(new T.SphereGeometry(3.2,16,10,0,Math.PI*2,0,Math.PI/3),steel);dish.position.set(A.x-20,y0+10,A.z-22);dish.rotation.x=-.9;dish.rotation.z=.4;c.scene.add(dish);var radarDish=dish;
 // ── Fleet styles: how each builds its soldier, tank and boat. ──

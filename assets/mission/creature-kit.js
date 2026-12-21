@@ -23,13 +23,19 @@ function pup(x,y,z,color){var g=new T.Group(),fur=mat(color);function part(w,h,d
   [-.4,.4].forEach(function(a){[-.22,.22].forEach(function(b){part(.18,.45,.18,a,.25,b);});});
   var tail=part(.55,.16,.16,-.8,.95,0);tail.rotation.z=-.5;g.position.set(x,y,z);c.scene.add(g);return {group:g,tail:tail};}
 // Creatures wander near home, hunt a visible ranger on foot, and hurt on contact.
-function chase(z,dt,o){if(z.hp<=0)return;var p=z.group.position,dx=c.P.x-p.x,dz=c.P.z-p.z,d=Math.hypot(dx,dz);z.hit=Math.max(0,z.hit-dt);var base=z.baseScale||1;z.group.scale.setScalar(z.hit>0?base*.9:base);
+var lastRangedHit=-9,bolts=[];
+// a bright bolt from a ranged hunter to the player, so you can see who is hitting you and from where
+function bolt(from,to){var b=bolts.find(function(q){return !q.mesh.visible;});if(!b){var m=new T.Mesh(new T.CylinderGeometry(.08,.08,1,6),new T.MeshBasicMaterial({color:0xdfe6ff}));m.visible=false;c.scene.add(m);b={mesh:m,t:0};bolts.push(b);}
+  var a=new T.Vector3(from.x,from.y+1,from.z),e=new T.Vector3(to.x,to.y+1,to.z),len=a.distanceTo(e);b.mesh.visible=true;b.t=.25;b.mesh.position.copy(a).add(e).multiplyScalar(.5);b.mesh.scale.set(1,len,1);b.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),e.sub(a).normalize());}
+function updateBolts(dt){bolts.forEach(function(b){if(!b.mesh.visible)return;b.t-=dt;if(b.t<=0)b.mesh.visible=false;});}
+function chase(z,dt,o){updateBolts(dt);if(z.hp<=0)return;var p=z.group.position,dx=c.P.x-p.x,dz=c.P.z-p.z,d=Math.hypot(dx,dz);z.hit=Math.max(0,z.hit-dt);var base=z.baseScale||1;z.group.scale.setScalar(z.hit>0?base*.9:base);
   var hunting=!o.hidden&&!(c.stealth&&c.stealth())&&c.P.mode==='foot'&&!c.isDown()&&d<o.range&&Math.hypot(c.P.x-z.home.x,c.P.z-z.home.z)<o.leash&&Math.abs(c.P.y-p.y)<5;
   if(hunting){
     // A ranged hunter keeps its distance and ticks damage on a cooldown instead of needing to close to melee range.
     var stopDist=o.ranged?Math.max(1.7,o.range*.4):1.7;
     if(d>stopDist){var q={x:p.x+dx/d*o.speed*dt,z:p.z+dz/d*o.speed*dt};c.collide(q,.45,p.y+.1,p.y+2);if(o.walkable(q.x,q.z)){p.x=q.x;p.z=q.z;}}
-    if(o.ranged){z.rangedCool=(z.rangedCool||0)-dt;if(z.rangedCool<=0){z.rangedCool=1.5+Math.random();c.damage(1,p);if(c.sfxShot)c.sfxShot();}}
+    if(o.ranged){z.rangedCool=(z.rangedCool||0)-dt;z.flash=Math.max(0,(z.flash||0)-dt);if(z.rangedCool<=0&&c.clock()-lastRangedHit>1){z.rangedCool=2.5+Math.random()*1.5;lastRangedHit=c.clock();z.flash=.5;bolt(p,c.P);c.damage(1,p,'👻 '+(z.group.name||'A ghost')+' is firing at you — spray it (F) or run!');if(c.sfxShot)c.sfxShot();}
+      z.group.traverse(function(m){if(m.material&&m.material.emissive)m.material.emissiveIntensity=z.flash>0?3.5:.6;});}
     else if(d<=1.7)c.damage(1,p);
     z.group.rotation.y=Math.atan2(-dz,dx);
   }
@@ -59,7 +65,10 @@ function blaster(opts){
 // Many identical parts become one draw call; items carry a world matrix or x/y/z (+ry/rz, scale, color).
 function instanced(name,geometry,material,items,parent){var m=new T.InstancedMesh(geometry,material,items.length),mat4=new T.Matrix4(),tmp=new T.Matrix4();
   items.forEach(function(it,i){if(it.matrix)mat4.copy(it.matrix);else{mat4.makeTranslation(it.x,it.y,it.z);if(it.ry)mat4.multiply(tmp.makeRotationY(it.ry));if(it.rz)mat4.multiply(tmp.makeRotationZ(it.rz));if(it.sx!==undefined)mat4.multiply(tmp.makeScale(it.sx,it.sy,it.sz));}m.setMatrixAt(i,mat4);if(it.color!==undefined)m.setColorAt(i,new T.Color(it.color));});
-  m.name=name;m.castShadow=m.receiveShadow=true;(parent||c.scene).add(m);return m;}
+  m.name=name;m.castShadow=m.receiveShadow=true;
+  // a bounding sphere that covers every instance (the default is the unit geometry at the origin, which culls wrongly); movers set their own
+  if(items.length&&items.every(function(it){return !it.matrix&&isFinite(it.x)&&isFinite(it.y)&&isFinite(it.z);})){var cx=0,cy=0,cz=0;items.forEach(function(it){cx+=it.x;cy+=it.y;cz+=it.z;});cx/=items.length;cy/=items.length;cz/=items.length;var r=0;items.forEach(function(it){var ext=Math.hypot(it.sx||1,it.sy||1,it.sz||1)+2;r=Math.max(r,Math.hypot(it.x-cx,it.y-cy,it.z-cz)+ext);});m.geometry.boundingSphere=new T.Sphere(new T.Vector3(cx,cy,cz),r);}
+  (parent||c.scene).add(m);return m;}
 // A building part placed inside a rotated structure: origin, yaw, local offset, then its own roll.
 function placed(x,y,z,ry,ox,oy,oz,rz){var m=new T.Matrix4().makeTranslation(x,y,z),t=new T.Matrix4();m.multiply(t.makeRotationY(ry||0)).multiply(t.makeTranslation(ox,oy,oz));if(rz)m.multiply(t.makeRotationZ(rz));return m;}
 // NPC rangers carry visor lights; scenery rangers drop them so shaders stay cheap.

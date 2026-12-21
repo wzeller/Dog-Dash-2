@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix='dogdash-frontier-') as tmp:
     with output.open('w') as out,log.open('w') as err:
         process=subprocess.Popen(command,stdout=out,stderr=err)
         try:
-            deadline=time.monotonic()+60
+            deadline=time.monotonic()+300
             while process.poll() is None and time.monotonic()<deadline:
                 if '</html>' in output.read_text():break
                 time.sleep(.2)

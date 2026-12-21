@@ -1,5 +1,5 @@
 /* Death Trap Island: a desert pyramid whose trap drops you into a lava world guarded by zombies. */
-window.DEATH_TRAP={x:-700,z:800,r:150,landing:{x:-700,z:900},lava:{x:-1500,z:1600,y:30,size:180}};
+window.DEATH_TRAP={x:-700,z:800,r:150,landing:{x:-700,z:900},lava:{x:-1700,z:-600,y:30,size:180}};   /* moved north of Mammoth Isle: its old spot over the sea is Pebble Heights' park now */
 window.deathTrapHeight=function(x,z,fbm){
   var D=window.DEATH_TRAP,dx=(x-D.x)/D.r,dz=(z-D.z)/D.r,r=Math.hypot(dx,dz);
   function smooth(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}

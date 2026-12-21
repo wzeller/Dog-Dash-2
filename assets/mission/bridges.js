@@ -11,7 +11,8 @@ var T=c.THREE,K=c.kit,W=5.5,RISE=10,bridges=[];
 var deckMat=K.mat(0xc9ced6,{roughness:.9}),railMat=K.mat(0x398b90,{metalness:.3,roughness:.5}),towerMat=K.mat(0xe8742c,{roughness:.55}),cableMat=K.mat(0xede6cf),pierMat=K.mat(0x8f95a3),lampMat=new T.MeshStandardMaterial({color:0xffe6b0,emissive:0xffd08a,emissiveIntensity:1.4}),lineMat=K.mat(0xffe0b0);
 window.ISLAND_BRIDGES.forEach(function(def){
   var a=def.a,b=def.b,L=Math.hypot(b.x-a.x,b.z-a.z),ya=c.terrainH(a.x,a.z),yb=c.terrainH(b.x,b.z),g=new T.Group();g.name=def.name;g.position.set(a.x,0,a.z);g.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);c.scene.add(g);
-  function deckY(l){var t=Math.max(0,Math.min(1,l/L));return ya+(yb-ya)*t+RISE*Math.sin(Math.PI*t);}
+  var rise=Math.min(RISE,L*.07);   // short spans stay nearly flat; a full hump on an 18 m bridge would be a wall
+  function deckY(l){var t=Math.max(0,Math.min(1,l/L));return ya+(yb-ya)*t+rise*Math.sin(Math.PI*t);}
   function set(name,items,material){var m=K.instanced(name,new T.BoxGeometry(1,1,1),material,items,g);m.frustumCulled=false;return m;}
   function slab(l1,l2,y1,y2,z,h,d){var len=Math.hypot(l2-l1,y2-y1);return {x:(l1+l2)/2,y:(y1+y2)/2,z:z,rz:Math.atan2(y2-y1,l2-l1),sx:len+.08,sy:h,sz:d};}
   var deck=[],lines=[],posts=[],rails=[],piers=[],towers=[],cables=[],lampPosts=[],lamps=[],step=6;

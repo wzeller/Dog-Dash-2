@@ -1,5 +1,5 @@
 /* Whales: four pods of humpbacks cruise loops of deep water between the islands, surfacing to blow, lifting their flukes to dive, and breaching now and then. */
-window.WHALE_PODS=[{x:-300,z:-600,r:140,n:3},{x:-600,z:500,r:120,n:2},{x:900,z:300,r:160,n:3},{x:-1400,z:1200,r:180,n:2}];
+window.WHALE_PODS=[{x:-300,z:-600,r:140,n:3},{x:-600,z:500,r:120,n:2},{x:900,z:300,r:160,n:3},{x:-1000,z:1950,r:120,n:2}];
 window.createWhales=function(c){
 'use strict';
 var T=c.THREE,P=c.P,whales=[],spouts=[],splashes=[];

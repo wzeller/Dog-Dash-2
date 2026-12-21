@@ -28,7 +28,7 @@ function activate(){var p=current();if(!p)return false;var now=c.clock();if(acti
   if(p.id==='heart'){c.heal(5);regenT=now+10;}if(p.id==='eagle')cores.forEach(function(k){k.beacon.visible=!found[k.p.id];});return true;}
 function is(id){return active[id]>c.clock();}
 // Hooks into the shared rules: speed, damage, stealth, blaster power, and a platform that is the sea surface while Water Walk runs.
-var baseDamage=c.damage;c.damage=function(a,s){if(is('shield')){c.message('🛡 The Star Shield takes it.',700);return false;}return baseDamage(a,s);};
+var baseDamage=c.damage;c.damage=function(a,s,why){if(is('shield')){c.message('🛡 The Star Shield takes it.',700);return false;}return baseDamage(a,s,why);};
 var baseStealth=c.stealth||function(){return false;};c.stealth=function(){return is('ghost')||baseStealth();};
 var basePower=c.power||function(){return 1;};c.power=function(){return is('mega')?3:basePower();};
 c.platforms.push({x1:-1e9,x2:1e9,z1:-1e9,z2:1e9,yAt:function(x,z){return is('water')&&c.terrainH(x,z)<0?c.waveH(x,z,c.clock())+.12:-1e9;}});

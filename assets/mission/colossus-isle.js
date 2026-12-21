@@ -17,6 +17,7 @@ window.colossusHeight=function(x,z,fbm){
   var blend=1-smooth(9,32,road.d);h=h*(1-blend)+road.h*blend;
   C.villages.forEach(function(v){var k=1-smooth(0,30,Math.max(Math.abs(x-v.x)-45,Math.abs(z-v.z)-35));h=h*(1-k)+v.y*k;});
   var city=1-smooth(0,36,Math.max(Math.abs(x-C.city.x)-C.city.w/2,Math.abs(z-C.city.z)-C.city.d/2));h=h*(1-city)+C.city.y*city;
+  if(C.library){var lib=1-smooth(0,30,Math.max(Math.abs(x-C.library.x)-C.library.w/2-6,Math.abs(z-C.library.z)-C.library.d/2-8));h=h*(1-lib)+C.library.y*lib;}
   var harbor=1-smooth(40,78,Math.hypot(x-C.harbor.x,z-C.harbor.z));h=h*(1-harbor)+6*harbor;
   var depot=1-smooth(26,52,Math.hypot(x-C.depot.x,z-C.depot.z));h=h*(1-depot)+6*depot;
   var run=1-smooth(0,22,Math.max(Math.abs(x-C.runway.x)-9,Math.max(C.runway.z1-z,z-C.runway.z2)));h=h*(1-run)+6*run;

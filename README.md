@@ -100,6 +100,10 @@ Run `python3 build.py` for `dist/dogdash2-pebble-cove.html`, and `python3 build.
 
 The buggy is modeled in Blender. Its editable source, rebuild instructions, and export details are in [models/buggy/README.md](models/buggy/README.md).
 
+## Reporting bugs while developing
+
+Run the game with `python3 dev_server.py` (same as `http.server 8000`, plus one POST endpoint) and a **🐞 Report a bug (F8)** button appears bottom-right — only on localhost, never on the public site or the offline file. Type what went wrong; the box attaches a screenshot of the game, where you are (area, position, mode, vehicle, hearts) and the last console errors, and files it as `bugs/inbox/<time>-<slug>/report.md` + `screenshot.jpg`. Then tell the agent to *work the bugs in `bugs/inbox`*; it moves finished reports to `bugs/done/`. Or start the server with `python3 dev_server.py --auto` and every report is handed to Claude Code the moment it lands (`claude -p`, one at a time, in the background): it fixes the cause, rebuilds, runs the frontier suite, writes a `## Fix` note into the report and moves it to `bugs/done/` — reload the game to pick the fix up. The transcript is saved beside the report as `agent.log`. Press I to show or hide the info boxes (title, mode bar, keys, journey panel) — they start hidden.
+
 ## Playtest notes
 
 Chrome checks exercised keyboard movement, the buggy's outward and return routes, patient trust building, fetch, the guided walk, waiting for a distant player, shell discovery, the buggy passenger, and the homecoming. Desktop and narrow-screen screenshots were inspected. Browser simulation is a first pass; driving feel and touch usability still benefit from playing on your own devices.
@@ -282,9 +286,9 @@ Eight glowing cores are tucked into secret corners of the world. Walk into one a
 
 Found powers are saved with your progress.
 
-## The motor pool
+## The ginormous motor pool
 
-A terrace cut into the hillside just east of our house holds a marked bay for every main vehicle: buggy, motorcycle, Mars rover and helicopter on the near row, the bush plane, the jet and the battle plane on the far row (nose to the sea, so you can take off straight from the pool). **E** at the **fleet board** by the house gathers every vehicle that is unlocked (or everything in free roam) into its bay. The boat lives at the house dock; the battleship needs deep water and stays at the naval pier.
+The hill behind the house (around −28, 220) is a 106×152 m plateau with a marked bay for **every vehicle with wheels or rotors** — 24 bays in six rows: your custom car, the buggy, ATV, motorcycle, rover and Mammoth battle car; the helicopter, Gunship and both dungeon helicopters; the plane, jet and fighter; the five A-12 Blackbirds; and the six K-12 airliners. **E at the fleet board** (west side) gathers every unlocked one into its bay. Boats and ships stay on the water. Vehicles that live on other islands go back to their own pads when they reset.
 
 ## Solid roofs and scenery
 
@@ -353,6 +357,53 @@ Beached on the sand just east of the naval pier is the **DDS Mule**, a Blender-b
 - Planes can take off from the deck at sea (full power, then S once you are rolling fast); the well deck is 45 m long, so start from the stern.
 - The ship's position and what is aboard are saved.
 
+## Killer Islands (no luck)
+
+Built from the hand-drawn "Killer Islands" map and its key. Five rock isles far to the south-west (around −1600, 2500 — pick **Killer Islands** on the harbor map or ride the monorail to the kiosk by the portal), joined by four suspension bridges: **Shuttle Isle** in the north, **Shark Lagoon** in the middle, **Acid Isle** in the west, **Hindenburg Isle** in the east with a huge grey airship moored over it, and **Bomb Beach** along the south. Everything on the key is there:
+
+- **△ Space shuttles** on launch pads — come within 9 m and the ignition countdown starts; three seconds later the blast hurts anyone still on the pad and the shuttle climbs out of sight (it is back on its pad two minutes later).
+- **A-12 Blackbirds** and **K-12 Korean Air** airliners parked about — and they fly. Walk up and press E; they use the jet's controls (Space throttles up, S lifts off and climbs, W dives, A/D turn, Shift brakes to land). Each is parked nose-in toward its island's middle with a clear run ahead, the Blackbird fast and the airliner big and slow. A rough landing or running into the sea puts the plane back on its spot.
+- **Ⓑ Bombs** — black proximity mines. Walk within 4 m and the lamp flashes and the fuse burns for a second; the blast is 6 m and costs two hearts. Shooting or bombing one lights its fuse from a distance, and every bomb inside a blast lights too, so one shot can clear a whole row.
+- **N/B Nuclear bombs** — bigger, yellow-banded, 6 m trigger, two-second fuse, 14 m blast, three hearts and a mushroom cloud.
+- **⊠ Death traps** — hatches that snap shut on your feet for a heart.
+- **Sharks** cruise the three lagoons and hunt anyone who swims in.
+- **The acid pit (HOT)** on Acid Isle burns while you stand in it.
+- **Portal home** (the big dial on Acid Isle) drops you at home base; the **portal to the main island** on Shuttle Isle drops you at the boardwalk. Press E on the dial.
+
+Jet, Gunship and submarine bombs, shells and your custom gun all set the bombs off, so the safest way through is to shell the island from offshore first. The HUD counts live bombs and shuttles still on their pads.
+
+## The Ginormous Library
+
+Dictated through the bug box. A great hall on Colossus Isle (around 590, 1150 — **The Ginormous Library** on the harbor map or the monorail): columns and a portico, six double rows of shelves packed with books, reading tables, a librarian's desk, and at the back the **NEW BOOKS wall**, where every book players have added stands on a lectern with its first page as the cover. **E on a lectern** takes the book out into a reader (← → turn the pages, Esc puts it back). **E at the desk adds your own**: give it a title and pick photos of its pages — while the game runs from `python3 dev_server.py` they are uploaded into `books/<name>/` and the book appears on the wall at once; commit the `books/` folder and it is on the public site for everyone. (The offline single-file copy shows the shelves but cannot load books.)
+
+## A thousand horses
+
+Dictated through the bug box. **One thousand horses** live on home island — forty herds of twenty-five in eight coats, every one a set of instanced parts so the whole herd costs nine draw calls. They graze, trot between grazing spots the herd leaders pick, stay off water, cliffs and buildings, and **bolt** when you come within twelve metres. Walk the hills behind the house or fly over the island to see them.
+
+## Alliance Airport
+
+Dictated through the bug box. East of the Alliance airstrip (**Alliance Airport** on the harbor map, or the monorail kiosk by the terminal): a terminal with a glass front, check-in desk, benches and a departures board, a control tower with a beacon, and a 300 m apron with **eighty transport planes** in eight rows, each with a boarding ramp. **Two Alliance Hercules** transports by the terminal **fly** (E boards; Space throttles, S lifts off down the airstrip; R puts one back). **People**: rangers in the four fleets' colours walk the terminal, the apron and the ring road between the quarters, and **boarding parties** file up a transport's ramp, vanish inside and come back out all day.
+
+## The ginormous watchtower
+
+Dictated through the bug box. On the Mammoth mountain (around −1900, 150 — **The Watchtower** on the harbor map, the monorail, or the new road up from the ring road): a 96 m shelf at 90 m with a **40 m tower**, a **railed switchback ramp** that winds up three of its sides — the car, the motorcycle and your feet all use it, and the railings are solid so nothing goes over — corner landings, a bridge onto the deck, a **garage** at the foot, and on the **top deck** a lookout railing, a searchlight, a flag and a **cabin with four bunks** (E on a bunk rests you to full hearts), a table and windows. Helicopters can land on the deck.
+
+## Mammoth City
+
+Dictated through the bug box. A hilltop district on the north-east of Mammoth Isle (around −1250, 640 — **Mammoth City** on the harbor map, the monorail kiosk, or the new road up from the village): a street grid with **eight skyscrapers** (8–20 floors), each with a **glass lift on its south face** that stops at **every floor** — **E rides up a floor, R rides down** — with offices, lobbies and, in the **Mammoth Grand Hotel**, a room on every floor. **The First Bank of Mammoth** has a teller and a **vault** that opens for anyone holding twenty coins (two mega bombs inside). **Pebble's Pizza**: **E at the counter** takes a **delivery job** — a random village house is picked, the HUD arrow points to it, the **pizza motorcycle** waits outside — and **E at the door** delivers: ten coins, fifteen if you make it inside a minute; ten deliveries earn a mega bomb. **Every floor is a different room** — offices, meeting rooms, gyms, cafes, apartments, storerooms, arcades, roof gardens (the hotel has a bedroom on every floor; the lift tells you what the floor is). **Eight cars with drivers** loop the streets and stop if you step in front of them. People stroll the sidewalks. Coins, deliveries and the vault are saved.
+
+## Jungle Islands
+
+From the hand-drawn "Jungle Islands" map. Four isles buried in jungle just south of Boss Island (around 150, 3180 — **Jungle Islands** on the harbor map, or the monorail kiosk on Station Isle). **The SAC castle** on Castle Isle: walls with corner towers, a keep with a **helipad and helicopter** on top (a long ramp up the west face), a **prison cell** with three pups, and a **portcullis** that only opens with **the key to the castle — on the altar of the temple** on the south-west islet (steps up its east face). **The bomb blowing-up station** on Station Isle is a bunker whose door needs **the station key from the pyramid tent** by the second helipad; inside, **the plunger** sets off every bomb on the islands' bridges in a chain (once a minute; the first push pays two mega bombs). Also: a graveyard of fourteen crosses, a lighthouse, a watchtower on Tower Isle, eight jungle hounds, death traps in the trees, and portal islets to **Boss Island, the Dungeon Islands, the Killer Islands, the haunted castle and home**. Progress is saved.
+
+## The Blue Angels, stowed gangways and faster ships
+
+Every navy carrier (DDS Pebble Bay, Bramble, Verdant) carries two **Blue Angels** — navy fighter jets in blue with yellow tails, lashed to the deck: walk up (E), throttle with Space and lift off with S straight along the deck, like the battle plane, and R puts a jet back on its carrier wherever she is. The subs' and carriers' **boarding gangways stow** while a ship is under way (they lift out of the water and come back when she stops), so nothing drags alongside. **Subs do 30 m/s submerged / 22 surfaced and carriers 28 m/s** (they were 18/14 and 16).
+
+## Dungeon Islands
+
+From the hand-drawn "Dungeon Islands" map (D = dungeon, SD = super dungeon). Three isles in a north–south chain far to the south-east (around 1800, 2450 — **Dungeon Islands** on the harbor map, or the monorail kiosk on Gatehouse Isle), joined by suspension bridges whose decks carry **bombs and death traps** (the Killer Islands kind — shoot them from range or run). **Hounds** patrol every isle, and twelve more sleep in the **kennels** on Kennel Isle and bolt out when you come near; a watchtower overlooks the yard. **Helipads** on the north and south isles each hold a flyable **helicopter** (E boards; R puts it back on its pad). Each **gatehouse** has a stair down into a **dungeon**: guards (bombs, cannons and your gun hurt them), caged pups to free (E — they join your army), and a treasure chest in the last room (a mega bomb for the jet; the guards must be down first). The **super dungeon** on Keeper's Isle has three rooms, more guards, the **Dungeon Keeper** (a big ghost, twelve hits) and a three-mega-bomb hoard. Side bridges lead to portal islets — **Castle Island** (the haunted castle) and the **Killer Islands** — and the islet off the south tip has the **portal home**. Progress (freed pups, chests, dead guards) is saved.
+
 ## Boss Island — the Super Prison
 
 Built from the hand-drawn map: an oval rock island far to the south (harbor map → Boss Island, or the monorail's Boss Island station). From the pier a road climbs to a walled prison compound ringed by **eight gun towers** with sweeping searchlights — they shell you on sight — with four barred **cell blocks** of captives, the **Super Armed Castle** ("the SAC") in the middle with its own cannon towers and a keep, a **military base** in the south-east corner (fortress, two bunkers with turrets, crates), three **forts flying the Warden's flag**, ghosts and zombies on the yards, and the **Boss cave** in the western hill where Drizzer the Warden sleeps.
@@ -368,6 +419,17 @@ The Gnardogs have vehicles now, and they are not friendly. A **war camp** beside
 
 - **Raids.** A few minutes into a visit to the home island, war horns sound and two cutters ferry four riders across the strait (the route skirts the north coast) to land on the **north beach** by the Alliance Bridge, with two wings overhead. The riders hunt you for about two minutes, then fall back to the boats. Raids repeat every six minutes while you are on the home island; the HUD shows the countdown, how many are hunting you and your wreck count.
 - **Wrecking them.** Jet bombs, battleship shells, the fleets' tanks and planes, your custom gun (plasma and rockets outright, bullets with persistence) and your battle car's weapons all damage them; riders take six hits, cutters ten, wings three. Wrecks burn out and the camp rebuilds them a minute and a half later. In the Final Battle every rider and wing piles in with the raiders, so the pledged fleets have more to shoot at.
+- **Pebble Heights, the mega-city** (`assets/mission/mega-city.js`; Mammoth Isle grew a 900×650 south lobe for it, at −1600,1325, harbor map 🌆): a river runs through the new land to the sea with a road bridge over it; a 16-block street grid west of the river holds **a hundred houses you can walk into** (door, two rooms, a bed and a table); downtown east of the river has **twenty skyscrapers** — a lobby door, a glass lift on the south face (E up a floor, R down) and a different kind of room on every floor. **Sixty people** walk the pavements and **seventeen cars and motorcycles** drive the blocks (they brake for you). **Four banks** — E at a vault cracks it in 3 s, then the alarm brings four **police cruisers** from the station that chase you along the roads and shoot; the red **getaway car** waits outside the first bank; get 220 m clear (or out of the city) and the loot is yours, get knocked down and it's gone. **Four pizza places** on the north strip give paid delivery jobs (beacon on the house; two more pizza motorcycles). The **park** on the south strip has seventy trees, benches, a pond, and two playgrounds with a slide you can climb; the **river ferry** shuttles between two jetties (walk down the ramp and step aboard; it carries you).
+- **Thornwall, the stronghold** (`assets/mission/stronghold.js`, west side of Alliance Isle at 1010,−805, its gate on the pier road; harbor map 🏰): a 200×170 crenellated curtain wall with four corner towers and a gate, a ramp up to the wall walk and **six cannons** you can man (E) and fire (click / F). Inside, the five-floor mansion: a switchback ramp with treads climbs the atrium (even floors on the north side, odd on the south), four themed rooms per floor — **friends to greet** (E; ten of them, the Duke on top), **guns to collect** (pistol, rifle, shotgun, blaster, hand cannon — click / F fires), an **armory with swords and spears** (E takes one; click / F swings), **spider rooms**, giant spiders and the Broodmother's den (floor 5).  A bomber helicopter waits on the roof pad (B drops, land to rearm) and a Hawk fighter in the west court.
+- **Fort Pebble, the Alliance army base** (`assets/mission/army-base.js`, on Alliance Isle's south-west pine belt at 779,−381; harbor map 🪖): a fenced compound with HQ, barracks, fuel tanks, sandbags and walking guards; **four flak guns** on the corners you can man (E) and fire (click / F); **four Hawk fighters** on the apron (E boards, take off west along the lane stripes, jet controls); **two bomber helicopters** on pads (E boards, B drops bombs, land on the base to rearm).
+- **Landing assist: L** in any plane once airborne — throttle off, a steady glide, a flare at the bottom and brakes after touchdown; steer with A/D, L cancels. With the assist on, touchdowns are forgiving (any sensible speed and attitude counts as a landing); manual landings keep the usual window.
+- **Yellow impact rings** for the battleship's shells and the submarines' missiles mark exactly where the next salvo lands.
+- **Hover cars** from the Motor Armory skim the water. The pizza delivery house carries a yellow beacon while a job is on. Library books can be **told** (🎤 dictate or type a story) and the reader **reads them aloud** (🔊).
+- **The camera respects walls everywhere now.** Inside a house, hut, tower or cabin the chase camera stays in the room with you (it pulls in short of the wall behind you); outside, it never pokes through a wall into a room. Doorways still give a clear line through.
+- **Autopilot: N** in any plane once airborne — holds your heading, height and throttle so you can look around and shoot; touch the stick to steer through it, N again switches it off. **B drops a bomb** in the jet and the Gunship (F still works). The battle plane's **gun hits dent the ground** — a scorch on the slope wherever a burst lands.
+- **Helicopter turbo: hold X** — four times the forward speed and double the climb in any helicopter; let go to slow down and land.
+- **Heart Tonic is on T now** (it was 8, which the Gunship took over): press T anywhere to restore every heart. The cloak stays on 9 and the cell on 0.
+- **Bombs work on them.** Jet, Gunship and submarine bombs, battleship shells, the fleets' guns, your custom gun's plasma and rockets and the battle car's weapons all hurt Gnardogs now: four points of health each, three per bomb blast, and a Gnardog at zero drops where it stands for twenty seconds before it gets up groggy and calm. That goes for the wild pack by the home camp and the relocated packs on the homeland as well as raiders, riders and the Warden.
 - **Ferocious.** Battle raiders now break off for you from twelve metres, close at a run, pounce the last stretch and bite every second. The wild pack at the camp west of home stays calm until provoked: shoot or bomb near them and the pack goes into a rage for half a minute — seven-metre-a-second charges, lunges and bites, eyes blazing — unless you vanish (Catnip Cloak / Ghost power).
 
 ## Godzilla and the burrow
@@ -411,6 +473,8 @@ Progress saves automatically (`localStorage` key `dogdash2.progress.v1`). To sta
 ## Playability checks
 
 Four headless-Chrome checks guard against playability regressions, and all read the built `PLAY-PEBBLE-COVE.html`:
+
+`python3 tests/bug_reporter_check.py` starts `dev_server.py` on port 8765, opens the 🐞 box from a headless page, sends a report and checks the filed `report.md` and a non-blank `screenshot.jpg`.
 
 - `python3 tests/playthrough_browser.py` floods outward from every harbor-map arrival point with the game's real walking and swimming code and confirms each objective can be reached, then soaks the real frame loop in every destination and vehicle, checks that enemies and lava hurt, and checks every knock-out checkpoint.
 - `python3 tests/bots_browser.py` has scripted players press real keys through the live loop: walking into the pyramid trap, stealing the cloak, flying the helicopter to the mesa, clearing the Sky World, chasing the truck on the ATV, freeing all twenty Red Planet dogs, winning the Final Battle, and boarding, sailing, leaving and re-boarding the cruise ship from the water.

@@ -58,7 +58,7 @@ box('Flagpole',CHOP.x,y0+6,CHOP.z+8,.16,12,.16,dark);box('Chop Shop flag',CHOP.x
 var apronZ=shop.cz+shop.d/2+16;
 var BAYS=[0,1,2,3,4,5].map(function(i){var row=Math.floor(i/3),col=i%3;return {x:shop.cx-14+col*14,z:apronZ+row*13,theta:0};});
 var marks=[];BAYS.forEach(function(b){var w=7,d=10;marks.push({x:b.x-w/2,y:y0+.12,z:b.z,sx:.15,sy:.02,sz:d});marks.push({x:b.x+w/2,y:y0+.12,z:b.z,sx:.15,sy:.02,sz:d});marks.push({x:b.x,y:y0+.12,z:b.z-d/2,sx:w,sy:.02,sz:.15});marks.push({x:b.x,y:y0+.12,z:b.z+d/2,sx:w,sy:.02,sz:.15});});
-K.instanced('Chop Shop bay markings',new T.BoxGeometry(1,1,1),white,marks).frustumCulled=false;
+K.instanced('Chop Shop bay markings',new T.BoxGeometry(1,1,1),white,marks);
 window.createHarborSign(c,'GARAGE · walk up to any car and press E to drive it',shop.cx-14,apronZ+22,{width:6});
 // ── Styles, wheels and designs: defaults, browser memory. ──
 var STYLE={roadster:{l:3.8,w:1.85,h:.62,y:.78,wr:.46,maxSpeed:34,accel:17},muscle:{l:4.3,w:2.05,h:.78,y:.92,wr:.52,maxSpeed:29,accel:14},offroad:{l:4.0,w:2.2,h:1.0,y:1.18,wr:.6,maxSpeed:25,accel:12},lowrider:{l:4.15,w:2.0,h:.55,y:.5,wr:.42,maxSpeed:23,accel:11},supercar:{l:4.0,w:1.95,h:.58,y:.68,wr:.46,maxSpeed:38,accel:19}};
