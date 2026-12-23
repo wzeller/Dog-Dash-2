@@ -10322,7 +10322,7 @@ return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBo
       } else if(P.mode==='plane'){
         var craft=P.vehicle.obj;craft.group.updateMatrixWorld();p.copy(craft.group.localToWorld(craft.companionSeat.clone()));pebble.group.scale.setScalar(.35);pebble.group.rotation.copy(craft.group.rotation);
       } else if(P.mode==='boat'){
-        boat.group.updateMatrixWorld();p.copy(boat.group.localToWorld(boat.companionSeat.clone()));pebble.group.scale.setScalar(.48);pebble.group.rotation.copy(boat.group.rotation);
+        var bobj=P.vehicle&&P.vehicle.obj&&P.vehicle.obj.group?P.vehicle.obj:boat,bseat=bobj.companionSeat||boat.companionSeat;bobj.group.updateMatrixWorld();p.copy(bobj.group.localToWorld(bseat.clone()));pebble.group.scale.setScalar(.48);pebble.group.rotation.copy(bobj.group.rotation);   /* Pebble rides whichever boat you are in (the fire boat, the dungeon boat), not only the Cove Runner */
       } else {
         pebble.group.scale.setScalar(1);pebble.group.rotation.x=0;pebble.group.rotation.z=0;
         if(P.mode==='foot') movePebble(P.x,P.z,dist>12?10:5.8,dt,3.8);
