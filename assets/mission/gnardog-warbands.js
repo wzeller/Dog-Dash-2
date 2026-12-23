@@ -28,8 +28,12 @@ function buildWing(){var g=new T.Group();g.rotation.order='YZX';box('Wing body',
   return {group:g,dogs:[rider],muzzle:new T.Vector3(1.4,-.1,0)};}
 // ── Units ──
 function spawn(kind,i){var m=kind==='rider'?buildRider():kind==='boat'?buildBoat():buildWing(),u={kind:kind,m:m,hp:kind==='rider'?6:kind==='boat'?10:3,maxHp:kind==='rider'?6:kind==='boat'?10:3,x:0,z:0,y:0,theta:0,speed:0,phase:i*1.3,state:'patrol',cool:2+i,wreck:0,respawnAt:0,index:i,alive:true};
-  home(u);m.group.position.set(u.x,u.y,u.z);m.group.rotation.set(0,u.theta,0);c.scene.add(m.group);units.push(u);return u;}
-function home(u){if(u.kind==='rider'){var y=W.yard[u.index%W.yard.length];u.x=y.x;u.z=y.z;u.theta=-Math.PI/2;u.y=c.terrainH(u.x,u.z);u.ring=Math.random()*Math.PI*2;}
+  home(u);m.group.position.set(u.x,u.y,u.z);m.group.rotation.set(0,u.theta,0);c.scene.add(m.group);units.push(u);
+  /* every rider and cutter can be taken over (a request): a hidden ranger pilot; the crew stops while you drive and carries on from wherever you leave it */
+  var CR=c.citadelRef&&c.citadelRef();if(CR&&kind==='rider'){var key='warband_rider_'+i,pil=CR.ranger(.45,.6,1.3,.45);m.group.add(pil.group);m.wheels.forEach(function(w){w.userData.restHeight=.6;});c.V[key]={kind:'buggy',gun:'tracer',obj:{group:m.group,wheels:m.wheels,pilot:pil.group,parts:{},companionSeat:new T.Vector3(-.9,1.9,-.4),cockpitEye:new T.Vector3(.4,2.0,.45),cockpitFP:true,maxSpeed:26,accel:12,hover:false},theta:u.theta,v:0,name:'Fang Rider '+(i+1),enterR:5,springY:u.y,springV:0,locked:false};u.key=key;}
+  else if(CR&&kind==='boat'){var bkey='warband_cutter_'+i,bpil=CR.ranger(.55,-1.2,1.5,0);m.group.add(bpil.group);c.V[bkey]={kind:'ship',gun:'tracer',obj:{group:m.group,pilot:bpil.group,cockpitEye:new T.Vector3(-1,3.2,0),companionSeat:new T.Vector3(-3,1.6,0),companionScale:.55,camDist:16,camLift:2,drive:CR.shipDrive(m.group,bkey,30),moor:function(){},exitSpot:function(){var r=c.fwd(c.V[bkey].theta-Math.PI/2),q=m.group.position;return {x:q.x+r.x*3,y:q.y-.9,z:q.z+r.z*3};}},theta:u.theta,v:0,name:'Fang Cutter '+(i+1),enterR:7};u.key=bkey;}
+  return u;}
+function home(u){if(u.key&&c.citadelRef)c.citadelRef().lockKey(u.key,false);if(u.kind==='rider'){var y=W.yard[u.index%W.yard.length];u.x=y.x;u.z=y.z;u.theta=-Math.PI/2;u.y=c.terrainH(u.x,u.z);u.ring=Math.random()*Math.PI*2;}
   else if(u.kind==='boat'){var mo=W.mooring[u.index%W.mooring.length];u.x=mo.x;u.z=mo.z;u.theta=Math.PI/2;u.y=.3;u.phase=Math.random()*Math.PI*2;}
   else{u.phase=u.index*2.1;u.x=H.x+Math.cos(u.phase)*(H.rx*.7);u.z=H.z+Math.sin(u.phase)*(H.rz*.7);u.y=c.terrainH(u.x,u.z)+55;u.theta=u.phase+Math.PI/2;}
   u.state='patrol';u.hp=u.maxHp;u.alive=true;u.wreck=0;u.m.group.visible=true;u.m.group.rotation.set(0,u.theta,0);}
@@ -50,7 +54,7 @@ function stepBolts(dt){bolts.forEach(function(b){if(!b.live)return;b.vel.y-=5*dt
   puffs.forEach(function(b){if(!b.live)return;b.t+=dt;b.mesh.scale.setScalar(Math.max(.1,b.r*(.4+b.t*2.4)));b.mesh.material.opacity=Math.max(0,.9-b.t*2);if(b.t>.45){b.live=false;b.mesh.visible=false;}});}
 // ── Damage from the world: bombs, shells, bullets, the fleets' guns ──
 function hurt(u,n){if(!u.alive)return;u.hp-=n;u.flash=.3;if(u.hp<=0)wreck(u);}
-function wreck(u){u.alive=false;u.state='wreck';u.wreck=20;u.respawnAt=c.clock()+90;kills++;puff(u.m.group.position.clone(),u.kind==='boat'?3:2);c.bomb&&c.demolish&&c.demolish({x:u.x,y:u.y,z:u.z},1);c.message('💥 '+({rider:'Fang Rider',boat:'Fang Cutter',wing:'Howler Wing'})[u.kind]+' wrecked! ('+kills+' warband kills)',2200);c.chime();}
+function wreck(u){if(u.key&&c.citadelRef)c.citadelRef().lockKey(u.key,true);u.alive=false;u.state='wreck';u.wreck=20;u.respawnAt=c.clock()+90;kills++;puff(u.m.group.position.clone(),u.kind==='boat'?3:2);c.bomb&&c.demolish&&c.demolish({x:u.x,y:u.y,z:u.z},1);c.message('💥 '+({rider:'Fang Rider',boat:'Fang Cutter',wing:'Howler Wing'})[u.kind]+' wrecked! ('+kills+' warband kills)',2200);c.chime();}
 function bomb(p,r){var any=false;units.forEach(function(u){if(!u.alive)return;var d=Math.hypot(p.x-u.x,p.z-u.z);if(d<r+2.5&&Math.abs((p.y||u.y)-u.y)<(u.kind==='wing'?8:14)){hurt(u,r>=4?6:r>=2?3:1);any=true;}});return any;}
 // ── Raids ──
 function startRaid(){if(raid)return;raid={t:0,landed:false,boats:[],riders:[],wings:[]};var nb=0;units.forEach(function(u){if(u.kind==='boat'&&u.alive&&nb<2){u.state='sortie';u.leg=0;u.cargo=[];raid.boats.push(u);nb++;}});
@@ -68,6 +72,7 @@ function update(dt){var now=c.clock(),pp=playerPos(),nearHome=Math.hypot((P.x-H.
   units.forEach(function(u){var g=u.m.group;u.cool-=dt;if(u.flash>0){u.flash-=dt;}
     if(u.state==='wreck'){u.wreck-=dt;g.rotation.z=Math.max(-1.2,g.rotation.z-dt*2);if(u.kind==='wing'){u.y=Math.max(c.terrainH(u.x,u.z)+.5,u.y-14*dt);g.position.y=u.y;}if(u.wreck<=0)g.visible=false;if(now>=u.respawnAt)home(u);if(!g.visible)return;g.rotation.y=u.theta;return;}
     if(u.state==='aboard'){return;}
+    if(u.key&&P.vehicle===c.V[u.key]){if(!u.ridden){u.ridden=true;u.state='patrol';}return;}if(u.ridden){u.ridden=false;u.x=g.position.x;u.z=g.position.z;u.theta=g.rotation.y;u.y=g.position.y;}   /* yours while you drive it; the crew carries on from there */
     var d=Math.hypot(pp.x-u.x,pp.z-u.z);
     if(u.kind==='rider'){
       if(u.state==='patrol'){u.ring+=dt*9/70;var tx=H.roads[0][0]+Math.cos(u.ring)*0,tz=0;var road=H.roads,k=Math.floor((u.ring/(Math.PI*2))*(road.length-1))%(road.length-1),a=road[k],b=road[k+1],t=(u.ring/(Math.PI*2))*(road.length-1)-k;tx=a[0]+(b[0]-a[0])*t;tz=a[1]+(b[1]-a[1])*t;steer(u,tx,tz,9,dt,1.6);

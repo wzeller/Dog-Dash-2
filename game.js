@@ -2125,7 +2125,7 @@
       var has=COLLIDERS.some(function(c){if(c.frame)return false;var ccx=(c.x1+c.x2)/2,ccz=(c.z1+c.z2)/2;return ccx>box.min.x-.5&&ccx<box.max.x+.5&&ccz>box.min.z-.5&&ccz<box.max.z+.5&&c.y2>box.min.y&&c.y1<box.max.y;});
       if(has)return;COLLIDERS.push({x1:box.min.x,x2:box.max.x,y1:box.min.y,y2:box.max.y,z1:box.min.z,z2:box.max.z});if(sy<3.5&&sx<10&&sz<10){var top=box.max.y;PLATFORMS.push({x1:box.min.x,x2:box.max.x,z1:box.min.z,z2:box.max.z,yAt:function(){return top;}});}n++;});return n;}
 
-  var expeditions=window.createExpeditions({THREE:THREE,scene:scene,P:P,terrainH:terrainH,fbm:fbm,home:home,rescue:rescue,wild:wild,adventure:adventure,pebble:pebble,
+  var expeditions=window.createExpeditions({THREE:THREE,scene:scene,P:P,exitVehicle:exitVehicle,terrainH:terrainH,fbm:fbm,home:home,rescue:rescue,wild:wild,adventure:adventure,pebble:pebble,
     env:env,player:player,platforms:PLATFORMS,buildRanger:buildRanger,buildGnardog:buildGnardog,V:V,teleportTo:teleportTo,
     message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,bounceOff:bounceOff,HOME:HOME,platformY:platformY,buildDogModel:buildDogModel,dogMode:isDog,avatar:AVATAR,demolish:demolish,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return fwd(cam.yaw);},pitch:function(){return view.fp?-cam.pitch:0;},clock:function(){return now;},
     clearInput:function(){keys={};pressed={};},input:function(){return keys;},fwd:fwd,waveH:waveH,
