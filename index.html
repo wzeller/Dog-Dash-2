@@ -254,11 +254,21 @@
   <h2 id="harbor-title">Choose your next adventure</h2>
   <p>Every destination is open. Explore, help out, or return later. Your progress stays with you.</p>
   <p style="margin:0 0 10px"><button id="avatar-open" type="button" style="padding:7px 14px;border-radius:8px;border:1px solid #ffd27a;background:#4a3a1a;color:#ffe9b0;cursor:pointer;font-weight:600">🎨 Design your avatar · play as the ranger or as Pebble (dog mode)</button></p>
+  <p style="margin:0 0 10px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px"><input id="map-guide" type="checkbox"> <span>🧭 <b>Just point the way</b> — pick a place and a light beam and the compass arrow lead you there while you fly or drive yourself</span></label></p>
   <p style="margin:0 0 10px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px"><input id="gun-free" type="checkbox"> <span>Gun-free mode — the ranger/dog won't carry or fire a personal weapon on foot. Vehicles and planes can still fire.</span></label></p>
 <div id="campaign-panel" style="margin:0 0 14px;padding:12px 14px;border:1px solid #ffd27a80;border-radius:12px;background:#1a2a30"><strong style="font-family:Kanit,sans-serif;text-transform:uppercase;letter-spacing:.06em">Campaign · Oogalopolis</strong><p id="campaign-objective" style="margin:6px 0 8px"></p><div id="campaign-line" style="font-size:12px;line-height:1.9"></div><p style="margin:8px 0 0"><button id="campaign-mode" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #86cdbd;background:#245c55;color:#fff;cursor:pointer">Switch to Free roam</button> <span style="opacity:.8">Island missions and the five planets of Oogalopolis unlock in turn; vehicles unlock as you go. Free roam opens everything.</span></p></div>
 <canvas id="harbor-map-canvas" width="760" height="420"></canvas>
 <p id="harbor-map-hover">Hover a dot for its name · click to travel there · red = you</p>
 <div class="island-choices">
+    <p style="margin:12px 0 4px;font-weight:800;font-size:15px">✨ New places <span style="font-weight:400;font-size:12px;opacity:.8">— a button takes you there; 🧭 beside it points the way with a light beam instead</span></p>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+      <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="libcastle" style="flex:1;border:2px solid #ffd27a"><strong>🏰 The Library Castle</strong><span>Colossus Isle, beside the Ginormous Library · armory keep, cannons, army yard — and the lift goes DOWN to a dungeon with an underground escape river and a boat</span></button><button data-guide="libcastle" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
+      <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="keep" style="flex:1;border:2px solid #ffd27a"><strong>🏯 Stormkeep</strong><span>Colossus Isle, just south of the Spire · giant castle: five floors, your own army, cannons and catapults, the sky bridge, dragons to befriend</span></button><button data-guide="keep" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
+      <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="outpost" style="flex:1"><strong>🗼 Hilltop Outpost &amp; the Spire</strong><span>Colossus Isle · the ginormous watchtower ramp, the 150 m Spire, bombers, trucks and tanks that fire</span></button><button data-guide="outpost" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
+      <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="mega" style="flex:1"><strong>🌆 Pebble Heights</strong><span>The mega-city · 100 houses, 20 towers, banks to rob, police, the rally, the mansion, the archery range, river boats</span></button><button data-guide="mega" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
+      <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="hold" style="flex:1"><strong>🏰 Thornwall</strong><span>Alliance Isle · the stronghold: five floors, weapons, catapults, the final battle against the gnardog war camp</span></button><button data-guide="hold" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
+      <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="army" style="flex:1"><strong>🪖 Fort Pebble</strong><span>Alliance Isle · the army base: transports, squads, the airfield</span></button><button data-guide="army" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
+    </div>
     <button data-trip="fortress"><strong>Bastion Island</strong><span>Cross the bridge · Explore the stronghold</span></button>
 <button data-trip="tree"><strong>The Golden Door</strong><span>A haunted castle · Find your escape</span></button>
 <button data-trip="homeland"><strong>Gnardog Reach</strong><span>A huge homeland · Explore freely</span></button>
@@ -416,6 +426,19 @@
 <script src="assets/mission/army-base.js"></script>
 <script src="assets/mission/stronghold.js"></script>
 <script src="assets/mission/mega-city.js"></script>
+<script src="assets/mission/car-factory.js"></script>
+<script src="assets/mission/outpost.js"></script>
+<script src="assets/mission/giant-castle.js"></script>
+<script src="assets/mission/library-castle.js"></script>
+<script src="assets/mission/vehicle-guns.js"></script>
+<script src="assets/mission/archery.js"></script>
+<script src="assets/mission/rally.js"></script>
+<script src="assets/mission/mansion.js"></script>
+<script src="assets/mission/wild-creatures.js"></script>
+<script src="assets/mission/car-portals.js"></script>
+<script src="assets/mission/wildfire.js"></script>
+<script src="assets/mission/auto-drive.js"></script>
+<script src="assets/mission/river-boats.js"></script>
 <script src="assets/mission/home-horses.js"></script>
 <script src="assets/mission/colossus-library.js"></script>
 <script src="assets/dev/bug-reporter.js"></script>

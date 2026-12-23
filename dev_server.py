@@ -30,6 +30,48 @@ def run_agent(rel):
         done = (root / 'bugs' / 'done' / folder.name)
         print('🤖 agent finished', rel, '→', 'bugs/done' if done.exists() else 'still in inbox (see agent.log)', flush=True)
 
+def status_digest():
+    """What the game's work looks like right now, from the bug box's own folders and the docs."""
+    def titles(folder, n):
+        items = sorted((root / 'bugs' / folder).glob('*/report.md'), key=lambda f: f.stat().st_mtime, reverse=True)[:n]
+        out = []
+        for f in items:
+            lines = f.read_text().split('\n')
+            ask = lines[2].strip() if len(lines) > 2 else f.parent.name
+            fix = ''
+            if '## Fix' in f.read_text():
+                fix = f.read_text().split('## Fix', 1)[1].strip().split('\n')[1:2]
+                fix = fix[0].strip() if fix else ''
+            out.append((f.parent.name[:15], ask[:160], fix[:220]))
+        return out
+    inbox = list((root / 'bugs' / 'inbox').glob('*/report.md'))
+    done = titles('done', 6); queued = titles('requests', 10)
+    d = ['Open reports waiting: %d.' % len(inbox), 'Finished recently (%d in all):' % len(list((root / 'bugs' / 'done').glob('*/report.md')))]
+    for when, ask, fix in done: d.append('- [%s] asked: %s -> %s' % (when, ask, fix or 'done'))
+    d.append('Queued requests (%d):' % len(queued))
+    for when, ask, fix in queued: d.append('- [%s] %s' % (when, ask))
+    readme = (root / 'README.md').read_text()
+    feats = [l.strip('- ').split('**')[1] for l in readme.split('\n') if l.startswith('- **')][:14]
+    d.append('Things in the game now include: ' + ', '.join(feats) + '.')
+    return '\n'.join(d)
+
+def answer_question(question):
+    """Answer a dictated status question. Claude Code writes the reply when it is installed; otherwise a plain digest answers."""
+    digest = status_digest()
+    if not question: return 'Ask me something about the game, like what is finished, what is being worked on, or what is in the queue.'
+    try:
+        prompt = ('You are the Dog Dash 2 build assistant answering a child\'s spoken question out loud. Answer in at most four short, '
+                  'friendly sentences, plain words, no lists or markdown, nothing that is not in the status below. If the question is a new '
+                  'feature idea, say it should be sent as a bug report so it gets queued.\n\nSTATUS:\n' + digest + '\n\nQUESTION: ' + question)
+        r = subprocess.run(['claude', '-p', prompt, '--permission-mode', 'plan', '--max-turns', '1'], capture_output=True, text=True, timeout=75, cwd=str(root))
+        text = (r.stdout or '').strip()
+        if r.returncode == 0 and text: return text[:900]
+    except Exception as e:
+        print('ask: claude unavailable, answering from the digest:', e, flush=True)
+    inbox = len(list((root / 'bugs' / 'inbox').glob('*/report.md'))); queued = len(list((root / 'bugs' / 'requests').glob('*/report.md')))
+    recent = status_digest().split('Finished recently', 1)[1].split('Queued', 1)[0].strip().split('\n')[1:3]
+    return ('Right now there are %d open reports and %d requests in the queue. ' % (inbox, queued)) + ' '.join(l.strip('- ') for l in recent)
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         # never let the browser cache the game file: a stale copy of a broken build looked like a dead blue screen
@@ -41,6 +83,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not self.path.startswith('/api/'): return
         super().log_message(fmt, *args)
     def do_POST(self):
+        if self.path == '/api/ask':
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0)) or 0) or b'{}')
+                answer = answer_question((body.get('question') or '').strip())
+            except Exception as e:
+                self.send_response(500); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(json.dumps({'error': str(e)}).encode()); return
+            self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(json.dumps({'answer': answer}).encode()); return
         if self.path == '/api/book':
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0)) or 0) or b'{}')

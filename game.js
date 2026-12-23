@@ -175,8 +175,8 @@
     var b=RETURN_BRIDGE,t=clamp((x-b.x1)/(b.x2-b.x1),0,1);
     return lerp(terrainH(b.x1,b.z),terrainH(b.x2,b.z),t)+Math.sin(t*Math.PI)*3;
   }
-  function drivingH(x,z){
-    if(expeditions&&expeditions.driveH){var deck=expeditions.driveH(x,z);if(deck!==null&&deck!==undefined)return deck;}
+  function drivingH(x,z,y){
+    if(expeditions&&expeditions.driveH){var deck=expeditions.driveH(x,z,y);if(deck!==null&&deck!==undefined)return deck;}
     if(expeditions&&expeditions.fortress&&x>=180&&x<=545&&Math.abs(z-40)<=6.5)return Math.max(terrainH(x,z),expeditions.fortress.bridgeY(x));
     var b=RETURN_BRIDGE,h=terrainH(x,z);
     return x>=b.x1&&x<=b.x2&&Math.abs(z-b.z)<=b.width/2?Math.max(h,bridgeHeight(x)):h;
@@ -198,6 +198,11 @@
   renderer.toneMappingExposure = 0.95;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
 
+  // Static scenery is most of the world's ~32,000 objects: skip recomposing an object's matrix (and its world matrix) when its
+  // position, rotation and scale haven't changed since the last frame. Movers still update; children of moved parents are forced.
+  (function(){var O=THREE.Object3D.prototype,orig=O.updateMatrix;O.updateMatrix=function(){var p=this.position,q=this.quaternion,s=this.scale,c=this.__lastTRS;
+    if(c&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q._x&&c[4]===q._y&&c[5]===q._z&&c[6]===q._w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z)return;
+    if(!c)c=this.__lastTRS=new Float64Array(10);c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q._x;c[4]=q._y;c[5]=q._z;c[6]=q._w;c[7]=s.x;c[8]=s.y;c[9]=s.z;orig.call(this);};})();
   var scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(PAL.fog, 0.0016);
   var camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 900);
@@ -725,6 +730,16 @@
   function demolishable(o){var n=o.name||'';if(!n||!DEMOLISH_OK.test(n)||DEMOLISH_KEEP.test(n)||o.userData.keep)return false;if(o===player.group)return false;for(var k in V)if(V[k]&&V[k].obj&&(V[k].obj.group===o||V[k].obj.group.parent===o))return false;return true;}
   // gun hits and small blasts dent the ground too: a scorch tilted to the slope, sized by the hit
   window.scorchGround=function(p,r){var ground=terrainH(p.x,p.z);if(ground<.2)return;var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.08,p.z);sc.scale.setScalar(Math.max(1,r));var gn=new THREE.Vector3(-(terrainH(p.x+1,p.z)-terrainH(p.x-1,p.z))/2,1,-(terrainH(p.x,p.z+1)-terrainH(p.x,p.z-1))/2).normalize();sc.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),gn);};
+  // The camera's far plane is 900 m and the fog swallows everything well before that, so a scene-level group whose origin is more
+  // than 2 km away cannot be seen: hiding it skips its whole subtree in the render and shadow passes (a third of the world from
+  // the home base, nine tenths from the far islands). Only groups the culler hid itself are shown again, so a module that hides
+  // something on purpose keeps it hidden.
+  var FAR_CULL2=2000*2000,cullFrames=0;
+  function cullFar(){if(++cullFrames<8)return;   /* the first frames draw everything once so every geometry is uploaded; culling from the start made arrivals hitch */
+    var cx=camera.position.x,cz=camera.position.z,ch=scene.children;for(var i=0;i<ch.length;i++){var o=ch[i];if(!o.isGroup||o.children.length===0||o===player.group)continue;
+      // a group holding a light is never hidden: the light count is baked into every shader, so hiding one recompiles them all (a one-second hitch)
+      if(o.__hasLight===undefined){o.__hasLight=false;o.traverse(function(x){if(x.isLight)o.__hasLight=true;});}if(o.__hasLight)continue;
+      var dx=o.position.x-cx,dz=o.position.z-cz,far=dx*dx+dz*dz>FAR_CULL2;if(far){if(o.visible){o.visible=false;o.__farCulled=true;}}else if(o.__farCulled){o.__farCulled=false;o.visible=true;}}}
   function demolish(p,r){var n=0,tmp=new THREE.Vector3(),box=new THREE.Box3();
     scene.children.forEach(function(o){
       if(!o.visible)return;
@@ -1198,12 +1213,12 @@
     else v.v *= Math.max(0, 1 - 0.9 * dt);
     if (keys.Space) v.v *= Math.max(0, 1 - 4 * dt);
     var f = fwd(v.theta);
-    var th = drivingH(g.position.x, g.position.z);
+    var th = drivingH(g.position.x, g.position.z, g.position.y);
     if (v.obj.hover) th = Math.max(th, waveH(g.position.x, g.position.z, now) + 0.3);   // a hover car skims the water
     else if (th < -0.5) { v.v *= Math.max(0, 1 - 3 * dt); if (Math.abs(v.v) < 0.5) message('The buggy can\'t swim — reverse out', 1400); }
     if (Math.abs(v.v) > 0.3) v.theta += a.x * -2.2 * clamp(v.v / 12, -1, 1) * dt;
     var nx = g.position.x + f.x * v.v * dt, nz = g.position.z + f.z * v.v * dt;
-    var nh = drivingH(nx, nz);if(v.obj.hover)nh=Math.max(nh,waveH(nx,nz,now)+0.3);
+    var nh = drivingH(nx, nz, g.position.y);if(v.obj.hover)nh=Math.max(nh,waveH(nx,nz,now)+0.3);
     var steep = (nh - th) / (Math.abs(v.v) * dt + 1e-6);
     // climb anything short of a cliff: a steep grade only drags the speed down, a true wall (>2.4 rise per metre) stops you
     if (steep > 2.4 && v.v > 0) { v.v *= 0.5; } else { g.position.x = nx; g.position.z = nz; if (steep > 0.9 && v.v > 0) v.v *= Math.max(0.6, 1 - (steep - 0.9) * 0.9 * dt); }
@@ -1211,7 +1226,7 @@
     var bp = { x: g.position.x, z: g.position.z };
     if (collide(bp, 1.4, g.position.y, g.position.y + 2.2)) bounceOff(v, g.position, bp);
     g.position.x = bp.x; g.position.z = bp.z;
-    th = drivingH(g.position.x, g.position.z);
+    th = drivingH(g.position.x, g.position.z, g.position.y);
     var rideHeight = Math.max(th, SEA - 0.3);
     if (v.springY === undefined) { v.springY = rideHeight; v.springV = 0; }
     v.springV += ((rideHeight - v.springY) * 95 - v.springV * 13) * dt;
@@ -1219,12 +1234,13 @@
     v.springY = clamp(v.springY, rideHeight - 0.18, rideHeight + 0.3);
     g.position.y = v.springY;
     // tilt with the ground
-    var hf = drivingH(g.position.x + f.x * 1.5, g.position.z + f.z * 1.5), hb = drivingH(g.position.x - f.x * 1.5, g.position.z - f.z * 1.5);
+    var hf = drivingH(g.position.x + f.x * 1.5, g.position.z + f.z * 1.5, g.position.y), hb = drivingH(g.position.x - f.x * 1.5, g.position.z - f.z * 1.5, g.position.y);
     var r = fwd(v.theta - Math.PI / 2);
     var hr = drivingH(g.position.x + r.x * 1.0, g.position.z + r.z * 1.0), hl = drivingH(g.position.x - r.x * 1.0, g.position.z - r.z * 1.0);
     var pitch = Math.atan2(hf - hb, 3), roll = Math.atan2(hr - hl, 2);
     var lean = a.x * clamp(v.v / 30, -0.3, 1) * 0.075;
     g.rotation.set(lerp(g.rotation.x, -roll + lean, 8 * dt), v.theta, lerp(g.rotation.z, pitch, 8 * dt));
+    g.position.y += Math.min(0.8, Math.max(0, Math.abs(pitch) - 0.3) * 1.5);   // on a steep dune the body sits a little higher so its uphill end isn't buried
     v.obj.wheels.forEach(function (w, i) {
       var wx = g.position.x + f.x * w.position.x + r.x * w.position.z;
       var wz = g.position.z + f.z * w.position.x + r.z * w.position.z;
@@ -1429,6 +1445,7 @@
     edges.sort(function(a,b){return a.d-b.d;});p.x=edges[0].x;p.z=edges[0].z;
   }
   // Bombs, shells and bullets knock Gnardogs out: hit ones drop where they stand for twenty seconds, then get up groggy and calm.
+  window.gnardogTargets=function(){return gnardogs.filter(function(d){return !d.boarded&&!d.tamed&&!(d.ko>0)&&!(d.hp!==undefined&&d.hp<=0);});};
   window.hitGnardogs=function(p,r,amount){var n=0;gnardogs.forEach(function(d){if(d.boarded)return;var q=d.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)>r+2.5*(d.scale||2)/2.3||Math.abs(q.y-p.y)>14)return;d.hp=(d.hp===undefined?4:d.hp)-(amount||1);d.hurtFlash=.4;n++;if(d.hp<=0){d.hp=0;d.ko=22;d.rage=0;d.alert=0;d.speed=0;}});return n;};
   window.provokeGnardogs=function(p,r){var n=0;gnardogs.forEach(function(d){if(d.isAlpha||d.boarded||d.tamed||d.ko>0)return;var q=d.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<Math.max(r+3,12)){d.rage=25;n++;}});if(n)gnardogs.forEach(function(d){if(!d.isAlpha&&!d.boarded&&!d.tamed&&!(d.ko>0)&&Math.hypot(d.group.position.x-p.x,d.group.position.z-p.z)<60)d.rage=Math.max(d.rage||0,18);});return n;};
   function updateGnardogs(dt) {
@@ -2257,6 +2274,7 @@
 
     speedEl.textContent = Math.round(speed * 3.6);
     flightEl.hidden=P.mode!=='plane'&&P.mode!=='helicopter';if(P.mode==='helicopter')flightEl.textContent=(V.helicopter.grounded?'Landed · E exits':'Flying · Space rises / Shift descends')+' · Height '+Math.round(V.helicopter.obj.group.position.y)+' m';if(P.mode==='plane'){var ac=P.vehicle,ag=ac.obj.group.position;flightEl.textContent='Power '+Math.round(ac.throttle*100)+'% · '+(ac.grounded?'On ground':ac.v<15?'Low speed — add power':'Flying')+' · Alt '+Math.max(0,Math.round(ag.y-terrainH(ag.x,ag.z)))+' m'+(ac.bombs!==undefined?' · Bombs '+ac.bombs+' (F)':'');}
+    cullFar();
     renderer.render(scene, camera);
     if(window.DOGDASH_AFTER_RENDER){var afterRender=window.DOGDASH_AFTER_RENDER;window.DOGDASH_AFTER_RENDER=null;try{afterRender();}catch(e){}}
     requestAnimationFrame(frame);
@@ -2266,6 +2284,7 @@
   cam.pitch = 0.28;
   if (isTouch) showHint('Drag to look · Use the buttons to explore');
   message('Explore at your own pace. Press M to choose an optional adventure.', 6000);
+  try{renderer.compile(scene,camera);}catch(e){}   /* every shader compiles now, not on first sight mid-flight */
   var loaded=loadProgress();if(loaded)message(loaded==='spot'?'Welcome back! Picking up right where you left off.':'Welcome back! Your missions and rewards have been restored.',5000);
   frame();
 })();

@@ -205,25 +205,29 @@ function stepBombs(dt){bombCool-=dt;bombPool.forEach(function(b){if(!b.live)retu
     reset:function(v){v.theta=theta;v.v=0;v.pitch=0;v.roll=0;v.grounded=true;v.throttle=0;v.heave=0;v.pitchRate=0;v.landing=false;v.autopilot=false;g.position.set(x,c.terrainH(x,z)+.04,z);g.rotation.set(0,theta,0);}};
   c.V.holdhawk={kind:'plane',obj:obj,theta:theta,v:0,pitch:0,roll:0,grounded:true,throttle:0,heave:0,name:'Thornwall Hawk',enterR:6,locked:false};})();
 // ════════ the player's weapons: guns from the rooms, swords and spears from the armory ════════
-var WEAPONS={pistol:{dmg:1,range:22,cool:.35,tracer:0xffe08a,label:'Pistol'},rifle:{dmg:2,range:40,cool:.5,tracer:0xfff0a0,label:'Rifle'},shotgun:{dmg:3,range:12,cool:.8,tracer:0xffc060,label:'Shotgun'},blaster:{dmg:2,range:30,cool:.25,tracer:0x74ecff,label:'Blaster'},cannon:{dmg:5,range:30,cool:1.1,tracer:0xff8040,label:'Hand cannon'},sword:{dmg:3,range:3,cool:.45,melee:true,label:'Sword'},spear:{dmg:3,range:4.5,cool:.6,melee:true,label:'Spear'}};
+var WEAPONS={pistol:{dmg:1,range:22,cool:.35,tracer:0xffe08a,label:'Pistol'},rifle:{dmg:2,range:40,cool:.5,tracer:0xfff0a0,label:'Rifle'},shotgun:{dmg:3,range:12,cool:.8,tracer:0xffc060,label:'Shotgun'},blaster:{dmg:2,range:30,cool:.25,tracer:0x74ecff,label:'Blaster'},cannon:{dmg:5,range:30,cool:1.1,tracer:0xff8040,label:'Hand cannon'},sword:{dmg:3,range:3,cool:.45,melee:true,label:'Sword'},spear:{dmg:3,range:4.5,cool:.6,melee:true,label:'Spear'},bow:{dmg:2,range:70,cool:.9,tracer:0xffffff,arrow:true,label:'Bow'}};
 var weapon=null,weaponCool=0,swing=0,held=null,tracer=null,tracerT=0;
 var heldGroup=new T.Group();c.player.group.add(heldGroup);heldGroup.position.set(.38,1.05,.25);
 function hold(kind){if(held)heldGroup.remove(held);held=null;if(!kind)return;var g=new T.Group();if(kind==='sword'){K.box('Blade',[.08,1.1,.03],[0,.6,0],iron,g);K.box('Hilt',[.36,.06,.06],[0,.05,0],gold,g);}
   else if(kind==='spear'){K.box('Shaft',[.05,2.2,.05],[0,.9,0],wood,g);var tip=new T.Mesh(new T.ConeGeometry(.07,.35,6),iron);tip.position.y=2.1;g.add(tip);}
+  else if(kind==='bow'){var limb=new T.Mesh(new T.TorusGeometry(.55,.03,6,14,Math.PI),wood);limb.rotation.y=Math.PI/2;limb.rotation.z=Math.PI/2;g.add(limb);K.box('Bow string',[.01,1.1,.01],[0,0,0],trim||iron,g);}
   else{K.box('Gun body',[.14,.14,.6],[0,0,-.2],iron,g);K.box('Gun grip',[.1,.22,.1],[0,-.14,0],wood,g);if(kind==='cannon')K.box('Barrel',[.22,.22,.5],[0,0,-.6],iron,g);}
   g.traverse(function(o){o.castShadow=false;});held=g;heldGroup.add(g);}
 var tracerGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,1)]);tracer=new T.Line(tracerGeo,new T.LineBasicMaterial({color:0xffe08a}));tracer.visible=false;c.scene.add(tracer);
 function hitAll(p,r,dmg){var any=false;enemies.forEach(function(e){if(e.dead)return;var q=e.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<r+e.baseScale&&Math.abs(q.y-p.y)<8){hurt(e,dmg);any=true;}});return any;}
 function hurt(e,dmg){e.hp-=dmg;e.hit=.3;if(e.hp<=0&&!e.dead){e.dead=true;e.group.rotation.z=Math.PI;e.group.position.y+=e.baseScale*.6;c.message(e.boss?'🕷️ The Broodmother is slain! Thornwall is safe.':e.giant?'A giant spider curls up.':e.kind==='tiger'?'The tiger slinks off, beaten.':'Squish.',e.boss?4000:1200);c.chime();if(e.kind==='tiger'){e.flee=12;}}}
 function attack(){if(!weapon||P.mode!=='foot'||c.isDown()||weaponCool>0)return false;var w=WEAPONS[weapon];weaponCool=w.cool;var aim=c.aim(),origin=new T.Vector3(P.x,P.y+1.3,P.z);
-  if(w.melee){swing=.3;var any=false;enemies.forEach(function(e){if(e.dead)return;var q=e.group.position,dx=q.x-P.x,dz=q.z-P.z,d=Math.hypot(dx,dz);if(d<w.range+e.baseScale*.6&&Math.abs(q.y-P.y)<3){var dot=(dx*aim.x+dz*aim.z)/(d||1);if(dot>.3||d<2.4+e.baseScale*.5){hurt(e,w.dmg);any=true;}}});if(c.sfxShot)c.sfxShot();else c.chime();if(!any)c.message(weapon==='sword'?'Swish!':'Jab!',400);return true;}
+  if(w.arrow){swing=.2;if(c.archeryRef&&c.archeryRef())return c.archeryRef().loose(origin,aim);return true;}   /* the bow looses a real arrow (archery.js) */
+  if(w.melee){swing=.3;var any=false;enemies.forEach(function(e){if(e.dead)return;var q=e.group.position,dx=q.x-P.x,dz=q.z-P.z,d=Math.hypot(dx,dz);if(d<w.range+e.baseScale*.6&&Math.abs(q.y-P.y)<3){var dot=(dx*aim.x+dz*aim.z)/(d||1);if(dot>.3||d<2.4+e.baseScale*.5){hurt(e,w.dmg);any=true;}}});if(c.wildRef&&c.wildRef().melee({x:P.x,y:P.y,z:P.z},aim,w.range,w.dmg))any=true;if(c.sfxShot)c.sfxShot();else c.chime();if(!any)c.message(weapon==='sword'?'Swish!':'Jab!',400);return true;}
   var best=null,bd=w.range;enemies.forEach(function(e){if(e.dead)return;var q=e.group.position.clone();q.y+=.6*e.baseScale;var v=q.clone().sub(origin),d=v.length();if(d>bd)return;var along=v.dot(new T.Vector3(aim.x,aim.y,aim.z));if(along<0)return;var off=Math.sqrt(Math.max(0,d*d-along*along));if(off<1.0*e.baseScale+.6&&along<bd){bd=along;best=e;}});
   var end=best?best.group.position.clone().setY(best.group.position.y+.6*best.baseScale):origin.clone().add(new T.Vector3(aim.x,aim.y,aim.z).multiplyScalar(w.range));tracer.visible=true;tracerT=.08;tracer.material.color.set(w.tracer);tracer.position.copy(origin);tracer.lookAt(end);tracer.scale.set(1,1,origin.distanceTo(end));
   if(best){hurt(best,w.dmg);if(weapon==='shotgun'){enemies.forEach(function(e){if(!e.dead&&e!==best&&e.group.position.distanceTo(best.group.position)<2.5)hurt(e,1);});}}
+  else if(c.wildRef&&c.wildRef().shot(origin,aim,w.range,w.dmg)){}
+  else{c.bomb({x:end.x,y:end.y,z:end.z},Math.max(1,w.dmg*.4),{quiet:true});}   /* a miss still lands somewhere: guns blow a small hole where the round hits */
   if(c.sfxShot)c.sfxShot();else c.chime();return true;}
 // ════════ enemy behaviour: spiders hold their room, tigers roam the grounds; all chase you on sight ════════
 function roomOf(e){return e.room;}
-function stepEnemies(dt,now){var lastHit=0;enemies.forEach(function(e){if(e.dead){if(e.kind==='tiger'&&e.flee>0){e.flee-=dt;var q=e.group.position,dx=q.x-X,dz=q.z-Z,d=Math.hypot(dx,dz)||1;q.x+=dx/d*6*dt;q.z+=dz/d*6*dt;q.y=c.terrainH(q.x,q.z);}return;}
+function stepEnemies(dt,now){var lastHit=0;enemies.forEach(function(e){if(e.kind==='dog')return;if(e.dead){if(e.kind==='tiger'&&e.flee>0){e.flee-=dt;var q=e.group.position,dx=q.x-X,dz=q.z-Z,d=Math.hypot(dx,dz)||1;q.x+=dx/d*6*dt;q.z+=dz/d*6*dt;q.y=c.terrainH(q.x,q.z);}return;}
     e.hit=Math.max(0,e.hit-dt);e.group.scale.setScalar(e.hit>0?e.baseScale*.9:e.baseScale);var p=e.group.position,dx=P.x-p.x,dz=P.z-p.z,d=Math.hypot(dx,dz);
     var sameFloor=e.kind==='tiger'?P.y<Y+3:Math.abs(P.y-p.y)<2.5;var sees=P.mode==='foot'&&!c.isDown()&&sameFloor&&d<(e.kind==='tiger'?40:18)&&!(c.stealth&&c.stealth());
     if(e.kind==='spider'){var r=e.room;sees=sees&&P.x>r.x1-1&&P.x<r.x2+1&&P.z>r.z1-1&&P.z<r.z2+1;}
@@ -232,7 +236,54 @@ function stepEnemies(dt,now){var lastHit=0;enemies.forEach(function(e){if(e.dead
       e.group.rotation.y=Math.atan2(dx,dz)-Math.PI/2;var gait=Math.sin(now*(e.kind==='tiger'?9:14)+e.phase);e.feet.forEach(function(f,i){if(e.kind==='tiger')f.rotation.x=(i%2?-1:1)*gait*.5;else f.rotation.y=(i%2?-1:1)*gait*.35;});}
     else{var t=now*.5+e.phase,hx=e.home.x+Math.sin(t)*(e.kind==='tiger'?14:2.5),hz=e.home.z+Math.cos(t*.8)*(e.kind==='tiger'?14:2.5);p.x+=(hx-p.x)*Math.min(1,dt);p.z+=(hz-p.z)*Math.min(1,dt);e.feet.forEach(function(f){if(e.kind==='tiger')f.rotation.x*=.9;else f.rotation.y*=.9;});}
     p.y=(e.kind==='tiger'?c.terrainH(p.x,p.z):floorY(e.f)+.3)+(e.kind==='spider'?Math.abs(Math.sin(now*6+e.phase))*.03:0);if(e.tail)e.tail.rotation.y=Math.sin(now*3+e.phase)*.4;});}
-// ════════ interactions ════════
+// ════════ catapults on the wall walk: man one (E), click or F lobs a boulder that blasts where it lands ════════
+var catapults=[],boulders=[];
+function catapult(x,z,facing,i){var g=new T.Group();g.position.set(x,Y+WH+.3,z);c.scene.add(g);K.box('Catapult frame',[2.6,.4,1.4],[0,.2,0],wood,g);[-1,1].forEach(function(sd){K.box('Catapult upright',[.2,2.2,.2],[-.4,1.3,sd*.6],wood,g);});K.box('Catapult crossbar',[.2,.2,1.4],[-.4,2.4,0],wood,g);
+  var arm=new T.Group();arm.position.set(-.4,2.3,0);arm.rotation.y=facing;g.add(arm);K.box('Catapult arm',[3.0,.16,.16],[.9,0,0],wood,arm);var cup=new T.Mesh(new T.SphereGeometry(.45,8,6,0,Math.PI*2,0,Math.PI/2),iron);cup.rotation.x=Math.PI;cup.position.set(2.3,.1,0);arm.add(cup);var rock=new T.Mesh(new T.SphereGeometry(.38,8,6),stone);rock.position.set(2.3,.3,0);arm.add(rock);arm.rotation.z=.6;
+  [-1,1].forEach(function(sd){var wh=new T.Mesh(new T.CylinderGeometry(.35,.35,.2,10),wood);wh.rotation.x=Math.PI/2;wh.position.set(.8,.35,sd*.8);g.add(wh);});K.box('Catapult seat',[.6,.14,.6],[-1.6,.1,0],wood,g);
+  catapults.push({x:x,z:z,g:g,arm:arm,rock:rock,cool:0,wind:0,facing:facing,i:i});}
+catapult(X-30,wz1+.2,Math.PI/2,0);catapult(X+30,wz1+.2,Math.PI/2,1);catapult(X-30,wz2-.2,-Math.PI/2,2);catapult(X+40,wz2-.2,-Math.PI/2,3);
+for(var i=0;i<8;i++){var bm=new T.Mesh(new T.SphereGeometry(.5,8,6),stone);bm.visible=false;bm.castShadow=true;c.scene.add(bm);boulders.push({mesh:bm,live:false,vel:new T.Vector3(),life:0});}
+var atCatapult=null;
+function nearCatapult(){var best=null,bd=3.2;catapults.forEach(function(q){var d=Math.hypot(q.x-P.x,q.z-P.z);if(d<bd&&Math.abs(P.y-(Y+WH+.3))<2.5){bd=d;best=q;}});return best;}
+function fireCatapult(){if(!atCatapult)return false;var q=atCatapult;if(q.cool>0)return true;q.cool=2.2;var aim=c.aim(),yaw=Math.atan2(-aim.z,aim.x),pitch=Math.max(.35,Math.min(1.0,Math.asin(Math.max(-1,Math.min(1,aim.y)))+.55));
+  var b=boulders.find(function(o){return !o.live;});if(!b)return true;var muz=new T.Vector3(2.3,.3,0);q.arm.localToWorld(muz);b.live=true;b.life=7;b.mesh.visible=true;b.mesh.position.copy(muz);var sp=38;b.vel.set(Math.cos(yaw)*Math.cos(pitch)*sp,Math.sin(pitch)*sp,-Math.sin(yaw)*Math.cos(pitch)*sp);q.wind=.35;q.rock.visible=false;if(c.sfxBoom)c.sfxBoom();else c.chime();c.message('🪨 Boulder away!',600);return true;}
+function stepCatapults(dt){catapults.forEach(function(q){q.cool-=dt;if(q.wind>0){q.wind-=dt;q.arm.rotation.z=.6+Math.sin((1-q.wind/.35)*Math.PI)*.9;}else{q.arm.rotation.z=.6;if(q.cool<.4)q.rock.visible=true;}});
+  boulders.forEach(function(b){if(!b.live)return;b.vel.y-=18*dt;b.mesh.position.addScaledVector(b.vel,dt);b.mesh.rotation.x+=dt*4;b.life-=dt;var p=b.mesh.position,g=Math.max(c.terrainH(p.x,p.z),0);
+    if(p.y<=g+.5||b.life<=0||c.collide({x:p.x,z:p.z},.5,p.y-.5,p.y+.5)){b.live=false;b.mesh.visible=false;c.bomb({x:p.x,y:Math.max(p.y,g),z:p.z},6);hitAll({x:p.x,y:p.y,z:p.z},6,4);puff(p.clone(),4);if(c.terrainH(p.x,p.z)>=0)window.scorchGround&&window.scorchGround({x:p.x,y:g,z:p.z},3);}});}
+// ════════ the final battle: twelve ranger soldiers wait in the courtyard; the war drum calls the gnardog army ════════
+var battle={state:'idle',wave:0,t:0,wins:0,losses:0,dogsLeft:0},rangers=[],dogs=[],drum=null,WAVES=[8,10,12];
+var CAMP={x:X,z:wz2+58};
+(function(){K.box('War drum',[2.4,1.3,2.4],[X-16,Y+.65,wz2-16],mat(0x6a3a2a));var skin=new T.Mesh(new T.CylinderGeometry(1.2,1.2,.1,16),mat(0xe8d8b0));skin.position.set(X-16,Y+1.35,wz2-16);c.scene.add(skin);solid(X-17.2,X-14.8,Y,Y+1.4,wz2-17.2,wz2-14.8);drum={x:X-16,z:wz2-16};
+  K.box('Drum sign',[.1,.8,2.2],[X-14.6,Y+1.3,wz2-16],trim);
+  // ranger soldiers in two ranks facing the gate
+  for(var i=0;i<12;i++){var r=c.buildRanger({rifle:true,suit:0x2f4a6a});K.unlit(r.group);var row=Math.floor(i/6),col=i%6;var px=X-15+col*6,pz=wz2-26-row*4;r.group.position.set(px,Y,pz);r.group.rotation.y=0;c.scene.add(r.group);rangers.push({g:r.group,home:{x:px,z:pz},hp:6,maxHp:6,cool:rand(i,61)*1.2,down:false,limbs:r.limbs?(r.limbs.arms||[]).concat(r.limbs.legs||[]):[]});}
+  // the gnardog war camp outside the gate: tents and a banner; the dogs appear here when the drum sounds
+  [[-14,0],[14,0],[0,12],[-10,14],[10,14]].forEach(function(t){var tent=new T.Mesh(new T.ConeGeometry(3.2,3.2,4),mat(0x4a2a1a));tent.position.set(CAMP.x+t[0],Y+1.6,CAMP.z+t[1]);tent.rotation.y=Math.PI/4;c.scene.add(tent);});
+  K.box('Camp banner pole',[.15,6,.15],[CAMP.x,Y+3,CAMP.z-8],wood);K.box('Camp banner',[2.4,1.4,.08],[CAMP.x+1.2,Y+5.3,CAMP.z-8],red);
+  window.createHarborSign&&window.createHarborSign(c,'GNARDOG WAR CAMP · the dog-soldiers wait here for the final battle · sound the war drum inside the gate',CAMP.x+18,CAMP.z-10,{width:4});})();
+function dogSoldier(x,z,chief){var d=c.buildGnardog({color:chief?0x3a1a1a:0x5a3a2a,dark:0x241410,scale:chief?.85:.5});var g=d.group||d;g.position.set(x,Y,z);g.name=chief?'The Gnardog Warchief':'A gnardog soldier';c.scene.add(g);
+  K.box('Helmet',[.9,.4,.9],[0,2.1,0],iron,g);if(chief)K.box('Chief plume',[.1,.9,.3],[0,2.7,0],red,g);
+  var e={group:g,home:{x:x,z:z},hp:chief?14:4,maxHp:chief?14:4,hit:0,phase:Math.random()*6,feet:[],kind:'dog',baseScale:chief?.85:.5,f:-1,dead:false,speed:chief?4.2:5.2,dmgEvery:1.2,dmgT:0,chief:!!chief,leg:0,target:null};enemies.push(e);dogs.push(e);return e;}
+function startBattle(){if(battle.state==='wave')return;battle.state='wave';battle.wave=0;battle.t=0;dogs.forEach(function(d){c.scene.remove(d.group);var i=enemies.indexOf(d);if(i>=0)enemies.splice(i,1);});dogs=[];rangers.forEach(function(r){r.hp=r.maxHp;r.down=false;r.g.rotation.x=0;r.g.position.set(r.home.x,Y,r.home.z);});spawnWave();c.message('🥁 The war drum sounds! The gnardog army is coming through the gate — the soldiers are with you. Fight!',5000);c.chime();}
+function spawnWave(){var n=WAVES[battle.wave];for(var i=0;i<n;i++){var a=(i/n)*Math.PI*2;dogSoldier(CAMP.x+Math.cos(a)*(8+rand(i,71)*8),CAMP.z+Math.sin(a)*(6+rand(i,72)*6),false);}if(battle.wave===WAVES.length-1)dogSoldier(CAMP.x,CAMP.z+4,true);battle.t=0;c.message('⚔ Wave '+(battle.wave+1)+' of '+WAVES.length+(battle.wave===WAVES.length-1?' — and the Warchief!':''),2500);}
+var volley=[];for(var i=0;i<8;i++){var ln=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,1)]),new T.LineBasicMaterial({color:0xbfe8ff}));ln.visible=false;c.scene.add(ln);volley.push({mesh:ln,t:0});}
+function stepBattle(dt,now){if(battle.state!=='wave')return;battle.t+=dt;
+  // dogs: march to the gate, then into the courtyard, then hunt the nearest standing ranger or you
+  var alive=0;dogs.forEach(function(d){if(d.dead)return;alive++;var p=d.group.position;d.hit=Math.max(0,d.hit-dt);d.group.scale.setScalar(d.hit>0?d.baseScale*.9:d.baseScale);
+    var tx,tz,reach=1.6;if(d.leg===0){tx=X+(rand(d.phase*10,73)-.5)*8;tz=wz2+3;if(Math.hypot(tx-p.x,tz-p.z)<3)d.leg=1;}
+    else{var best=null,bd=1e9;rangers.forEach(function(r){if(r.down)return;var dd=Math.hypot(r.g.position.x-p.x,r.g.position.z-p.z);if(dd<bd){bd=dd;best=r;}});var dp=P.mode==='foot'&&!c.isDown()&&P.y<Y+3?Math.hypot(P.x-p.x,P.z-p.z):1e9;if(dp<bd){bd=dp;best='player';}
+      if(best==='player'){tx=P.x;tz=P.z;}else if(best){tx=best.g.position.x;tz=best.g.position.z;}else{tx=X;tz=Z+30;}
+      if(bd<reach){d.dmgT-=dt;if(d.dmgT<=0){d.dmgT=d.dmgEvery;if(best==='player')c.damage(1,p,(d.chief?'🐺 The Warchief':'🐺 A gnardog soldier')+' bites — fight back!');else if(best){best.hp-=1;if(best.hp<=0){best.down=true;best.g.rotation.x=Math.PI/2;}}}}}
+    var dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz)||1;if(dd>reach*.9){var nx=p.x+dx/dd*d.speed*dt,nz=p.z+dz/dd*d.speed*dt;var q={x:nx,z:nz};c.collide(q,.5,p.y+.2,p.y+1.6);p.x=q.x;p.z=q.z;}p.y=c.terrainH(p.x,p.z);d.group.rotation.y=Math.atan2(dx,dz);});
+  // rangers: stand their ground and shoot the nearest dog within 28 m
+  rangers.forEach(function(r,i){if(r.down)return;r.cool-=dt;var best=null,bd=28;dogs.forEach(function(d){if(d.dead)return;var dd=Math.hypot(d.group.position.x-r.g.position.x,d.group.position.z-r.g.position.z);if(dd<bd){bd=dd;best=d;}});
+    if(best){r.g.rotation.y=Math.atan2(best.group.position.x-r.g.position.x,best.group.position.z-r.g.position.z);if(r.cool<=0){r.cool=1.3+rand(i+now,74)*.4;var v=volley.find(function(q){return q.t<=0;});if(v){v.t=.08;v.mesh.visible=true;var a=r.g.position.clone();a.y+=1.3;var b=best.group.position.clone();b.y+=.5;v.mesh.position.copy(a);v.mesh.lookAt(b);v.mesh.scale.set(1,1,a.distanceTo(b));}if(rand(i*13+Math.floor(now*7),75)<.6)hurt(best,1);if(c.sfxShot)c.sfxShot();}}});
+  volley.forEach(function(v){if(v.t>0){v.t-=dt;if(v.t<=0)v.mesh.visible=false;}});
+  battle.dogsLeft=alive;
+  if(alive===0){if(battle.wave<WAVES.length-1){battle.wave++;spawnWave();}else{battle.state='won';battle.wins++;c.message('🏆 THORNWALL STANDS! The gnardog army is beaten and the Duke names you Defender of the House. ('+battle.wins+' victor'+(battle.wins>1?'ies':'y')+')',7000);c.chime();if(c.heal)c.heal(5);}}
+  if(c.isDown()&&battle.state==='wave'){battle.state='lost';battle.losses++;c.message('💀 The gate has fallen… the gnardogs loot the courtyard. Sound the drum to fight again.',5000);}
+  if(battle.state!=='wave'){dogs.forEach(function(d){if(!d.dead){d.dead=true;d.group.rotation.z=Math.PI;}});}}
 function near(x,z,r,y){return Math.hypot(P.x-x,P.z-z)<r&&(y===undefined||Math.abs(P.y-y)<2.5);}
 function inGrounds(){return P.x>wx1-20&&P.x<wx2+20&&P.z>wz1-20&&P.z<wz2+80&&P.y<roofY+40;}
 function inHouse(){return P.x>hx1&&P.x<hx2&&P.z>hz1&&P.z<hz2&&P.y<roofY-.5;}
@@ -240,24 +291,29 @@ function floorOf(){if(!inHouse())return -1;return Math.max(0,Math.min(H.floors-1
 function roomAt(){var f=floorOf();if(f<0)return null;return rooms.find(function(r){return r.f===f&&P.x>r.x1&&P.x<r.x2&&P.z>r.z1&&P.z<r.z2;})||null;}
 function action(){if(P.mode!=='foot')return null;
   if(manning)return {text:'E · Climb down from the cannon',run:function(){manning=null;c.message('Off the cannon.',900);}};
+  if(atCatapult)return {text:'E · Climb down from the catapult',run:function(){atCatapult=null;c.message('Off the catapult.',900);}};
+  var cp=nearCatapult();if(cp)return {text:'E · Man the catapult (click or F lobs a boulder)',run:function(){atCatapult=cp;c.message('🪨 On the catapult — look where you want it to land, click or F to fire, E to climb down.',3200);c.chime();}};
+  if(drum&&near(drum.x,drum.z+2,2.8,Y)&&battle.state!=='wave')return {text:battle.state==='idle'?'E · Sound the war drum — the final battle':'E · Sound the war drum again ('+battle.wins+' won, '+battle.losses+' lost)',run:startBattle};
   var g=nearGun();if(g)return {text:'E · Man the cannon (click or F fires)',run:function(){manning=g;c.message('💣 On the cannon — look to aim, click or F fires, E climbs down.',3200);c.chime();}};
   var fr=friends.find(function(q){return near(q.g.position.x,q.g.position.z,2.6,q.g.position.y);});if(fr)return {text:'E · Say hello to '+fr.name,run:function(){if(!fr.met){fr.met=true;FRIENDS_MET++;}c.message('💬 '+fr.name+': "'+fr.line+'"'+(FRIENDS_MET>=friends.length?'  — you have met everyone in Thornwall!':'  ('+FRIENDS_MET+'/'+friends.length+' friends)'),5200);c.chime();var el=document.getElementById('friend-mood');if(el)el.textContent='🤝 Friends in Thornwall: '+FRIENDS_MET+'/'+friends.length;}};
   var pk=pickups.find(function(q){return !q.taken&&near(q.g.position.x,q.g.position.z,2.4,q.g.position.y);});if(pk)return {text:'E · Take the '+pk.label,run:function(){pk.taken=true;pk.icon.visible=false;weapon=pk.kind;hold(pk.kind);c.message('🔫 '+pk.label+' — click or F fires. Spiders are upstairs.',3000);c.chime();}};
   var rk=racks.find(function(q){return near(q.x,q.z,2.6,q.y);});if(rk)return {text:'E · Take a '+rk.kind+' from the rack',run:function(){weapon=rk.kind;hold(rk.kind);c.message(rk.kind==='sword'?'⚔️ Sword in hand — click or F swings. Get close.':'🔱 Spear in hand — click or F jabs; it reaches further than a sword.',3000);c.chime();}};
   return null;}
-function update(dt){var now=c.clock();if(Math.hypot(P.x-X,P.z-Z)>900){stepShells(dt);stepBombs(dt);return;}
+function update(dt){var now=c.clock();// the weapon you carry works anywhere, so its cooldown and swing animate wherever you are
   weaponCool-=dt;if(tracerT>0){tracerT-=dt;if(tracerT<=0)tracer.visible=false;}
   if(held){if(swing>0){swing-=dt;held.rotation.x=-1.6*Math.sin((swing/.3)*Math.PI);}else held.rotation.x=weapon&&WEAPONS[weapon].melee?-.4:0;heldGroup.visible=P.mode==='foot';}
+  if(Math.hypot(P.x-X,P.z-Z)>900){stepShells(dt);stepBombs(dt);return;}
   guns.forEach(function(g){g.cool-=dt;if(g.flash>0)g.flash-=dt;g.flame.visible=g.flash>0;});
   if(manning){var g=manning,aim=c.aim(),yaw=Math.atan2(-aim.z,aim.x);g.mount.rotation.y=yaw;g.pitchG.rotation.z=Math.asin(Math.max(-.25,Math.min(.8,aim.y)));var seat=new T.Vector3(-1.3,.2,0);g.mount.localToWorld(seat);P.x=seat.x;P.z=seat.z;P.y=Y+WH+.3;P.mode='foot';c.player.group.position.set(P.x,P.y,P.z);c.player.group.rotation.y=yaw+Math.PI/2;if(P.vehicle||!inGrounds())manning=null;}
-  stepEnemies(dt,now);stepShells(dt);stepBombs(dt);}
-function hud(){if(!inGrounds())return false;var r=roomAt(),f=floorOf();document.getElementById('journey-title').textContent='Thornwall'+(r?' · '+r.label+' (floor '+(f+1)+')':f>=0?' · floor '+(f+1):P.y>roofY?' · the roof':' · the grounds');
+  if(atCatapult){var q=atCatapult,aimc=c.aim(),yawc=Math.atan2(-aimc.z,aimc.x);q.arm.rotation.y=yawc;var seat=new T.Vector3(-1.6,.2,0);q.g.localToWorld(seat);P.x=seat.x;P.z=seat.z;P.y=Y+WH+.3;P.mode='foot';c.player.group.position.set(P.x,P.y,P.z);c.player.group.rotation.y=yawc+Math.PI/2;if(P.vehicle||!inGrounds())atCatapult=null;}
+  stepCatapults(dt);stepBattle(dt,now);stepEnemies(dt,now);stepShells(dt);stepBombs(dt);}
+function hud(){if(!inGrounds())return false;var r=roomAt(),f=floorOf();document.getElementById('journey-title').textContent='Thornwall'+(battle.state==='wave'?' · ⚔ WAVE '+(battle.wave+1)+' · '+battle.dogsLeft+' gnardogs left':'')+(r?' · '+r.label+' (floor '+(f+1)+')':f>=0?' · floor '+(f+1):P.y>roofY?' · the roof':' · the grounds');
   var a=action(),el=document.getElementById('interaction');if(a){el.textContent=a.text;el.style.display='block';return true;}
   var v=flyingBomber();if(v){el.textContent='B · drop a bomb ('+v.bombs+' left) · R resets';el.style.display='block';return true;}
   if(weapon){el.textContent=WEAPONS[weapon].label+' ready · click or F '+(WEAPONS[weapon].melee?'swings':'fires');el.style.display='block';return true;}return false;}
 function bomb(p,r){hitAll(p,r,r>=12?4:3);}
-return {update:update,hud:hud,interact:function(){var a=action();if(!a)return false;a.run();return true;},shoot:function(){if(manning)return fireCannon();if(inGrounds())return attack();return false;},dropBomb:dropBomb,bomb:bomb,
-  nearby:inGrounds,inHouse:inHouse,floorOf:floorOf,roomAt:roomAt,rooms:rooms,friends:friends,pickups:pickups,racks:racks,enemies:enemies,guns:guns,manning:function(){return manning;},weapon:function(){return weapon;},arm:function(k){weapon=k;hold(k);},friendsMet:function(){return FRIENDS_MET;},
-  save:function(){return {met:friends.map(function(f){return f.met;}),taken:pickups.map(function(p){return p.taken;}),dead:enemies.map(function(e){return e.dead;}),weapon:weapon};},
-  restore:function(s){if(!s)return;(s.met||[]).forEach(function(m,i){if(friends[i]&&m){friends[i].met=true;}});FRIENDS_MET=friends.filter(function(f){return f.met;}).length;(s.taken||[]).forEach(function(t,i){if(pickups[i]&&t){pickups[i].taken=true;pickups[i].icon.visible=false;}});(s.dead||[]).forEach(function(d,i){var e=enemies[i];if(e&&d){e.dead=true;e.hp=0;e.group.rotation.z=Math.PI;}});if(s.weapon&&WEAPONS[s.weapon]){weapon=s.weapon;hold(weapon);}}};
+return {update:update,hud:hud,interact:function(){var a=action();if(!a)return false;a.run();return true;},shoot:function(){if(manning)return fireCannon();if(atCatapult)return fireCatapult();if(inGrounds()||(weapon&&P.mode==='foot'))return attack();return false;},   /* a weapon you carry works anywhere on foot */catapults:catapults,battle:battle,attack:attack,hitAll:hitAll,startBattle:startBattle,rangers:rangers,dogs:function(){return dogs;},dropBomb:dropBomb,bomb:bomb,
+  nearby:inGrounds,inHouse:inHouse,floorOf:floorOf,roomAt:roomAt,rooms:rooms,friends:friends,pickups:pickups,racks:racks,enemies:enemies,guns:guns,manning:function(){return manning;},weapon:function(){return weapon;},weaponLabel:function(){return weapon?WEAPONS[weapon].label:'';},arm:function(k){weapon=k;hold(k);},friendsMet:function(){return FRIENDS_MET;},
+  save:function(){return {met:friends.map(function(f){return f.met;}),taken:pickups.map(function(p){return p.taken;}),dead:enemies.filter(function(e){return e.kind!=='dog';}).map(function(e){return e.dead;}),weapon:weapon,wins:battle.wins,losses:battle.losses};},
+  restore:function(s){if(!s)return;battle.wins=s.wins||0;battle.losses=s.losses||0;(s.met||[]).forEach(function(m,i){if(friends[i]&&m){friends[i].met=true;}});FRIENDS_MET=friends.filter(function(f){return f.met;}).length;(s.taken||[]).forEach(function(t,i){if(pickups[i]&&t){pickups[i].taken=true;pickups[i].icon.visible=false;}});(s.dead||[]).forEach(function(d,i){var e=enemies[i];if(e&&d){e.dead=true;e.hp=0;e.group.rotation.z=Math.PI;}});if(s.weapon&&WEAPONS[s.weapon]){weapon=s.weapon;hold(weapon);}}};
 };
