@@ -223,6 +223,7 @@ function attack(){if(!weapon||P.mode!=='foot'||c.isDown()||weaponCool>0)return f
   var end=best?best.group.position.clone().setY(best.group.position.y+.6*best.baseScale):origin.clone().add(new T.Vector3(aim.x,aim.y,aim.z).multiplyScalar(w.range));tracer.visible=true;tracerT=.08;tracer.material.color.set(w.tracer);tracer.position.copy(origin);tracer.lookAt(end);tracer.scale.set(1,1,origin.distanceTo(end));
   if(best){hurt(best,w.dmg);if(weapon==='shotgun'){enemies.forEach(function(e){if(!e.dead&&e!==best&&e.group.position.distanceTo(best.group.position)<2.5)hurt(e,1);});}}
   else if(c.wildRef&&c.wildRef().shot(origin,aim,w.range,w.dmg)){}
+  else if(c.citadelRef&&c.citadelRef().shot(origin,aim,w.range,w.dmg)){}
   else{c.bomb({x:end.x,y:end.y,z:end.z},Math.max(1,w.dmg*.4),{quiet:true});}   /* a miss still lands somewhere: guns blow a small hole where the round hits */
   if(c.sfxShot)c.sfxShot();else c.chime();return true;}
 // ════════ enemy behaviour: spiders hold their room, tigers roam the grounds; all chase you on sight ════════
