@@ -729,7 +729,7 @@
   for(var si=0;si<30;si++){var sm=new THREE.Mesh(new THREE.CircleGeometry(1,16),scorchMat);sm.rotation.x=-Math.PI/2;sm.visible=false;sm.renderOrder=2;scene.add(sm);scorches.push(sm);}
   function demolishable(o){var n=o.name||'';if(!n||!DEMOLISH_OK.test(n)||DEMOLISH_KEEP.test(n)||o.userData.keep)return false;if(o===player.group)return false;for(var k in V)if(V[k]&&V[k].obj&&(V[k].obj.group===o||V[k].obj.group.parent===o))return false;return true;}
   // gun hits and small blasts dent the ground too: a scorch tilted to the slope, sized by the hit
-  window.scorchGround=function(p,r){var ground=terrainH(p.x,p.z);if(ground<.2)return;var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.08,p.z);sc.scale.setScalar(Math.max(1,r));var gn=new THREE.Vector3(-(terrainH(p.x+1,p.z)-terrainH(p.x-1,p.z))/2,1,-(terrainH(p.x,p.z+1)-terrainH(p.x,p.z-1))/2).normalize();sc.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),gn);};
+  window.scorchGround=function(p,r){var ground=terrainH(p.x,p.z);if(ground<.2)return;if(typeof p.y==='number'&&p.y-ground>3)return;   /* a round that hits a wall or a deck high above the ground leaves no mark on the ground below */var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.08,p.z);sc.scale.setScalar(Math.max(1,r));var gn=new THREE.Vector3(-(terrainH(p.x+1,p.z)-terrainH(p.x-1,p.z))/2,1,-(terrainH(p.x,p.z+1)-terrainH(p.x,p.z-1))/2).normalize();sc.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),gn);};
   // The camera's far plane is 900 m and the fog swallows everything well before that, so a scene-level group whose origin is more
   // than 2 km away cannot be seen: hiding it skips its whole subtree in the render and shadow passes (a third of the world from
   // the home base, nine tenths from the far islands). Only groups the culler hid itself are shown again, so a module that hides
@@ -2068,12 +2068,16 @@
     });
   }
   // A few universal, asset-free combat cues built the same way as the chime above; silent unless sound is on.
+  var noiseBuffer=null;
+  function noiseBuf(ctx){if(!noiseBuffer){var len=Math.floor(ctx.sampleRate*.2),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++)d[i]=Math.random()*2-1;noiseBuffer=b;}return noiseBuffer;}
   function sfxShot() {
+    // a gunshot: a short crack of band-passed noise over a soft low thump (the old square-wave chirp was "that weird noise")
     if(!coastAudio||!soundOn)return;
-    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
-    o.type='square';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(220,t+.09);
-    gain.gain.setValueAtTime(.05,t);gain.gain.exponentialRampToValueAtTime(.001,t+.1);
-    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.12);
+    var ctx=coastAudio.ctx,t=ctx.currentTime,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=noiseBuf(ctx);f.type='bandpass';f.frequency.value=1600;f.Q.value=.8;g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);
+    src.connect(f);f.connect(g);g.connect(ctx.destination);src.start(t);src.stop(t+.1);
+    var o=ctx.createOscillator(),g2=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(55,t+.09);
+    g2.gain.setValueAtTime(.07,t);g2.gain.exponentialRampToValueAtTime(.001,t+.11);o.connect(g2);g2.connect(ctx.destination);o.start(t);o.stop(t+.12);
   }
   function sfxBoom() {
     if(!coastAudio||!soundOn)return;

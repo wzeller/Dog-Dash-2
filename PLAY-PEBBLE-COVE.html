@@ -6077,7 +6077,7 @@ function rampH(x,z,y){var reach=function(h){return y===undefined||y===null||h<=y
   for(var i=0;i<legs.length;i++){var l=legs[i];if(l.landing&&x>=l.landing.x1&&x<=l.landing.x2&&z>=l.landing.z1&&z<=l.landing.z2&&reach(l.landing.y))return l.landing.y;}for(var i=legs.length-1;i>=0;i--){var l=legs[i];if(x>=l.rect.x1&&x<=l.rect.x2&&z>=l.rect.z1&&z<=l.rect.z2&&reach(l.h(x,z)+.05))return l.h(x,z)+.05;}return null;}
 // ── the lookout house on the deck: two floors you can walk into, an inner ramp, bunks, the map room, the lookout, the armory ──
 var HW=22,HD=18,FH=4,hx1=tx-HW/2,hx2=tx+HW/2,hz1=tz-HD/2+2,hz2=tz+HD/2+2,racks=[],tables=[];
-(function(){var m=olive;for(var f=0;f<2;f++){var fy=deckY+f*FH;K.box('Lookout wall',[HW,FH,.4],[tx,fy+FH/2,hz1],m);solid(hx1,hx2,fy,fy+FH,hz1-.2,hz1+.2);[-1,1].forEach(function(sd){K.box('Lookout wall',[.4,FH,HD],[tx+sd*HW/2,fy+FH/2,(hz1+hz2)/2],m);solid(tx+sd*HW/2-.2,tx+sd*HW/2+.2,fy,fy+FH,hz1,hz2);});
+(function(){var m=mat(0x4b5a3c,{side:T.DoubleSide});for(var f=0;f<2;f++){var fy=deckY+f*FH;K.box('Lookout wall',[HW,FH,.4],[tx,fy+FH/2,hz1],m);solid(hx1,hx2,fy,fy+FH,hz1-.2,hz1+.2);[-1,1].forEach(function(sd){K.box('Lookout wall',[.4,FH,HD],[tx+sd*HW/2,fy+FH/2,(hz1+hz2)/2],m);solid(tx+sd*HW/2-.2,tx+sd*HW/2+.2,fy,fy+FH,hz1,hz2);});
     if(f===0){var seg=(HW-2.4)/2;[-1,1].forEach(function(sd){K.box('Lookout wall',[seg,FH,.4],[tx+sd*(1.2+seg/2),fy+FH/2,hz2],m);solid(tx+sd*(1.2+seg/2)-seg/2,tx+sd*(1.2+seg/2)+seg/2,fy,fy+FH,hz2-.2,hz2+.2);});K.box('Lookout lintel',[2.8,FH-2.6,.4],[tx,fy+FH-(FH-2.6)/2,hz2],m);}
     else{K.box('Lookout wall',[HW,FH,.4],[tx,fy+FH/2,hz2],m);solid(hx1,hx2,fy,fy+FH,hz2-.2,hz2+.2);}
     for(var k=-2;k<=2;k++){K.box('Lookout window',[1.6,1.4,.12],[tx+k*4,fy+2.3,hz1-.25],glass);if(f===1)K.box('Lookout window',[1.6,1.4,.12],[tx+k*4,fy+2.3,hz2+.25],glass);}
@@ -6097,7 +6097,7 @@ var HW=22,HD=18,FH=4,hx1=tx-HW/2,hx2=tx+HW/2,hz1=tz-HD/2+2,hz2=tz+HD/2+2,racks=[
   [['pistol','Pistol'],['rifle','Rifle'],['shotgun','Shotgun'],['blaster','Blaster'],['cannon','Hand cannon']].forEach(function(gn,k){var gx=tx-6+k*3,gz=hz1+5;K.box('Gun table',[1.6,.08,.8],[gx,fy1+.9,gz],wood);K.box('Table leg',[.1,.9,.1],[gx-.6,fy1+.45,gz],wood);K.box('Table leg',[.1,.9,.1],[gx+.6,fy1+.45,gz],wood);var icon=K.box(gn[1],[1.1,.18,.22],[gx,fy1+1.05,gz],iron);tables.push({x:gx,z:gz,y:fy1,kind:gn[0],label:gn[1],icon:icon});});
   K.box('Armory sign',[6,.8,.1],[ax+1,fy1+3,az-4.6],trim);})();
 // ── four houses in the compound's corners, each with a door and a floor ──
-var houses=[];[[wx1+22,wz1+22,1],[wx2-22,wz1+22,1],[wx1+22,wz2-24,-1],[wx2-22,wz2-24,-1]].forEach(function(hp,i){var x=hp[0],z=hp[1],facing=hp[2],w=12,d=10,h=3.4,col=[0xe8dcc0,0xd9b48a,0xc9d6c2,0xe3c7c7][i],m=mat(col),dz=z+facing*(d/2);
+var houses=[];[[wx1+22,wz1+22,1],[wx2-22,wz1+22,1],[wx1+22,wz2-24,-1],[wx2-22,wz2-24,-1]].forEach(function(hp,i){var x=hp[0],z=hp[1],facing=hp[2],w=12,d=10,h=3.4,col=[0xe8dcc0,0xd9b48a,0xc9d6c2,0xe3c7c7][i],m=mat(col,{side:T.DoubleSide}),dz=z+facing*(d/2);   /* double-sided, so the walls still show from inside */
   K.box('House wall',[w,h,.3],[x,Y+h/2,z-facing*(d/2)],m);solid(x-w/2,x+w/2,Y,Y+h,z-facing*(d/2)-.15,z-facing*(d/2)+.15);var seg=(w-1.8)/2;[-1,1].forEach(function(s2){var sx=x+s2*(.9+seg/2);K.box('House wall',[seg,h,.3],[sx,Y+h/2,dz],m);solid(sx-seg/2,sx+seg/2,Y,Y+h,dz-.15,dz+.15);});K.box('House lintel',[2,.7,.3],[x,Y+h-.35,dz],m);
   [-1,1].forEach(function(s2){K.box('House wall',[.3,h,d],[x+s2*w/2,Y+h/2,z],m);solid(x+s2*w/2-.15,x+s2*w/2+.15,Y,Y+h,z-d/2,z+d/2);K.box('House window',[1.4,1.1,.08],[x+s2*3.6,Y+1.9,dz+facing*.2],glass);});
   K.box('House floor',[w-.2,.06,d-.2],[x,Y+.03,z],mat(0x6a5a4a));flat(x-w/2,x+w/2,z-d/2,z+d/2,Y+.06);K.box('House roof',[w+.8,.3,d+.8],[x,Y+h+.15,z],mat([0x8a3a2a,0x4a4a5a,0x6a4a3a,0x3a5a4a][i]));K.box('Bed',[2.2,.5,1.4],[x-3,Y+.35,z-facing*3.2],mat(0xd94a4a));K.box('Table',[1.6,.08,.9],[x+2.5,Y+.45,z+facing*2.2],wood);
@@ -8525,7 +8525,7 @@ return {bombKey:function(){if(outpost.dropBomb())return true;if(factory.dropBomb
   for(var si=0;si<30;si++){var sm=new THREE.Mesh(new THREE.CircleGeometry(1,16),scorchMat);sm.rotation.x=-Math.PI/2;sm.visible=false;sm.renderOrder=2;scene.add(sm);scorches.push(sm);}
   function demolishable(o){var n=o.name||'';if(!n||!DEMOLISH_OK.test(n)||DEMOLISH_KEEP.test(n)||o.userData.keep)return false;if(o===player.group)return false;for(var k in V)if(V[k]&&V[k].obj&&(V[k].obj.group===o||V[k].obj.group.parent===o))return false;return true;}
   // gun hits and small blasts dent the ground too: a scorch tilted to the slope, sized by the hit
-  window.scorchGround=function(p,r){var ground=terrainH(p.x,p.z);if(ground<.2)return;var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.08,p.z);sc.scale.setScalar(Math.max(1,r));var gn=new THREE.Vector3(-(terrainH(p.x+1,p.z)-terrainH(p.x-1,p.z))/2,1,-(terrainH(p.x,p.z+1)-terrainH(p.x,p.z-1))/2).normalize();sc.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),gn);};
+  window.scorchGround=function(p,r){var ground=terrainH(p.x,p.z);if(ground<.2)return;if(typeof p.y==='number'&&p.y-ground>3)return;   /* a round that hits a wall or a deck high above the ground leaves no mark on the ground below */var sc=scorches[scorchAt%scorches.length];scorchAt++;sc.visible=true;sc.position.set(p.x,ground+.08,p.z);sc.scale.setScalar(Math.max(1,r));var gn=new THREE.Vector3(-(terrainH(p.x+1,p.z)-terrainH(p.x-1,p.z))/2,1,-(terrainH(p.x,p.z+1)-terrainH(p.x,p.z-1))/2).normalize();sc.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),gn);};
   // The camera's far plane is 900 m and the fog swallows everything well before that, so a scene-level group whose origin is more
   // than 2 km away cannot be seen: hiding it skips its whole subtree in the render and shadow passes (a third of the world from
   // the home base, nine tenths from the far islands). Only groups the culler hid itself are shown again, so a module that hides
@@ -9864,12 +9864,16 @@ return {bombKey:function(){if(outpost.dropBomb())return true;if(factory.dropBomb
     });
   }
   // A few universal, asset-free combat cues built the same way as the chime above; silent unless sound is on.
+  var noiseBuffer=null;
+  function noiseBuf(ctx){if(!noiseBuffer){var len=Math.floor(ctx.sampleRate*.2),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++)d[i]=Math.random()*2-1;noiseBuffer=b;}return noiseBuffer;}
   function sfxShot() {
+    // a gunshot: a short crack of band-passed noise over a soft low thump (the old square-wave chirp was "that weird noise")
     if(!coastAudio||!soundOn)return;
-    var ctx=coastAudio.ctx,o=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
-    o.type='square';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(220,t+.09);
-    gain.gain.setValueAtTime(.05,t);gain.gain.exponentialRampToValueAtTime(.001,t+.1);
-    o.connect(gain);gain.connect(ctx.destination);o.start(t);o.stop(t+.12);
+    var ctx=coastAudio.ctx,t=ctx.currentTime,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=noiseBuf(ctx);f.type='bandpass';f.frequency.value=1600;f.Q.value=.8;g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);
+    src.connect(f);f.connect(g);g.connect(ctx.destination);src.start(t);src.stop(t+.1);
+    var o=ctx.createOscillator(),g2=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(55,t+.09);
+    g2.gain.setValueAtTime(.07,t);g2.gain.exponentialRampToValueAtTime(.001,t+.11);o.connect(g2);g2.connect(ctx.destination);o.start(t);o.stop(t+.12);
   }
   function sfxBoom() {
     if(!coastAudio||!soundOn)return;
