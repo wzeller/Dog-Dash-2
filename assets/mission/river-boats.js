@@ -17,7 +17,7 @@ for(var i=0;i<6;i++){var bm=new T.Mesh(new T.SphereGeometry(.12,5,5),new T.MeshB
 // the fire boat: red, a water cannon on the bow; yours to drive
 (function(){var b=hull(0xd92a2a,-1);K.box('Boat stripe',[6,.3,2.5],[0,.9,0],white,b.group);var cannon=new T.Group();cannon.position.set(2.4,1.4,0);b.group.add(cannon);K.box('Cannon base',[.6,.5,.6],[0,.2,0],iron,cannon);var barrel=new T.Mesh(new T.CylinderGeometry(.1,.14,1.6,8),iron);barrel.rotation.z=Math.PI/2-.4;barrel.position.set(.7,.6,0);cannon.add(barrel);K.box('Hose reel',[.8,.8,.8],[-2.2,1.5,0],iron,b.group);
   b.group.position.set(RX,.12,C.z);b.group.rotation.y=Math.PI/2;c.scene.add(b.group);b.group.traverse(function(o){o.userData.keep=true;});
-  c.V.fireboat={kind:'boat',name:'Fire boat',obj:{group:b.group,pilot:b.pilot,animate:function(){}},theta:Math.PI/2,v:0,enterR:7};fire={v:c.V.fireboat,g:b.group,cannon:cannon,auto:{v:0}};})();
+  c.V.fireboat={kind:'boat',name:'Fire boat',obj:{group:b.group,pilot:b.pilot,animate:function(){},helmEye:new T.Vector3(-1.2,2.4,0)},theta:Math.PI/2,v:0,enterR:7};fire={v:c.V.fireboat,g:b.group,cannon:cannon,auto:{v:0}};})();
 for(var i=0;i<24;i++){var sp=new T.Mesh(new T.SphereGeometry(.22,5,5),new T.MeshBasicMaterial({color:0x8fd8ff,transparent:true,opacity:.8}));sp.visible=false;c.scene.add(sp);spray.push({mesh:sp,live:false,vel:new T.Vector3(),life:0});}
 function wildfire(){return window.__wildfire&&window.__wildfire.ref?window.__wildfire.ref():null;}
 function onRiver(x,z){return Math.abs(x-RX)<RV.w/2-2&&z>Z1-30&&z<Z2+30;}
