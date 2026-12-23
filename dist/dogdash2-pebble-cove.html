@@ -6798,7 +6798,7 @@ window.LONGWALL={x:1180,z:715,y:20,w:180,d:90,wallH:9,keep:{x:1180,z:695,w:150,d
   pit:{x:1240,z:695,w:34,d:22,y:4},ramp:{pts:[[1150,695],[1222,695]],half:3,bed:20,bed2:4},tunnel:{pts:[[1240,695],[1240,640],[1265,600]],half:5,bed:4},
   kiosk:{x:1180,z:802},shops:[{id:'build',x:1118,z:784,name:'Building Works'},{id:'plane',x:1180,z:784,name:'Plane Works'},{id:'boat',x:1242,z:784,name:'Boat Works'}],boat:{x:1272,z:582}};
 (function(){var L=window.LONGWALL,C=window.COLOSSUS_ISLE;if(C){C.longwall={x:L.x,z:700,y:L.y,w:L.w,d:130};C.pits=(C.pits||[]).concat([L.pit]);C.trenches=(C.trenches||[]).concat([L.ramp,L.tunnel]);}
-  if(window.ISLAND_BRIDGES)window.ISLAND_BRIDGES.push({id:'longwall',name:'Longwall Bridge',a:{x:1092,z:725},b:{x:992,z:812},signA:'Bridge to Stormkeep',signB:'Bridge to Longwall'});})();
+  if(window.ISLAND_BRIDGES)window.ISLAND_BRIDGES.push({id:'longwall',name:'Longwall Bridge',a:{x:1084,z:728},b:{x:992,z:812},signA:'Bridge to Stormkeep',signB:'Bridge to Longwall'});})();
 window.createLongwall=function(c){
 'use strict';
 var T=c.THREE,P=c.P,K=c.kit,L=window.LONGWALL,X=L.x,Z=L.z,Y=L.y,W=L.w,D=L.d,WH=L.wallH,hw=W/2,hd=D/2,KP=L.keep,kx1=KP.x-KP.w/2,kx2=KP.x+KP.w/2,kz1=KP.z-KP.d/2,kz2=KP.z+KP.d/2,NF=KP.floors,FH=KP.fh,topY=Y+NF*FH,PIT=L.pit,TR=L.tunnel;
