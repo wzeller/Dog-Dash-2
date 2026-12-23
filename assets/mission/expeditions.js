@@ -76,7 +76,7 @@ function mapNearest(e){
   mapProj.ids.forEach(function(id){var t=TARGETS[id],d=Math.hypot(mapProj.px(t.x)-cx,mapProj.pz(t.z)-cy);if(d<bd){bd=d;best=id;}});
   if(best)return best;
   // Clicking anywhere inside a drawn island outline also counts, so a big island doesn't require hitting its exact (often edge-of-shore) pier dot.
-  mapProj.ids.forEach(function(id){var t=TARGETS[id];if(!t.shape||best)return;var sx=mapProj.px(t.shape.cx),sz=mapProj.pz(t.shape.cz),rx=Math.max(t.shape.rx*mapProj.s,8),rz=Math.max(t.shape.rz*mapProj.s,8),dx=(cx-sx)/rx,dz=(cz-sz)/rz;
+  mapProj.ids.forEach(function(id){var t=TARGETS[id];if(!t.shape||best)return;var sx=mapProj.px(t.shape.cx),sz=mapProj.pz(t.shape.cz),rx=Math.max(t.shape.rx*mapProj.s,8),rz=Math.max(t.shape.rz*mapProj.s,8),dx=(cx-sx)/rx,dz=(cy-sz)/rz;
     if(dx*dx+dz*dz<=1)best=id;});
   return best;
 }

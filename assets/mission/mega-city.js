@@ -30,7 +30,7 @@ function flat(x1,x2,z1,z2,y){c.platforms.push({x1:Math.min(x1,x2),x2:Math.max(x1
 // instanced meshes get a bounding sphere that covers every instance, so they cull normally instead of being drawn (and shadow-cast) everywhere
 function boundItems(im,items){var cx=0,cz=0,cy=0;items.forEach(function(it){cx+=it.x;cy+=it.y;cz+=it.z;});cx/=items.length;cy/=items.length;cz/=items.length;var r=0;items.forEach(function(it){var ext=Math.hypot(it.sx||1,it.sy||1,it.sz||1);r=Math.max(r,Math.hypot(it.x-cx,it.y-cy,it.z-cz)+ext);});im.geometry.boundingSphere=new T.Sphere(new T.Vector3(cx,cy,cz),r+2);im.frustumCulled=true;}
 function inst(name,geo,m,items,parent){if(!items.length)return null;var im=K.instanced(name,geo,m,items,parent);boundItems(im,items);return im;}
-var asphalt=mat(0x3a3b3f),kerb=mat(0xb9b2a4),steel=mat(0x4a4f57,{metalness:.5,roughness:.5}),concrete=mat(0x8c8a84),paint=mat(0xe8e2c8),wood=mat(0x7a5a3a),dark=mat(0x23262b),
+var asphalt=mat(0x3a3b3f,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),kerb=mat(0xb9b2a4),steel=mat(0x4a4f57,{metalness:.5,roughness:.5}),concrete=mat(0x8c8a84),paint=mat(0xe8e2c8,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),wood=mat(0x7a5a3a),dark=mat(0x23262b),
     glass=new T.MeshStandardMaterial({color:lin(0x9fd3ff),transparent:true,opacity:.4,roughness:.1,metalness:.3}),frameMat=mat(0x2b2d31,{metalness:.6,roughness:.45}),
     wallWhite=new T.MeshStandardMaterial({color:0xffffff,roughness:.9}),roofMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.8}),towerMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:.1});
 // ── the ground sheet for the new land: samples the terrain, sinks to −14 where the old island's own sheet already covers ──

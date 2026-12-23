@@ -13,11 +13,15 @@ var T=c.THREE,P=c.P,K=c.kit,F=window.CAR_FACTORY,Y=window.MEGA_CITY?window.MEGA_
 function lin(h){return new T.Color(h).convertSRGBToLinear();}
 function mat(h,o){return new T.MeshStandardMaterial(Object.assign({color:lin(h),roughness:.85},o||{}));}
 function solid(x1,x2,y1,y2,z1,z2){c.colliders.push({x1:Math.min(x1,x2),x2:Math.max(x1,x2),y1:y1,y2:y2,z1:Math.min(z1,z2),z2:Math.max(z1,z2)});}
-var steel=mat(0x4a4f57,{metalness:.5,roughness:.5}),dark=mat(0x23262b),wall=mat(0x8a8f96),roofM=mat(0x3a3f46),paint=mat(0xe8e2c8),glass=new T.MeshStandardMaterial({color:lin(0x9fd3ff),transparent:true,opacity:.4,roughness:.1,metalness:.3}),yellow=mat(0xf0c030);
+var steel=mat(0x4a4f57,{metalness:.5,roughness:.5}),dark=mat(0x23262b),wall=mat(0x8a8f96,{side:T.DoubleSide}),facade=mat(0x23262b,{side:T.DoubleSide}),roofM=mat(0x3a3f46),paint=mat(0xe8e2c8),glass=new T.MeshStandardMaterial({color:lin(0x9fd3ff),transparent:true,opacity:.4,roughness:.1,metalness:.3}),yellow=mat(0xf0c030);
 // ── the building: a long shed with a glazed front, a roller door onto the yard, the desk inside ──
-var hT=7;K.box('Factory walls',[F.w,hT,F.d],[X,Y+hT/2,Z],wall);K.box('Factory roof',[F.w+1,.5,F.d+1],[X,Y+hT+.25,Z],roofM);
-// carve the front (north) wall: a door for you and a roller door for the cars (visual only: the whole box is solid, with a gap in the colliders)
-K.box('Factory front',[F.w,hT,.3],[X,Y+hT/2,Z-F.d/2-.15],dark);K.box('Roller door',[9,5.2,.2],[X+10,Y+2.6,Z-F.d/2-.35],steel);K.box('Factory door',[2.2,3,.2],[X-14,Y+1.5,Z-F.d/2-.35],yellow);
+var hT=7;K.box('Factory roof',[F.w+1,.5,F.d+1],[X,Y+hT+.25,Z],roofM);K.box('Factory floor',[F.w,.1,F.d],[X,Y+.05,Z],dark);
+// four real walls (double-sided, so they still show from inside: one solid box had every wall vanish as a back face once you stepped in) with a door and a roller door cut into the front
+K.box('Factory wall',[.4,hT,F.d],[X-F.w/2+.2,Y+hT/2,Z],wall);K.box('Factory wall',[.4,hT,F.d],[X+F.w/2-.2,Y+hT/2,Z],wall);K.box('Factory wall',[F.w,hT,.4],[X,Y+hT/2,Z+F.d/2-.2],wall);
+(function(){var fz=Z-F.d/2-.15,dx1=X-14-1.2,dx2=X-14+1.2,rx1=X+10-4.5,rx2=X+10+4.5;[[X-F.w/2,dx1],[dx2,rx1],[rx2,X+F.w/2]].forEach(function(q){K.box('Factory front',[q[1]-q[0],hT,.3],[(q[0]+q[1])/2,Y+hT/2,fz],facade);});
+  K.box('Door lintel',[2.4,hT-3,.3],[X-14,Y+3+(hT-3)/2,fz],facade);K.box('Roller lintel',[9,hT-5.2,.3],[X+10,Y+5.2+(hT-5.2)/2,fz],facade);
+  var roll=new T.Mesh(new T.CylinderGeometry(.45,.45,9.2,12),steel);roll.name='Roller door';roll.rotation.z=Math.PI/2;roll.position.set(X+10,Y+5.2+.45,fz-.5);c.scene.add(roll);   /* rolled up over the opening */
+  K.box('Factory door',[.2,3,2.2],[dx1+.1,Y+1.5,fz-1.3],yellow);})();   /* swung open on its hinge */
 for(var k=0;k<5;k++)K.box('Factory window',[3,1.6,.15],[X-F.w/2+6+k*4.2,Y+4.8,Z-F.d/2-.4],glass);
 K.box('Factory sign',[18,1.4,.2],[X,Y+hT+1.1,Z-F.d/2-.3],yellow);K.box('Chimney',[1.4,4,1.4],[X+16,Y+hT+2,Z+6],dark);
 solid(X-F.w/2,X-14-1.2,Y,Y+hT,Z-F.d/2-.3,Z-F.d/2+.3);solid(X-14+1.2,X+10-4.5,Y,Y+hT,Z-F.d/2-.3,Z-F.d/2+.3);solid(X+10+4.5,X+F.w/2,Y,Y+hT,Z-F.d/2-.3,Z-F.d/2+.3);
