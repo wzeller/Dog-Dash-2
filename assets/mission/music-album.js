@@ -1,0 +1,72 @@
+/* The Music Album — dictated twice through the bug box: "can we have a music album where you can make your own music … can it make up
+   its own" and "something that says music album and you can pick which music you want playing: adventure music and silly dog music
+   and more music kinds". A 🎵 Music button beside Sound opens the album: eight tracks the game plays itself (all made up here, no
+   recordings), a music maker — a grid of notes and drums you click to write your own song, with tempo and instrument — that saves up
+   to six of your songs, and 🎲 Make one up, which writes a new song for you. Everything is synthesized with WebAudio. */
+window.createMusicAlbum=function(c){
+'use strict';
+var ctx=null,master=null,playing=null,timer=null,nextTime=0,step=0,volume=.8,dlg=null,open=false;
+var SAVE_KEY='dogdash2-music-songs',SCALE=[0,2,4,7,9,12,14,16],ROOT=60;   /* C major pentatonic over two octaves: every combination sounds friendly */
+function audio(){if(ctx)return ctx;var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;ctx=new AC();var comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ctx.destination);master=ctx.createGain();master.gain.value=volume*2.2;master.connect(comp);return ctx;}   /* it was a quarter as loud as the sound effects — too quiet to hear on laptop speakers (a report); a compressor keeps the louder mix clean */
+function freq(m){return 440*Math.pow(2,(m-69)/12);}
+function tone(t,midi,dur,wave,vol){var o=ctx.createOscillator(),g=ctx.createGain();o.type=wave;o.frequency.setValueAtTime(freq(midi),t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);}
+var noiseBuf=null;function noise(t,dur,vol,hp){if(!noiseBuf){noiseBuf=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);var d=noiseBuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;}var s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.02);}
+function kick(t){var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(70,t+.15);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(master);o.start(t);o.stop(t+.22);}
+function woof(t){var o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(160,t+.12);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);g.connect(master);o.start(t);o.stop(t+.16);}
+// ── the album: each track is generated from a seed into 8 bars of 16 steps (melody, bass, drums), then loops ──
+function rng(seed){var s=seed;return function(){s=(s*9301+49297)%233280;return s/233280;};}
+var TRACKS=[
+ {id:'adventure',name:'Adventure',emoji:'🗺️',bpm:118,root:60,scale:[0,2,4,5,7,9,11],prog:[0,5,3,4],lead:'triangle',bass:'sine',drums:'march',seed:7},
+ {id:'silly',name:'Silly Dog',emoji:'🐶',bpm:142,root:65,scale:[0,2,4,7,9],prog:[0,3,4,0],lead:'square',bass:'triangle',drums:'bouncy',seed:3,woof:true},
+ {id:'battle',name:'Battle',emoji:'⚔️',bpm:150,root:57,scale:[0,2,3,5,7,8,10],prog:[0,5,6,4],lead:'sawtooth',bass:'square',drums:'rock',seed:11},
+ {id:'castle',name:'Castle Hall',emoji:'🏰',bpm:92,root:55,scale:[0,2,3,5,7,8,10],prog:[0,3,4,0],lead:'triangle',bass:'sine',drums:'slow',seed:19},
+ {id:'sea',name:'Calm Sea',emoji:'🌊',bpm:76,root:62,scale:[0,2,4,7,9],prog:[0,3,5,4],lead:'sine',bass:'sine',drums:'none',seed:23},
+ {id:'spooky',name:'Spooky Night',emoji:'👻',bpm:84,root:57,scale:[0,1,3,5,6,8,10],prog:[0,1,0,6],lead:'sine',bass:'triangle',drums:'slow',seed:29},
+ {id:'movie',name:'Epic Movie',emoji:'🎬',bpm:100,root:52,scale:[0,2,3,5,7,8,10],prog:[0,5,2,6],lead:'sawtooth',bass:'triangle',drums:'march',seed:31},
+ {id:'race',name:'Race Day',emoji:'🏁',bpm:168,root:64,scale:[0,2,4,5,7,9,11],prog:[0,4,5,3],lead:'square',bass:'sawtooth',drums:'rock',seed:37}];
+function chordRoot(t,deg){return t.root+t.scale[deg%t.scale.length]+(deg>=t.scale.length?12:0);}
+function generate(t){var r=rng(t.seed),steps=[];for(var bar=0;bar<8;bar++){var deg=t.prog[bar%t.prog.length],root=chordRoot(t,deg),motif=[];
+  for(var s=0;s<16;s++){var ev=[];var strong=s%4===0;
+    if(r()<(strong?.85:.45)&&!(s%2&&r()<.5)){var pick=Math.floor(r()*5)-1,idx=(t.scale.indexOf((root-t.root+120)%12)+pick+t.scale.length)%t.scale.length;var n=t.root+12+t.scale[idx];if(bar%4===3&&s>=12)n=root+12;ev.push({k:'note',m:n,d:strong?.32:.18,w:t.lead,v:.11});}
+    if(s===0||s===8||(t.drums==='bouncy'&&(s===6||s===14)))ev.push({k:'note',m:root,d:.35,w:t.bass,v:.16});
+    if(t.drums!=='none'){if(s===0||s===8||(t.drums==='rock'&&(s===10))||(t.drums==='march'&&s===12))ev.push({k:'kick'});if(t.drums!=='slow'&&s%2===0)ev.push({k:'hat'});if((t.drums==='rock'||t.drums==='bouncy')&&(s===4||s===12))ev.push({k:'snare'});}
+    if(t.woof&&bar%2===1&&s===14)ev.push({k:'woof'});steps.push(ev);}}return steps;}
+// ── your songs: a grid of 8 notes × 16 steps plus kick and hat rows ──
+function blankSong(){return {name:'My song',bpm:120,wave:'triangle',notes:[0,0,0,0,0,0,0,0].map(function(){return new Array(16).fill(false);}),kick:new Array(16).fill(false),hat:new Array(16).fill(false)};}
+var songs=[];try{songs=JSON.parse(localStorage.getItem(SAVE_KEY)||'[]')||[];}catch(e){songs=[];}var editing=blankSong();
+function store(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(songs));}catch(e){}}
+function songSteps(sg){var out=[];for(var s=0;s<16;s++){var ev=[];for(var row=0;row<8;row++)if(sg.notes[row][s])ev.push({k:'note',m:ROOT+SCALE[7-row],d:.25,w:sg.wave,v:.12});if(sg.kick[s])ev.push({k:'kick'});if(sg.hat[s])ev.push({k:'hat'});out.push(ev);}return out;}
+function makeOneUp(){var r=rng(Math.floor(Math.random()*200000)+1),sg=blankSong();sg.name='Made up #'+(1+Math.floor(Math.random()*99));sg.bpm=[96,110,120,132,144][Math.floor(r()*5)];sg.wave=['triangle','square','sine','sawtooth'][Math.floor(r()*4)];var row=Math.floor(r()*8);for(var s=0;s<16;s++){if(r()<(s%4===0?.9:.5)){row=Math.max(0,Math.min(7,row+Math.floor(r()*5)-2));sg.notes[row][s]=true;}sg.kick[s]=s%4===0||(s===10&&r()<.5);sg.hat[s]=s%2===0;}return sg;}
+// ── the player: a look-ahead scheduler, so tempo stays steady whatever the frame rate ──
+function play(steps,bpm,label){if(!audio())return;if(ctx.state==='suspended')ctx.resume();stop();playing={steps:steps,bpm:bpm,label:label};step=0;nextTime=ctx.currentTime+.08;timer=setInterval(schedule,25);c.message('🎵 Now playing: '+label+' — turn your volume up if it is quiet',2500);setTimeout(function(){if(ctx&&ctx.state!=='running'){ctx.resume();c.message('🔇 The browser is holding the sound — click ▶ again, and check your computer is not muted.',5000);}},400);refresh();}
+function stop(){if(timer)clearInterval(timer);timer=null;playing=null;refresh();}
+// notes are queued half a second ahead, from the game's own frame loop (tick) as well as a timer: the busy frame loop starved the
+// timer, so the music only started when the window was minimized and the game stopped drawing (a report)
+function schedule(){if(!playing||!ctx)return;var dt=60/playing.bpm/4;if(nextTime<ctx.currentTime)nextTime=ctx.currentTime+.02;while(nextTime<ctx.currentTime+.5){var ev=playing.steps[step%playing.steps.length];ev.forEach(function(e){if(e.k==='note')tone(nextTime,e.m,e.d,e.w,e.v);else if(e.k==='kick')kick(nextTime);else if(e.k==='hat')noise(nextTime,.04,.05,7000);else if(e.k==='snare')noise(nextTime,.12,.12,1500);else if(e.k==='woof')woof(nextTime);});nextTime+=dt;step++;}}
+// ── the dialog ──
+var css=document.createElement('style');css.textContent="#music-button{position:fixed;right:130px;bottom:20px;z-index:60;padding:9px 14px;border-radius:20px;border:1px solid #c58aff;background:#2a1a3ade;color:#f0e0ff;cursor:pointer;font:600 13px 'Instrument Sans',sans-serif}#music-dialog{width:min(640px,96vw);max-height:92vh;overflow:auto;padding:16px 18px;border:1px solid #c58aff;border-radius:16px;background:#1e1530f4;color:#f3eefc;font:14px 'Instrument Sans',sans-serif}#music-dialog h2{margin:0 0 6px;font:800 22px Kanit,sans-serif}#music-dialog h3{margin:14px 0 6px;font:700 15px Kanit,sans-serif}#music-dialog button{cursor:pointer;border-radius:10px;border:1px solid #7a5aa8;background:#33264a;color:#f3eefc;padding:7px 10px;font:600 13px 'Instrument Sans',sans-serif}#music-dialog button.on{background:#c58aff;color:#1e1530;border-color:#c58aff}.mtracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.mgrid{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin:6px 0}.mgrid b{display:block;aspect-ratio:1;border-radius:4px;background:#3a2c55;cursor:pointer}.mgrid b.on{background:#ffd27a}.mgrid b.beat{outline:1px solid #6a5a8a}.mgrid b.drum.on{background:#74ecff}.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}@media(max-width:640px){#music-button{right:110px;bottom:8px;font-size:11px}}";document.head.appendChild(css);
+var btn=document.createElement('button');btn.id='music-button';btn.type='button';btn.textContent='🎵 Music';document.body.appendChild(btn);
+dlg=document.createElement('dialog');dlg.id='music-dialog';document.body.appendChild(dlg);['keydown','keyup'].forEach(function(ev){dlg.addEventListener(ev,function(e){e.stopPropagation();});});
+function refresh(){if(!dlg||!open)return;render();}
+function render(){var h='<h2>🎵 Music Album</h2><div class="mrow"><span>'+(playing?'▶ Now playing: <b>'+playing.label+'</b>':'Pick a track to play it while you explore.')+'</span>'+(playing?'<button data-a="stop">⏹ Stop</button>':'')+'<label>Volume <input type="range" min="0" max="100" value="'+Math.round(volume*100)+'" data-a="vol"></label><button data-a="close" style="margin-left:auto">Close</button></div>';
+  h+='<h3>Tracks</h3><div class="mtracks">'+TRACKS.map(function(t){return '<button data-play="'+t.id+'" class="'+(playing&&playing.label===t.name?'on':'')+'">'+t.emoji+' '+t.name+'</button>';}).join('')+'</div>';
+  if(songs.length)h+='<h3>Your songs</h3><div class="mtracks">'+songs.map(function(sg,i){return '<button data-mine="'+i+'" class="'+(playing&&playing.label===sg.name?'on':'')+'">🎶 '+esc(sg.name)+'</button>';}).join('')+'</div>';
+  h+='<h3>Make your own</h3><div class="mrow"><input type="text" maxlength="22" value="'+esc(editing.name)+'" data-a="name" style="width:150px"><label>Speed <input type="range" min="70" max="180" value="'+editing.bpm+'" data-a="bpm"></label><select data-a="wave">'+[['triangle','Piano'],['sine','Flute'],['square','Robot'],['sawtooth','Buzzy']].map(function(o){return '<option value="'+o[0]+'"'+(editing.wave===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
+  h+='<div class="mgrid">';for(var row=0;row<8;row++)for(var s=0;s<16;s++)h+='<b data-cell="'+row+','+s+'" class="'+(editing.notes[row][s]?'on ':'')+(s%4===0?'beat':'')+'"></b>';['kick','hat'].forEach(function(k){for(var s=0;s<16;s++)h+='<b data-drum="'+k+','+s+'" class="drum '+(editing[k][s]?'on ':'')+(s%4===0?'beat':'')+'" title="'+(k==='kick'?'Drum':'Cymbal')+'"></b>';});h+='</div><div style="font-size:12px;opacity:.8">Top rows are high notes, the bottom two rows are the drum and the cymbal. Click squares to turn them on.</div>';
+  h+='<div class="mrow"><button data-a="try">▶ Play my song</button><button data-a="save">💾 Save it to the album</button><button data-a="dice">🎲 Make one up</button><button data-a="clear">🧽 Clear</button></div>';dlg.innerHTML=h;}
+function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];});}
+dlg.addEventListener('click',function(e){var b=e.target.closest('[data-play],[data-mine],[data-a],[data-cell],[data-drum]');if(!b)return;
+  if(b.dataset.play){var t=TRACKS.find(function(q){return q.id===b.dataset.play;});play(generate(t),t.bpm,t.name);return;}
+  if(b.dataset.mine){var sg=songs[+b.dataset.mine];play(songSteps(sg),sg.bpm,sg.name);return;}
+  if(b.dataset.cell){var rc=b.dataset.cell.split(',');editing.notes[+rc[0]][+rc[1]]=!editing.notes[+rc[0]][+rc[1]];b.classList.toggle('on');if(audio()&&editing.notes[+rc[0]][+rc[1]]){if(ctx.state==='suspended')ctx.resume();tone(ctx.currentTime,ROOT+SCALE[7-(+rc[0])],.25,editing.wave,.12);}return;}
+  if(b.dataset.drum){var kd=b.dataset.drum.split(',');editing[kd[0]][+kd[1]]=!editing[kd[0]][+kd[1]];b.classList.toggle('on');return;}
+  var a=b.dataset.a;if(a==='stop')stop();else if(a==='close')closeAlbum();else if(a==='try')play(songSteps(editing),editing.bpm,editing.name);
+  else if(a==='save'){var copy=JSON.parse(JSON.stringify(editing));var at=songs.findIndex(function(q){return q.name===copy.name;});if(at>=0)songs[at]=copy;else{songs.push(copy);if(songs.length>6)songs.shift();}store();c.message('💾 "'+copy.name+'" is in your album.',2500);render();}
+  else if(a==='dice'){editing=makeOneUp();render();play(songSteps(editing),editing.bpm,editing.name);}else if(a==='clear'){var nm=editing.name;editing=blankSong();editing.name=nm;render();}});
+dlg.addEventListener('input',function(e){var a=e.target.dataset.a;if(a==='vol'){volume=e.target.value/100;if(master)master.gain.value=volume*2.2;}else if(a==='bpm'){editing.bpm=+e.target.value;if(playing&&playing.label===editing.name)playing.bpm=editing.bpm;}else if(a==='name')editing.name=e.target.value||'My song';else if(a==='wave')editing.wave=e.target.value;});
+dlg.addEventListener('close',function(){open=false;});
+function openAlbum(){if(document.pointerLockElement)document.exitPointerLock();open=true;render();dlg.showModal();}
+function closeAlbum(){open=false;if(dlg.open)dlg.close();}
+btn.addEventListener('click',function(){if(open)closeAlbum();else openAlbum();});
+return {tick:function(){if(playing){if(ctx&&ctx.state==='suspended')ctx.resume();schedule();}},open:openAlbum,close:closeAlbum,panelOpen:function(){return open;},play:function(id){var t=TRACKS.find(function(q){return q.id===id;});if(t)play(generate(t),t.bpm,t.name);},stop:stop,playing:function(){return playing&&playing.label;},tracks:TRACKS,songs:function(){return songs;},generate:generate,songSteps:songSteps,makeOneUp:makeOneUp,editing:function(){return editing;}};
+};

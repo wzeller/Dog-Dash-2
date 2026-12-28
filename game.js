@@ -185,6 +185,12 @@
     return 0.22 * Math.sin(x * 0.08 + t * 1.1) + 0.16 * Math.sin(z * 0.11 + t * 0.9) + 0.1 * Math.sin((x + z) * 0.05 - t * 1.4);
   }
   function fwd(theta) { return new THREE.Vector3(Math.cos(theta), 0, -Math.sin(theta)); }
+  // Where shots go. In first person they fly at the point under the white dot: march the camera's ray until it meets the ground or a
+  // wall (150 m at most), then aim from the shooter at that point — so looking up or down aims up or down (it used to stay level).
+  // In third person the camera looks at you, so shots keep flying the way you face.
+  function aimDir(){if(!view.fp)return fwd(cam.yaw);var o=camera.position,d=new THREE.Vector3();camera.getWorldDirection(d);var gp0=P.vehicle&&P.vehicle.obj&&P.vehicle.obj.group?P.vehicle.obj.group.position:P;var head=P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw,camHead=Math.atan2(-d.z,d.x),dh=Math.atan2(Math.sin(camHead-head),Math.cos(camHead-head));if(Math.hypot(o.x-gp0.x,o.z-gp0.z)>4||Math.abs(d.y)<.03||Math.abs(dh)>.35)return fwd(cam.yaw);   /* a level's own camera (the arcade's), a camera not yet turned to where you face, or looking straight ahead: the old level aim */var hit=null;
+    for(var s=4;s<=150;s+=1.5){var px=o.x+d.x*s,py=o.y+d.y*s,pz=o.z+d.z*s;if(py<=terrainH(px,pz)||collide({x:px,z:pz},.1,py-.1,py+.1)){hit=new THREE.Vector3(px,py,pz);break;}}
+    if(!hit)hit=o.clone().addScaledVector(d,150);var gp=P.vehicle&&P.vehicle.obj&&P.vehicle.obj.group?P.vehicle.obj.group.position:null,so=gp?new THREE.Vector3(gp.x,gp.y+1.5,gp.z):new THREE.Vector3(P.x,P.y+1.3,P.z),r=hit.sub(so);return r.lengthSq()<4?d:r.normalize();}
 
   /* ────────────────────────────────────────────────────────────────
      Renderer, scene, camera
@@ -2127,7 +2133,7 @@
 
   var expeditions=window.createExpeditions({THREE:THREE,scene:scene,P:P,exitVehicle:exitVehicle,terrainH:terrainH,fbm:fbm,home:home,rescue:rescue,wild:wild,adventure:adventure,pebble:pebble,
     env:env,player:player,platforms:PLATFORMS,buildRanger:buildRanger,buildGnardog:buildGnardog,V:V,teleportTo:teleportTo,
-    message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,bounceOff:bounceOff,HOME:HOME,platformY:platformY,buildDogModel:buildDogModel,dogMode:isDog,avatar:AVATAR,demolish:demolish,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return fwd(cam.yaw);},pitch:function(){return view.fp?-cam.pitch:0;},clock:function(){return now;},
+    message:message,chime:coastChime,colliders:COLLIDERS,collide:collide,bounceOff:bounceOff,HOME:HOME,platformY:platformY,buildDogModel:buildDogModel,dogMode:isDog,avatar:AVATAR,demolish:demolish,damage:damagePlayer,heal:healPlayer,isDown:function(){return !!health.downUntil;},aim:function(){return aimDir();},pitch:function(){return view.fp?-cam.pitch:0;},clock:function(){return now;},
     clearInput:function(){keys={};pressed={};},input:function(){return keys;},fwd:fwd,waveH:waveH,
     travel:function(x,z,face){if(cast.on)exitCast();home.leave();if(P.vehicle)P.vehicle.obj.pilot.visible=false;P.vehicle=null;P.mode='foot';P.x=x;P.z=z;P.y=terrainH(x,z);player.group.position.set(x,P.y,z);health.downUntil=0;healPlayer(5);setView(false,true);setHUD('foot');cam.userYaw=face?Math.atan2(-(face.z-z),face.x-x):0;if(face){P.theta=cam.userYaw;player.group.rotation.y=P.theta;}cam.pitch=.28;},
     firstPerson:function(){return view.fp;},facing:function(){return view.fp&&P.vehicle?P.vehicle.theta+cam.userYaw:cam.yaw;},setView:setView,camera:camera,sfxShot:function(){sfxShot();},sfxBoom:function(){sfxBoom();},gunFree:function(){return gunFreeMode;},resetSave:function(){saveAvailable=false;try{localStorage.removeItem(saveKey);}catch(e){}location.reload();},
