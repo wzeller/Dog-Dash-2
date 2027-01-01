@@ -259,6 +259,7 @@
 <div class="island-choices">
     <p style="margin:12px 0 4px;font-weight:800;font-size:15px">🏰 Castles <span style="font-weight:400;font-size:12px;opacity:.8">— a button takes you there; 🧭 beside it points the way with a light beam instead</span></p>
     <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+      <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="colossal" style="flex:1;border:2px solid #ffd27a"><strong>🏰 The Colossus</strong><span>Its own island, south-west of the home base · the biggest castle: two rings of walls to walk with cannons and catapults, a seven-floor keep with a lift, a workshop to design buildings, a yard of tanks and army trucks that all shoot</span></button><button data-guide="colossal" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
       <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="longwall" style="flex:1;border:2px solid #d9a24a"><strong>🏰 Longwall</strong><span>The fourth castle: a 150 m keep with five floors and roof cannons, an army yard where everything shoots, a dungeon and tunnel to a fast gunboat, and workshops that build your own buildings, planes and boats anywhere.</span></button><button data-guide="longwall" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
       <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="libcastle" style="flex:1;border:2px solid #ffd27a"><strong>🏰 The Library Castle</strong><span>Colossus Isle, beside the Ginormous Library · armory keep, cannons, army yard — and the lift goes DOWN to a dungeon with an underground escape river and a boat</span></button><button data-guide="libcastle" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
       <div style="display:flex;gap:6px;align-items:stretch"><button data-trip="keep" style="flex:1;border:2px solid #ffd27a"><strong>🏯 Stormkeep</strong><span>Colossus Isle, just south of the Spire · giant castle: five floors, your own army, cannons and catapults, the sky bridge, dragons to befriend</span></button><button data-guide="keep" title="Point the way" style="width:54px;font-size:22px">🧭</button></div>
@@ -2407,7 +2408,7 @@ window.ISLAND_BRIDGES.forEach(function(def){
   var dx=(b.x-a.x)/L,dz=(b.z-a.z)/L;window.createHarborSign(c,def.signA,a.x-dz*9-dx*4,a.z+dx*9-dz*4,{width:5});window.createHarborSign(c,def.signB,b.x-dz*9+dx*4,b.z+dx*9+dz*4,{width:5});
   bridges.push({def:def,group:g,L:L,deckY:deckY,a:a,b:b,cos:Math.cos(g.rotation.y),sin:Math.sin(g.rotation.y)});
 });
-function driveH(x,z){for(var i=0;i<bridges.length;i++){var q=bridges[i],dx=x-q.a.x,dz=z-q.a.z,lx=dx*q.cos-dz*q.sin,lz=dx*q.sin+dz*q.cos;if(lx>=0&&lx<=q.L&&Math.abs(lz)<=W)return Math.max(q.deckY(lx),c.terrainH(x,z));}return null;}
+function driveH(x,z,y){for(var i=0;i<bridges.length;i++){var q=bridges[i],dx=x-q.a.x,dz=z-q.a.z,lx=dx*q.cos-dz*q.sin,lz=dx*q.sin+dz*q.cos;if(lx>=0&&lx<=q.L&&Math.abs(lz)<=W){var dy=q.deckY(lx);if(y!==undefined&&y!==null&&y<dy-4)continue;   /* driving under the bridge: the ground, not the deck (a truck flipped there) */return Math.max(dy,c.terrainH(x,z));}}return null;}
 return {driveH:driveH,bridges:bridges};
 };
 
@@ -5789,7 +5790,7 @@ return {update:update,hud:hud,interact:function(){var a=action();if(!a)return fa
    Stage 2: the street grid; a hundred houses you can walk into (two rooms each, a door onto the street); downtown east of the
    river with twenty skyscrapers you can enter — a lobby, a glass lift on the south face (E up a floor, R down), a different
    kind of room on every floor. */
-window.MEGA_CITY={x:-1600,z:1325,y:8,w:900,d:650,shore:70,river:{x:-1480,w:44,bed:-3.5},bridge:{z:1325,w:14},kiosk:{x:-1600,z:1010},
+window.MEGA_CITY={x:-1600,z:1325,y:8,w:900,d:650,shore:70,river:{x:-1480,w:44,bed:-3.5},river2:{x:-1675,w:24,bed:-3.5,bank:4},bridge:{z:1325,w:14},kiosk:{x:-1600,z:1010},
   avenues:[-2020,-1920,-1820,-1720,-1620],streets:[1050,1170,1325,1480,1600],roadW:12,riverRoads:[-1542,-1418],
   towers:{cols:[-1385,-1325,-1265,-1205],rows:[1055,1175,1295,1355,1475],w:28,fh:4}};
 // The lobe's height, or null outside it. Called from the Mammoth hook: land = max(old island, lobe), then the river is cut.
@@ -5798,6 +5799,8 @@ window.megaCityShape=function(x,z,h){var C=window.MEGA_CITY;if(!C)return h;var e
   var k=1-smooth(0,C.shore,e),lobe=-12+(C.y+12)*k;h=Math.max(h,lobe);
   // the river: a trench through the whole lobe (and its shores) with sloping banks, water at 0 above a bed below it
   var R=C.river,dr=Math.abs(x-R.x)-R.w/2;if(dr<16&&z>C.z-C.d/2-C.shore-40){var rk=1-smooth(0,16,dr);h=Math.min(h,h*(1-rk)+R.bed*rk);}
+  // the second river (a request): narrower, steep banks, through the blocks between the −1720 and −1620 avenues, coast to coast
+  var R2=C.river2;if(R2){var dr2=Math.abs(x-R2.x)-R2.w/2;if(dr2<R2.bank){var rk2=1-smooth(0,R2.bank,dr2);h=Math.min(h,h*(1-rk2)+R2.bed*rk2);}}
   return h;};
 window.megaCityInside=function(x,z){var C=window.MEGA_CITY;return !!C&&x<-1095&&Math.abs(x-C.x)<C.w/2+C.shore+20&&Math.abs(z-C.z)<C.d/2+C.shore+20;};   // x < −1095 keeps Verdant Isle's west beach its own
 window.createMegaCity=function(c){
@@ -5827,9 +5830,12 @@ K.box('River bridge deck',[bx2-bx1,.5,B.w],[R.x,deckY-.25,B.z],concrete);
   for(var k=0;k<3;k++){var lx=bx1+(k+.5)*(bx2-bx1)/3;K.box('Bridge lamp',[.2,4,.2],[lx,deckY+2,B.z+s*(B.w/2+.1)],steel);K.box('Bridge lamp head',[.8,.3,.5],[lx,deckY+4,B.z+s*(B.w/2-.4)],paint);}});
 [-1,1].forEach(function(s){var pier=new T.Mesh(new T.CylinderGeometry(1.6,2.0,deckY-R.bed+1,12),concrete);pier.position.set(R.x+s*R.w/4,(deckY+R.bed-1)/2,B.z);c.scene.add(pier);});
 c.platforms.push({x1:bx1,x2:bx2,z1:bz1,z2:bz2,yAt:function(){return deckY;}});
-function bridgeH(x,z){if(x>=bx1&&x<=bx2&&z>=bz1&&z<=bz2)return deckY;return null;}
+var R2B=[];function bridgeH(x,z){if(x>=bx1&&x<=bx2&&z>=bz1&&z<=bz2)return deckY;for(var i=0;i<R2B.length;i++){var q=R2B[i];if(x>=q.x1&&x<=q.x2&&z>=q.z1&&z<=q.z2)return Y+.06;}return null;}
 [[bx1-8,bx1],[bx2,bx2+8]].forEach(function(r){var a=r[0],b=r[1];K.box('Bridge approach',[8,.3,B.w],[(a+b)/2,Y+.2,B.z],concrete).rotation.z=(a<R.x?1:-1)*Math.atan2(.35,8);
   c.platforms.push({x1:a-.5,x2:b+.5,z1:bz1,z2:bz2,yAt:function(x){var u=a<R.x?(x-a)/8:(b-x)/8;return Y+.02+.33*Math.max(0,Math.min(1,u));}});});
+// ── the second river's street bridges: a flat deck at street level (no hump, so traffic drives straight on), railed both sides ──
+(function(){var R2=C.river2,half=R2.w/2+R2.bank+3,railM=mat(0x3a3f46,{metalness:.5,roughness:.5});C.streets.forEach(function(sz){var w=(sz===B.z?B.w:RW),x1=R2.x-half,x2=R2.x+half,z1=sz-w/2,z2=sz+w/2;K.box('River bridge',[x2-x1,.5,w],[R2.x,Y-.2,sz],concrete);c.platforms.push({x1:x1,x2:x2,z1:z1,z2:z2,yAt:function(){return Y+.06;}});R2B.push({x1:x1,x2:x2,z1:z1,z2:z2});
+  [-1,1].forEach(function(s){K.box('River bridge rail',[x2-x1-2,1,.15],[R2.x,Y+.55,sz+s*(w/2+.1)],railM);solid(x1+1,x2-1,Y,Y+1.2,sz+s*(w/2+.1)-.1,sz+s*(w/2+.1)+.1);});K.box('River bridge pier',[2,Y+4,w-2],[R2.x,(Y-4)/2,sz],concrete);});})();
 // ── the street grid: avenues north–south, streets east–west, the two river roads; asphalt with a centre line, no kerbs to trip on ──
 var roads=[];
 function road(x1,x2,z1,z2,name){var w=x2-x1,d=z2-z1;K.box(name||'Street',[w,.06,d],[(x1+x2)/2,Y+.03,(z1+z2)/2],asphalt);if(w>d)K.box('Centre line',[w,.07,.25],[(x1+x2)/2,Y+.04,(z1+z2)/2],paint);else K.box('Centre line',[.25,.07,d],[(x1+x2)/2,Y+.04,(z1+z2)/2],paint);roads.push({x1:x1,x2:x2,z1:z1,z2:z2});}
@@ -5860,7 +5866,7 @@ function house(x,z,facing,i){ // facing: -1 = door on the north side (z−), +1 
   wallItems.push({x:x,y:Y+h+.9,z:z,sx:w,sy:1.8,sz:.2,color:col});}
 // blocks between avenues and streets, six houses each (three facing the north street, three facing the south one)
 var hi=0;for(var cI=0;cI<C.avenues.length-1;cI++){for(var rI=0;rI<C.streets.length-1;rI++){var kx1=C.avenues[cI]+RW/2+2,kx2=C.avenues[cI+1]-RW/2-2,kz1=C.streets[rI]+(C.streets[rI]===B.z?B.w/2:RW/2)+2,kz2=C.streets[rI+1]-(C.streets[rI+1]===B.z?B.w/2:RW/2)-2;
-  for(var k=0;k<3;k++){var hx=kx1+14+k*((kx2-kx1-28)/2);house(hx,kz1+7,-1,hi++);house(hx,kz2-7,1,hi++);}}}
+  for(var k=0;k<3;k++){var hx=kx1+14+k*((kx2-kx1-28)/2);if(C.river2&&Math.abs(hx-C.river2.x)<C.river2.w/2+C.river2.bank+6.5)continue;house(hx,kz1+7,-1,hi++);house(hx,kz2-7,1,hi++);}}}
 // four more along the west river road, facing it
 [1110,1240,1410,1540].forEach(function(z){house(C.riverRoads[0]-7-9,z,z<B.z?1:-1,hi++);});
 inst('House walls',new T.BoxGeometry(1,1,1),wallWhite,wallItems);inst('House floors',new T.BoxGeometry(1,1,1),wallWhite,floorItems);inst('House doors',new T.BoxGeometry(1,1,1),wallWhite,doorItems);
@@ -6073,9 +6079,9 @@ function jobDoorAt(){if(!job.active||P.mode!=='foot')return false;var h=job.hous
 function deliver(){var fast=job.t<45;job.active=false;beacon.visible=beaconRing.visible=false;job.delivered++;var pay=fast?20:12;economy.coins+=pay;job.best=job.best?Math.min(job.best,job.t):job.t;c.message('🍕 Delivered in '+Math.round(job.t)+' s! +'+pay+' coins (total '+economy.coins+').',4000);c.chime();}
 // the park: the south strip west of the river — lawn trees, benches, a pond with a fountain, two playgrounds
 var PK={x1:X-W/2+20,x2:R.x-R.w/2-30,z1:C.streets[C.streets.length-1]+RW/2+4,z2:Z+D/2-10};
-(function(){var trunks=[],crowns=[];for(var i=0;i<70;i++){var tx=PK.x1+10+rand(i,51)*(PK.x2-PK.x1-20),tz=PK.z1+4+rand(i,52)*(PK.z2-PK.z1-8),th=3+rand(i,53)*3;if(Math.abs(tx+1810)<22||Math.abs(tx+1640)<22||Math.abs(tx+1720)<16)continue;trunks.push({x:tx,y:Y+th*.3,z:tz,sx:.4,sy:th*.6,sz:.4});crowns.push({x:tx,y:Y+th*.3+th*.5,z:tz,sx:2+rand(i,54)*1.5,sy:th,sz:2+rand(i,54)*1.5});}
+(function(){var trunks=[],crowns=[];for(var i=0;i<70;i++){var tx=PK.x1+10+rand(i,51)*(PK.x2-PK.x1-20),tz=PK.z1+4+rand(i,52)*(PK.z2-PK.z1-8),th=3+rand(i,53)*3;if(Math.abs(tx+1810)<22||Math.abs(tx+1640)<22||Math.abs(tx+1720)<16||Math.abs(tx-C.river2.x)<C.river2.w/2+C.river2.bank+3)continue;trunks.push({x:tx,y:Y+th*.3,z:tz,sx:.4,sy:th*.6,sz:.4});crowns.push({x:tx,y:Y+th*.3+th*.5,z:tz,sx:2+rand(i,54)*1.5,sy:th,sz:2+rand(i,54)*1.5});}
   inst('Park trunks',new T.CylinderGeometry(.5,.6,1,6),mat(0x5a3a26),trunks);inst('Park trees',new T.ConeGeometry(.5,1,7),mat(0x2f6b3a),crowns);
-  var benches=[];for(var k=0;k<10;k++)benches.push({x:PK.x1+30+k*45,y:Y+.45,z:PK.z1+6,sx:1.8,sy:.1,sz:.5,color:0x7a5a3a});inst('Park benches',new T.BoxGeometry(1,1,1),wallWhite,benches);
+  var benches=[];for(var k=0;k<10;k++)if(Math.abs(PK.x1+30+k*45-C.river2.x)>C.river2.w/2+C.river2.bank+2)benches.push({x:PK.x1+30+k*45,y:Y+.45,z:PK.z1+6,sx:1.8,sy:.1,sz:.5,color:0x7a5a3a});inst('Park benches',new T.BoxGeometry(1,1,1),wallWhite,benches);
   var pond=new T.Mesh(new T.CylinderGeometry(9,9,.3,24),new T.MeshStandardMaterial({color:lin(0x7fdcff),transparent:true,opacity:.75,roughness:.2}));pond.position.set(-1720,Y+.1,(PK.z1+PK.z2)/2);c.scene.add(pond);var ft=new T.Mesh(new T.ConeGeometry(.6,2.4,10),white);ft.position.set(-1720,Y+1.3,(PK.z1+PK.z2)/2);c.scene.add(ft);
   function playground(px,pz){var pz0=pz;K.box('Sand pit',[22,.08,16],[px,Y+.04,pz0],mat(0xd9c48a));var fr=mat(0x3a6fc4),yl=mat(0xf0c030);
     // swings
@@ -6671,6 +6677,8 @@ return {update:update,hud:hud,interact:function(){var a=action();if(!a)return fa
    and a howitzer fills the south courtyard. */
 window.LIB_CASTLE={x:725,z:1150,y:20,w:150,d:120,keep:{size:40,floors:3,fh:6},pit:{x:732,z:1150,w:66,d:46,y:-3.5},trench:{pts:[[725,1150],[725,1235],[640,1300],[385,1355]],half:9,bed:-3.5},kiosk:{x:675,z:1225}};
 if(window.COLOSSUS_ISLE){var LCc=window.LIB_CASTLE;window.COLOSSUS_ISLE.libcastle={x:LCc.x,z:LCc.z,y:LCc.y,w:LCc.w,d:LCc.d};window.COLOSSUS_ISLE.pit=LCc.pit;window.COLOSSUS_ISLE.trench=LCc.trench;}
+// a suspension bridge from just east of the castle's south-east corner to Stormkeep's south gate (a request: bridges between the castles)
+if(window.ISLAND_BRIDGES)window.ISLAND_BRIDGES.push({id:'libcastle',name:'Library Castle Bridge',a:{x:815,z:1222},b:{x:905,z:942},signA:'Bridge to Stormkeep',signB:'Bridge to the Library Castle'});
 window.createLibraryCastle=function(c){
 'use strict';
 var T=c.THREE,P=c.P,K=c.kit,LC=window.LIB_CASTLE,X=LC.x,Z=LC.z,Y=LC.y,W=LC.w,D=LC.d,KS=LC.keep.size,NF=LC.keep.floors,FH=LC.keep.fh,PIT=LC.pit,TR=LC.trench;
@@ -7076,6 +7084,817 @@ btn.addEventListener('click',function(){if(open)closeAlbum();else openAlbum();})
 return {tick:function(){if(playing){if(ctx&&ctx.state==='suspended')ctx.resume();schedule();}},open:openAlbum,close:closeAlbum,panelOpen:function(){return open;},play:function(id){var t=TRACKS.find(function(q){return q.id===id;});if(t)play(generate(t),t.bpm,t.name);},stop:stop,playing:function(){return playing&&playing.label;},tracks:TRACKS,songs:function(){return songs;},generate:generate,songSteps:songSteps,makeOneUp:makeOneUp,editing:function(){return editing;}};
 };
 
+/* Dog Dash TV — dictated through the bug box: "can we make a new Dog Dash show, and dogs in it… Gnardog Wars, and they talk and
+   the humans talk… lots of kinds of shows", then: "can we make the shows more lifelike… talk in different voices… longer… can there
+   be buildings and can they walk around in the buildings and go on rockets and planes… scenes… and can the guys actually look like
+   guys from Dog Dash". So the shows are filmed in the game itself: the real dog, gnardog and ranger models act them out in real
+   places (a Pebble Heights house and its street, the Colossus and its Great Hall, the home airfield with a copy of the real plane, a
+   rocket pad on the Outpost) and in three sets floating far out in the sky (the Red Planet, the Haunted Kennel at night and the news
+   studio). A film camera cuts between wide shots and close-ups, follows the plane and the rocket, and the cast speak in different
+   voices (each character gets its own system voice). Six shows of three or four scenes each. Cartoon fights only.
+   📺 Shows (beside 🎵 Music) picks a show; ⏭ next line, ⏩ next scene, 🔇 voices, ⏹ or Esc stops and hands the camera back. */
+window.createDogDashShows=function(c){
+'use strict';
+var T=c.THREE,SKY={x:0,z:-3400,y:600},houses=null;
+function lin(h){return new T.Color(h).convertSRGBToLinear();}
+function mat(h,o){return new T.MeshStandardMaterial(Object.assign({color:lin(h),roughness:.8},o||{}));}
+function basic(h,o){return new T.MeshBasicMaterial(Object.assign({color:lin(h)},o||{}));}
+function mk(geo,mt,x,y,z,parent){var o=new T.Mesh(geo,mt);o.position.set(x||0,y||0,z||0);parent.add(o);o.castShadow=true;o.receiveShadow=true;return o;}
+function groundAt(x,z,hint){var t=c.terrainH(x,z),p=c.platformY(x,z,hint);return Math.max(t,p>-1e8?p:-1e9);}
+// ── scene frames: an anchor (x,y,z) and heading h; local +x is "forward", local +z is "right" ──
+function W(S,dx,dy,dz){var co=Math.cos(S.h),si=Math.sin(S.h);return new T.Vector3(S.x+dx*co+dz*si,S.y+dy,S.z-dx*si+dz*co);}
+function L(S,v){var X=v.x-S.x,Z=v.z-S.z,co=Math.cos(S.h),si=Math.sin(S.h);return {dx:X*co-Z*si,dz:X*si+Z*co};}
+function yawTo(a,b){return Math.atan2(-(b.z-a.z),b.x-a.x);}
+function lerpAng(a,b,k){var d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*k;}
+// ── the places ──
+function houseOf(i){var hs=houses&&houses.houses||[];return hs[Math.min(i,hs.length-1)]||{x:-1900,z:1076,facing:1};}
+function cityY(){return window.MEGA_CITY?window.MEGA_CITY.y:8;}
+var SETS={
+  house:function(arg){var h=houseOf(arg),f=h.facing||1;return {x:h.x,z:h.z+f*2,y:cityY()+.06,h:f===1?0:Math.PI,indoor:true,bounds:[-5.3,5.3,-2.8,2.6],maxY:2.9,wide:[5.1,2.75,2.35,-2,.7,-1]};},
+  street:function(arg){var h=houseOf(arg),f=h.facing||1;return {x:h.x,z:h.z+f*8,y:cityY(),h:f===1?0:Math.PI,bounds:[-40,40,-2.3,2.3],wide:[-12,2.4,1.9,3,1.1,-.6]};},
+  battle:function(){var x=-800,z=-1790;return {x:x,z:z,y:c.terrainH(x,z),h:0,bounds:[-60,60,-40,40],wide:[-2,6,24,2,3,-6]};},
+  hall:function(){var C=window.COLOSSUS_CASTLE||{x:-750,z:-2000,y:14};return {x:C.x,z:C.z+8,y:C.y,h:0,bounds:[-26,26,-28,13],maxY:5.5,wide:[-7,3,10,2,2,-4]};},
+  airfield:function(){var g=c.V.plane&&c.V.plane.obj.group;var x=g?g.position.x:0,z=g?g.position.z:20,y=g?g.position.y:6;return {x:x,z:z,y:Math.max(c.terrainH(x,z),y-.05),h:g?g.rotation.y:Math.PI/2,bounds:[-200,200,-60,60],wide:[-16,3.2,-14,2,1.5,-2],plane:true};},
+  pad:function(){var O=window.OUTPOST||{x:692,z:716,y:44};var x=O.x+62,z=O.z+48;return {x:x,z:z,y:groundAt(x,z,O.y+2),h:0,bounds:[-80,80,-80,80],wide:[-26,4,16,0,6,0]};},
+  space:function(){return {x:SKY.x,z:SKY.z,y:SKY.y,h:0,sky:'space',bounds:[-150,150,-150,150],wide:[-20,3,13,2,2.5,-2]};},
+  kennel:function(){return {x:SKY.x-900,z:SKY.z,y:SKY.y,h:0,sky:'kennel',bounds:[-60,60,-60,60],wide:[-7,2.6,12,2,1.6,-1.5]};},
+  studio:function(){return {x:SKY.x+900,z:SKY.z,y:SKY.y,h:0,sky:'studio',indoor:true,bounds:[-11,11,-7.5,7.5],maxY:6,wide:[8,2.6,3,-2,1.2,0]};}};
+// ── the three sky sets, built the first time they're needed ──
+var skySets={};
+function stars(n,r,g){var pos=new Float32Array(n*3);for(var i=0;i<n;i++){var a=Math.random()*Math.PI*2,e=Math.random()*1.2+.05;pos[i*3]=Math.cos(a)*Math.cos(e)*r;pos[i*3+1]=Math.sin(e)*r;pos[i*3+2]=Math.sin(a)*Math.cos(e)*r;}var geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));g.add(new T.Points(geo,new T.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,fog:false})));}
+function dome(col,g){g.add(new T.Mesh(new T.SphereGeometry(380,32,16),basic(col,{side:T.BackSide,fog:false})));}
+function buildSky(kind,S){var g=new T.Group();g.position.set(S.x,S.y,S.z);c.scene.add(g);
+  if(kind==='space'){dome(0x0a0820,g);stars(700,360,g);var gr=new T.Mesh(new T.CircleGeometry(260,48),mat(0xb0482a,{roughness:1}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;g.add(gr);
+    for(var i=0;i<16;i++){var a=i*2.4,r=14+i*9,cx=Math.cos(a)*r,cz=Math.sin(a)*r,cr=2+(i%4)*1.6;var dsk=new T.Mesh(new T.CircleGeometry(cr,20),mat(0x7a2c18,{roughness:1}));dsk.rotation.x=-Math.PI/2;dsk.position.set(cx,.03,cz);g.add(dsk);var rim=new T.Mesh(new T.TorusGeometry(cr,.35,6,20),mat(0xc85a34));rim.rotation.x=-Math.PI/2;rim.position.set(cx,.05,cz);g.add(rim);}
+    for(var k=0;k<40;k++){var rk=mk(new T.DodecahedronGeometry(.5+(k%5)*.4),mat(0x8a3a22),Math.cos(k*1.7)*(18+k*4),.2,Math.sin(k*1.7)*(18+k*4),g);rk.rotation.set(k,k*2,0);}
+    var earth=new T.Mesh(new T.SphereGeometry(34,24,16),basic(0x3f8fd8,{fog:false}));earth.position.set(-120,140,-260);g.add(earth);var land=new T.Mesh(new T.SphereGeometry(34.5,24,16,0,1.6,.6,1.2),basic(0x4aa84a,{fog:false}));land.position.copy(earth.position);g.add(land);}
+  if(kind==='kennel'){dome(0x141a3a,g);stars(400,360,g);var moon=new T.Mesh(new T.SphereGeometry(16,20,14),basic(0xf4f0c8,{fog:false}));moon.position.set(60,110,-230);g.add(moon);
+    var gr2=new T.Mesh(new T.CircleGeometry(120,40),mat(0x23331f,{roughness:1}));gr2.rotation.x=-Math.PI/2;gr2.receiveShadow=true;g.add(gr2);
+    var wood=mat(0x4a3428),roof=mat(0x2a1e1a),blk=basic(0x050505);mk(new T.BoxGeometry(6,4,5),wood,7,2,-5,g);[-1,1].forEach(function(s){var rf=mk(new T.BoxGeometry(6.6,.3,3.6),roof,7,4.9,-5+s*1.35,g);rf.rotation.x=s*.62;});mk(new T.BoxGeometry(.1,2.2,1.6),blk,3.95,1.1,-5,g);
+    var bark=mat(0x2e241e);[[-14,-9],[16,-12],[-20,6],[22,8],[-6,-16],[10,14]].forEach(function(p){mk(new T.CylinderGeometry(.25,.45,7,6),bark,p[0],3.5,p[1],g);[[.9,.6],[-.8,.4],[.5,-.9]].forEach(function(b,j){var br=mk(new T.CylinderGeometry(.08,.16,3,5),bark,p[0]+b[0],4.5+j*.8,p[1]+b[1],g);br.rotation.set(b[1],0,b[0]*1.1);});});
+    var pump=basic(0xff8a1a);[[2,-2],[-4,-4],[12,2]].forEach(function(p){mk(new T.SphereGeometry(.45,12,8),pump,p[0],.4,p[1],g).scale.set(1,.8,1);});
+    var post=mat(0x6a5a4a);for(var f=-12;f<=12;f+=2)mk(new T.BoxGeometry(.2,1.2,.2),post,f,.6,-12,g);mk(new T.BoxGeometry(24,.15,.12),post,0,1,-12,g);}
+  if(kind==='studio'){var room=new T.Mesh(new T.BoxGeometry(24,8,17),mat(0x1e3a6a,{side:T.BackSide}));room.position.y=4;g.add(room);var fl=new T.Mesh(new T.PlaneGeometry(24,17),mat(0x2a2a38));fl.rotation.x=-Math.PI/2;fl.position.y=.02;g.add(fl);
+    var tex=function(draw){var cv=document.createElement('canvas');cv.width=512;cv.height=256;var x=cv.getContext('2d');draw(x);var t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;return t;};
+    var logo=tex(function(x){x.fillStyle='#c8322a';x.fillRect(0,0,512,256);x.fillStyle='#fff';x.font='bold 64px sans-serif';x.fillText('DOG DASH',70,115);x.fillText('NEWS',150,195);});
+    var screen=tex(function(x){var g2=x.createLinearGradient(0,0,0,256);g2.addColorStop(0,'#2a6ad8');g2.addColorStop(1,'#0a2a6a');x.fillStyle=g2;x.fillRect(0,0,512,256);x.fillStyle='#ffd27a';x.font='bold 40px sans-serif';x.fillText('LIVE',24,52);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.fillText('Tonight: castles,',24,130);x.fillText('rivers and a big bone theft',24,180);});
+    mk(new T.BoxGeometry(1.4,.7,6),mat(0x6a4a2a),0,.35,0,g);var front=new T.Mesh(new T.PlaneGeometry(4.2,.6),new T.MeshBasicMaterial({map:logo}));front.position.set(.71,.36,0);front.rotation.y=Math.PI/2;g.add(front);
+    var scr=new T.Mesh(new T.PlaneGeometry(10,5),new T.MeshBasicMaterial({map:screen}));scr.position.set(-11.9,4,0);scr.rotation.y=Math.PI/2;g.add(scr);
+    [-6,6].forEach(function(z){mk(new T.BoxGeometry(.3,6,2.2),mat(0x0a1a3a,{emissive:lin(0x2a5aa8),emissiveIntensity:.6}),-11.5,3,z,g);});mk(new T.BoxGeometry(24,.2,.6),basic(0xffd27a),0,7.6,-8.2,g);}
+  g.visible=false;return g;}
+// ── props ──
+function buildProp(type){var g=new T.Group();
+  if(type.indexOf('copy:')===0){var v=c.V[type.slice(5)];if(v&&v.obj&&v.obj.group){var cl=v.obj.group.clone(true);cl.position.set(0,0,0);cl.rotation.set(0,0,0);cl.visible=true;g.add(cl);}g.userData.door=[0,3];}
+  if(type==='rocket'){var white=mat(0xf2f2f2,{metalness:.3,roughness:.4}),red=mat(0xc8322a);mk(new T.CylinderGeometry(1.5,1.6,10,20),white,0,6,0,g);mk(new T.ConeGeometry(1.5,3.4,20),red,0,12.7,0,g);
+    for(var i=0;i<3;i++){var a=Math.PI/3+i*Math.PI*2/3;var fin=mk(new T.BoxGeometry(2.2,3,.25),red,Math.cos(a)*2.2,1.6,Math.sin(a)*2.2,g);fin.rotation.y=-a;}
+    var win=mk(new T.CircleGeometry(.6,16),mat(0x4fc3ff,{emissive:lin(0x2a8ad8),emissiveIntensity:.6}),1.58,8.5,0,g);win.rotation.y=Math.PI/2;mk(new T.BoxGeometry(.1,2.4,1.3),mat(0x9a9a9a),1.56,2.8,0,g);
+    var flame=new T.Mesh(new T.ConeGeometry(1.2,5,14),basic(0xffa020,{transparent:true,opacity:.9}));flame.rotation.x=Math.PI;flame.position.y=-1.6;flame.visible=false;g.add(flame);g.userData.flame=flame;g.userData.door=[2.6,0];}
+  if(type==='plane'){var src=c.V.plane&&c.V.plane.obj.group;if(src){var cl=src.clone(true);cl.position.set(0,0,0);cl.rotation.set(0,0,0);cl.visible=true;g.add(cl);}else mk(new T.BoxGeometry(8,1.4,1.4),mat(0xe8e8e8),0,1.2,0,g);g.userData.door=[0,3.2];}
+  if(type==='pad'){mk(new T.CylinderGeometry(7,7.4,.5,32),mat(0x6a6e74),0,.25,0,g);var yl=mat(0xffd21a);for(var k=0;k<8;k++){var s=mk(new T.BoxGeometry(1.2,.05,.4),yl,Math.cos(k*.785)*6.3,.52,Math.sin(k*.785)*6.3,g);s.rotation.y=-k*.785;}var tw=mat(0xc8322a);mk(new T.BoxGeometry(1,16,1),tw,-4.5,8,0,g);mk(new T.BoxGeometry(3,.4,.4),tw,-3,12,0,g);}
+  if(type==='bonepile'){var bone=mat(0xf4ecd8);for(var b=0;b<14;b++){var bg=new T.Group();mk(new T.CylinderGeometry(.12,.12,1.2,8),bone,0,0,0,bg).rotation.z=Math.PI/2;[-.6,.6].forEach(function(x){mk(new T.SphereGeometry(.2,8,6),bone,x,.1,0,bg);mk(new T.SphereGeometry(.2,8,6),bone,x,-.1,0,bg);});bg.position.set(Math.cos(b*2.1)*(b%4)*.4,.25+Math.floor(b/5)*.3,Math.sin(b*2.1)*(b%4)*.4);bg.rotation.set(0,b,b*.3);g.add(bg);}}
+  if(type==='catapult'){var wd=mat(0x6a4a2a);mk(new T.BoxGeometry(3,.4,2),wd,0,.6,0,g);[-1,1].forEach(function(s){mk(new T.BoxGeometry(.3,2,.3),wd,0,1.6,s*.8,g);});var arm=mk(new T.BoxGeometry(4,.25,.3),wd,-.5,2.6,0,g);arm.rotation.z=.5;mk(new T.SphereGeometry(.5,10,8),mat(0xd8d8c8),-2.1,3.6,0,g);}
+  if(type==='bowl')mk(new T.CylinderGeometry(.35,.28,.18,16),mat(0xc8322a),0,.09,0,g);
+  if(type==='tub'){mk(new T.BoxGeometry(2.4,.8,1.4),mat(0xf2f2f2),0,.4,0,g);mk(new T.BoxGeometry(2.2,.05,1.2),mat(0x7fc8ff,{transparent:true,opacity:.8}),0,.75,0,g);for(var q=0;q<6;q++)mk(new T.SphereGeometry(.18,8,6),mat(0xffffff),-.8+q*.32,.85,(q%2)*.3-.15,g);}
+  if(type==='stove'){mk(new T.BoxGeometry(1.2,1,1),mat(0x8a8a8a,{metalness:.4}),0,.5,0,g);mk(new T.CylinderGeometry(.25,.25,.05,12),mat(0x222222),.2,1.02,.25,g);mk(new T.CylinderGeometry(.25,.25,.05,12),mat(0x222222),.2,1.02,-.25,g);mk(new T.CylinderGeometry(.22,.2,.3,12),mat(0x5a5a5a),.2,1.2,.25,g);}
+  if(type==='counter')mk(new T.BoxGeometry(2.6,.95,.9),mat(0xe8dcc8),0,.47,0,g);
+  if(type==='cake'){mk(new T.CylinderGeometry(.55,.55,.35,20),mat(0xf0d8b0),0,1.12,0,g);mk(new T.CylinderGeometry(.4,.4,.3,20),mat(0xe8a0c0),0,1.44,0,g);var bn=mat(0xf4ecd8);mk(new T.CylinderGeometry(.05,.05,.5,8),bn,0,1.7,0,g).rotation.z=Math.PI/2;[-.25,.25].forEach(function(x){mk(new T.SphereGeometry(.08,8,6),bn,x,1.7,0,g);});}
+  g.visible=false;c.scene.add(g);return g;}
+var props={};function prop(type,n){var k=type+'#'+(n||0);if(!props[k])props[k]=buildProp(type);return props[k];}
+// ── the actors: the game's own dog, gnardog and ranger models ──
+function addGear(a,gear){var h=a.head;if(!h||!gear)return;
+  if(gear==='chef'){mk(new T.CylinderGeometry(.32,.28,.5,14),mat(0xffffff),-.05,.6,0,h);mk(new T.SphereGeometry(.36,12,8),mat(0xffffff),-.05,.9,0,h);}
+  if(gear==='helmet'){var hm=new T.Mesh(new T.SphereGeometry(.78,18,12),new T.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.28,roughness:.05,depthWrite:false}));hm.position.set(.12,0,0);h.add(hm);}
+  if(gear==='general'){mk(new T.CylinderGeometry(.75,.8,.45,16),mat(0xa02020),-.1,.95,0,h);mk(new T.BoxGeometry(.7,.08,1.3),mat(0x2a2a2a),.5,.75,0,h);mk(new T.SphereGeometry(.14,8,6),mat(0xffd21a,{metalness:.6}),.62,1.0,0,h);}
+  if(gear==='antennae')[-1,1].forEach(function(s){var st=mk(new T.CylinderGeometry(.05,.05,1,6),mat(0x3a1a5a),-.1,1.2,s*.35,h);st.rotation.x=s*.3;mk(new T.SphereGeometry(.16,8,6),basic(0x7aff6a),-.1,1.7,s*.5,h);});}
+function buildRobot(){var g=new T.Group(),metal=mat(0x9aa6b2,{metalness:.6,roughness:.35}),dark=mat(0x3a3f46);mk(new T.BoxGeometry(1,.8,.8),metal,0,.9,0,g);var head=new T.Group();head.position.set(0,1.55,0);g.add(head);mk(new T.BoxGeometry(.6,.45,.5),metal,0,0,0,head);
+  [-.12,.12].forEach(function(z){mk(new T.BoxGeometry(.05,.1,.1),basic(0x33aaff),.31,.04,z,head);});mk(new T.CylinderGeometry(.02,.02,.4,6),dark,0,.42,0,head);mk(new T.SphereGeometry(.06,8,6),basic(0xff3030),0,.64,0,head);
+  var wheels=[];[[-.35,-.45],[.35,-.45],[-.35,.45],[.35,.45]].forEach(function(p){var w=mk(new T.CylinderGeometry(.25,.25,.15,14),dark,p[0],.25,p[1],g);w.rotation.x=Math.PI/2;wheels.push(w);});
+  [-1,1].forEach(function(s){mk(new T.BoxGeometry(.15,.6,.15),metal,0,.9,s*.5,g);});return {group:g,head:head,wheels:wheels};}
+var ghostMat=null;
+function buildActor(id,d){var r,kind=d.kind;
+  if(kind==='dog'||kind==='ghost'){r=c.buildDogModel({coat:d.coat||0xe7c79d,points:d.points||0x94745c,muzzle:d.muzzle,ears:d.ears,size:d.size||1});
+    if(kind==='ghost'){if(!ghostMat)ghostMat=new T.MeshStandardMaterial({color:0xeef4ff,emissive:lin(0x8899ff),emissiveIntensity:.45,transparent:true,opacity:.55,depthWrite:false});r.group.traverse(function(o){if(o.isMesh){o.material=ghostMat;o.castShadow=false;}});}}
+  else if(kind==='gnardog')r=c.buildGnardog({color:d.color||0x4a4e6a,dark:d.dark||0x2a2c40,scale:d.scale||.55});
+  else if(kind==='human')r=c.buildRanger({rifle:false,suit:d.suit||0x3ea8c8,suitDark:d.suitDark,hat:d.hat||'none',hair:d.hair||'short',hairColor:d.hairColor||0x3a2a1a,skin:d.skin||0xd9a279});
+  else r=buildRobot();
+  var a={id:id,def:d,kind:kind,name:d.name,group:r.group,head:r.head,jaw:r.jaw,legs:r.legs||(r.limbs&&r.limbs.legs)||[],arms:r.limbs?r.limbs.arms:null,tail:r.tail,wheels:r.wheels,yaw:0,path:[],speed:1,walkPh:0,hidden:true,hideAtEnd:false,fx:null,fxT:0,talk:false,
+    eye:kind==='gnardog'?(d.scale||.55)*3.4:kind==='human'?1.7:kind==='robot'?1.4:1.15*(d.size||1),dist:kind==='gnardog'?(d.scale||.55)*8:kind==='human'?3.4:3.1*(d.size||1)};
+  a.baseSpeed=kind==='human'?2.4:kind==='gnardog'?3.2:kind==='robot'?2.2:3.4;addGear(a,d.gear);if(kind!=='ghost')r.group.traverse(function(o){if(o.isMesh)o.castShadow=true;});c.scene.add(r.group);r.group.visible=false;return a;}
+// ── voices: every character in a show gets a different voice ──
+var voices=true,voiceList=[],PREF={dog:['Junior','Samantha','Karen','Tessa','Moira','Google UK English Female','Google US English'],gnardog:['Fred','Ralph','Bad News','Grandpa','Rocko','Daniel','Google UK English Male'],human:['Daniel','Alex','Samantha','Karen','Rishi','Moira','Google US English','Google UK English Female'],ghost:['Whisper','Bahh','Moira','Kathy'],robot:['Zarvox','Trinoids','Cellos','Fred'],narrator:['Daniel','Alex','Google UK English Male','Samantha']};
+function loadVoices(){try{voiceList=(window.speechSynthesis&&speechSynthesis.getVoices()||[]).filter(function(v){return /^en/i.test(v.lang);});}catch(e){voiceList=[];}}
+if(window.speechSynthesis){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices);}catch(e){}}
+var PITCH={dog:1.45,gnardog:.45,human:1,ghost:.7,robot:.3,narrator:.9},RATE={dog:1.08,gnardog:.92,human:1,ghost:.78,robot:1.15,narrator:.95};
+function assignVoices(show){var used={};loadVoices();show.__narrator={kind:'narrator',name:'Narrator'};var all=[['narrator',show.__narrator]].concat(Object.keys(show.cast).map(function(id){return [id,show.cast[id]];}));
+  all.forEach(function(e){var d=e[1],kind=d.kind,pick=null;(PREF[kind]||[]).some(function(nm){var v=voiceList.find(function(x){return x.name.indexOf(nm)===0&&!used[x.name];});if(v){pick=v;return true;}return false;});
+    if(!pick)pick=voiceList.find(function(x){return !used[x.name];})||voiceList[0]||null;if(pick)used[pick.name]=true;d.__voice=pick;d.__pitch=d.pitch||PITCH[kind]||1;d.__rate=d.rate||RATE[kind]||1;});}
+var speakToken=0;
+function say(text,d,done){var tok=++speakToken,finished=false;function fin(){if(finished||tok!==speakToken)return;finished=true;done();}var est=Math.max(1700,text.length*68);
+  if(!voices||!window.speechSynthesis){setTimeout(fin,est);return;}
+  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);if(d&&d.__voice)u.voice=d.__voice;u.pitch=d?d.__pitch:1;u.rate=d?d.__rate:1;u.volume=1;u.onend=fin;u.onerror=fin;setTimeout(fin,Math.max(3000,text.length*110));speechSynthesis.speak(u);}catch(e){setTimeout(fin,est);}}
+function hush(){speakToken++;try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}}
+// ── the shows ──
+var PEBBLE={kind:'dog',name:'Pebble',coat:0xe7c79d,points:0x94745c},BISCUIT={kind:'dog',name:'Biscuit',coat:0xf6f4ee,points:0xd8c8b0,ears:'up',size:.82,pitch:1.7};
+var GRIM={kind:'gnardog',name:'General Grim',color:0x4a4e6a,dark:0x2a2c40,scale:.66,gear:'general',pitch:.35},SAM={kind:'human',name:'Ranger Sam',suit:0x4a8a4a,hat:'cap',pitch:.95};
+var SHOWS=[
+ {id:'wars',title:'Gnardog Wars',emoji:'⚔️',blurb:'Episode 1: The Great Bone Battle',
+  cast:{pebble:PEBBLE,rosa:{kind:'human',name:'Ranger Rosa',suit:0x3a6fc4,hair:'ponytail',hairColor:0x6a3a1a,pitch:1.15},biscuit:BISCUIT,grim:GRIM,howler:{kind:'gnardog',name:'Howler',color:0x8a4a3a,dark:0x5a2a20,scale:.56,pitch:.6},snarl:{kind:'gnardog',name:'Snarl',color:0x5a6a3a,dark:0x3a4424,scale:.5,pitch:.8}},
+  scenes:[
+   {set:'house',arg:40,title:"Pebble's House",marks:{pebble:[-1.5,.6,0],rosa:[2.6,-.6,Math.PI]},props:[{type:'bowl',at:[-4.4,-2.2]}],beats:[
+    {who:'narrator',says:'Pebble Heights. A quiet morning. Too quiet.'},
+    {who:'pebble',says:'Breakfast time! Breakfast time! The best time of the… wait. My bowl is empty!',walk:{pebble:[-3.7,-1.8]}},
+    {who:'rosa',says:'Empty? I filled it last night. With all your favourite bones.',act:'gasp',walk:{rosa:[0,-.8]}},
+    {who:'pebble',says:'Somebody stole my bones! Who would do such a terrible thing?',act:'shiver'},
+    {who:'rosa',says:'Uh oh. A message from the Colossus. The Gnardogs have stolen every bone on the island!'},
+    {who:'pebble',says:'EVERY bone? Even my squeaky one?',act:'jump'},
+    {who:'rosa',says:'Even the squeaky one. Come on, Pebble. We have bones to rescue!',walk:{rosa:[[0,1.5],[0,4]],pebble:[[-.6,1.2],[0,4]]},cam:'wide'}]},
+   {set:'street',arg:40,title:'Out in Pebble Heights',marks:{pebble:[0,-1.4,0],rosa:[-1.2,-1.6,0],biscuit:[12,1,Math.PI],howler:[-18,1.2,0]},beats:[
+    {who:'biscuit',says:'Pebble! Pebble! Did you hear? The Gnardogs took ALL the bones!',walk:{biscuit:{to:[[3,.6]],run:true}},cam:'wide'},
+    {who:'pebble',says:'We heard, Biscuit. We are going to get them back.'},
+    {who:'biscuit',says:'Can I come? I am small, but I bite really hard. Well. Medium hard.',act:'wag'},
+    {who:'howler',says:'Heh heh heh. Nobody will notice me sneaking. I am the sneakiest Gnardog there is.',walk:{howler:{to:[[-6,1.2]],sneak:true}}},
+    {who:'biscuit',says:'Um. Pebble? There is a very big, very spiky dog behind you.',act:'gasp'},
+    {who:'pebble',says:'Howler! Where are the bones?',act:'jump',face:{pebble:'howler',rosa:'howler'}},
+    {who:'howler',says:'I will never tell! The bones are in the big pile outside the Colossus! Oops.'},
+    {who:'rosa',says:'Thanks, Howler. That was very helpful.'},
+    {who:'howler',says:'Nooo! General Grim is going to be so mad at me!',walk:{howler:{to:[[-30,0]],run:true,hide:true}}},
+    {who:'rosa',says:'To the airfield! Quick!',walk:{rosa:{to:[[22,0]],run:true},pebble:{to:[[22,-.8]],run:true},biscuit:{to:[[22,.8]],run:true}},cam:'wide'}]},
+   {set:'airfield',title:'Off to the Colossus',marks:{rosa:[-1,-6,Math.PI/2],pebble:[1,-6.4,Math.PI/2],biscuit:[2.4,-6,Math.PI/2]},props:[{type:'plane',at:[0,0]}],beats:[
+    {who:'narrator',says:'At the Pebble Cove airfield…'},
+    {who:'biscuit',says:'I have never been on a plane before. Do planes have snacks?'},
+    {who:'pebble',says:'This one does. I hid some under the seat.',act:'wag'},
+    {who:'rosa',says:'Everybody in! Seatbelts on!',board:['rosa','pebble','biscuit']},
+    {who:'rosa',says:'Hold on to your tails! Here we gooo!',anim:{plane:'takeoff'}},
+    {who:'biscuit',says:'Wheee! I can see my house from up here!',cam:'follow'}]},
+   {set:'battle',title:'The Great Bone Battle',marks:{grim:[7,-2,Math.PI],howler:[10,1.5,Math.PI],snarl:[9.5,-5.5,Math.PI],pebble:[-7,0,0],rosa:[-9,-1.6,0],biscuit:[-7.5,2,0]},props:[{type:'bonepile',at:[14,-1]},{type:'catapult',at:[12,5],a:Math.PI},{type:'plane',at:[-28,-12],a:.4,n:1}],beats:[
+    {who:'narrator',says:'Outside the walls of the Colossus, the Gnardogs guard their treasure.'},
+    {who:'grim',says:'Ha! Every bone on the island is mine! MINE! Mwa ha ha ha!',act:'stomp'},
+    {who:'snarl',says:'Um, General? Some of them are a bit chewed.'},
+    {who:'grim',says:'Chewed bones are still bones, Snarl!'},
+    {who:'pebble',says:'Not for long, Grim! Give back the bones!',walk:{pebble:[-2.5,0],rosa:[-4.5,-1.6],biscuit:[-3.5,1.8]},cam:'wide'},
+    {who:'grim',says:'Pebble! And her silly friends. Gnardogs… ATTACK!'},
+    {who:'howler',says:'Grrrr! Charge!',walk:{howler:{to:[[1,1.2]],run:true}},cam:'wide'},
+    {who:'rosa',says:'Laser bones, ready! Pew pew pew!',act:'laser',target:'howler'},
+    {who:'howler',says:'Owww! That tickles! I am very ticklish!',act:'bonk',walk:{howler:[8,2]}},
+    {who:'grim',says:'Fine. Then we use the ULTIMATE weapon. The stinky sock catapult!'},
+    {who:'biscuit',says:'Oh no. Not the socks. Anything but the socks!',act:'shiver'},
+    {who:'grim',says:'FIRE!',act:'boom',target:'pebble',cam:'wide'},
+    {who:'pebble',says:'Missed me! I was too fast. But phew, those socks really are stinky.',act:'jump'},
+    {who:'biscuit',says:'My turn! Medium-hard bite attack!',walk:{biscuit:{to:[[8,-4.2]],run:true}},target:'snarl',cam:'wide'},
+    {who:'snarl',says:'Yowch! That was at least medium-hard!',act:'bonk'},
+    {who:'pebble',says:'Super zoomie attack!',walk:{pebble:{to:[[5.2,-1.6]],run:true}},target:'grim',acts:{grim:'bonk'},cam:'wide'},
+    {who:'grim',says:'Waaah! Retreat! Retreat to the Citadels! This is not over, Pebble!',walk:{grim:{to:[[45,-6]],run:true,hide:true}}},
+    {who:'howler',says:'Wait for us, General!',walk:{howler:{to:[[45,3]],run:true,hide:true},snarl:{to:[[45,-2]],run:true,hide:true}},cam:'wide'},
+    {who:'rosa',says:'The bones are safe. Great teamwork, everybody.',walk:{rosa:[11,-1.5]}},
+    {who:'pebble',says:'And look! My squeaky one! Squeak squeak squeak!',walk:{pebble:[12.4,0]},act:'wag'},
+    {who:'narrator',says:'Next time on Gnardog Wars: the Gnardogs build a giant robot. Out of cardboard.',cam:'wide'}]}]},
+ {id:'kennel',title:'The Haunted Kennel',emoji:'👻',blurb:'A spooky night on Moonmist Island',
+  cast:{pebble:PEBBLE,biscuit:BISCUIT,sam:SAM,ghost:{kind:'ghost',name:'The Ghost Dog',size:1.1}},
+  scenes:[
+   {set:'street',arg:60,title:'A Spooky Story',marks:{sam:[2,0,Math.PI],pebble:[-1,-.8,0],biscuit:[-1.4,.9,0]},beats:[
+    {who:'narrator',says:'One evening, in Pebble Heights…'},
+    {who:'sam',says:'Have you two ever heard the story of the Haunted Kennel, on Moonmist Island?'},
+    {who:'biscuit',says:'N-no. Is it a scary story? I like scary stories. In the daytime.',act:'shiver'},
+    {who:'sam',says:'They say a ghost dog lives there. Every night it howls at the moon. Wooooooo!',act:'jump'},
+    {who:'pebble',says:'Ghosts are not real, Sam. Probably. Maybe.'},
+    {who:'sam',says:'Then why not go and see for yourselves? If you are brave enough.'},
+    {who:'pebble',says:'We are very brave! Come on, Biscuit.',act:'jump'},
+    {who:'biscuit',says:'My legs say no. But my tail says yes.',walk:{pebble:{to:[[-24,-.5]],hide:true},biscuit:{to:[[-24,.5]],hide:true}},cam:'wide'}]},
+   {set:'kennel',title:'Moonmist Island, Midnight',hidden:['ghost'],marks:{pebble:[-8,1,0],biscuit:[-9,-.6,0],ghost:[4,-2.5,Math.PI]},beats:[
+    {who:'narrator',says:'Moonmist Island. Midnight. An owl hoots. Hoo hoo.'},
+    {who:'biscuit',says:'Pebble… did you hear that? It sounded like a… a howl.',walk:{biscuit:[-4,.6],pebble:[-3,-1]},act:'shiver'},
+    {who:'pebble',says:'It was probably just the wind. Probably.'},
+    {who:'ghost',says:'Wooooooo! Who dares to visit MY kennel?',appear:['ghost'],cam:'wide'},
+    {who:'biscuit',says:'AAAAH! A GHOST DOG!',act:'jump',walk:{biscuit:{to:[[-6,-1.6]],run:true}}},
+    {who:'pebble',says:'Stay behind me, Biscuit. I am very brave. My legs are shaking, but I am very brave.',act:'shiver'},
+    {who:'ghost',says:'Wooooo… I have haunted this kennel for one hundred years…',walk:{ghost:[1,-.8]}},
+    {who:'pebble',says:'One hundred years? Why? What happened?'},
+    {who:'ghost',says:'Nobody ever… threw the ball for me. Not even once.',act:'sad'},
+    {who:'biscuit',says:'Aww. That is the saddest thing I have ever heard.'}]},
+   {set:'kennel',title:'Fetch!',marks:{pebble:[-3,-1,0],biscuit:[-5,-1.4,0],ghost:[1,-.8,Math.PI]},beats:[
+    {who:'pebble',says:'I have a ball! Here, ghost dog. Fetch!',act:'throw',target:'ghost'},
+    {who:'ghost',says:'A ball! For ME? Wheeeee!',act:'spin',walk:{ghost:{to:[[8,2]],run:true}}},
+    {who:'ghost',says:'Again! Again! Throw it again!',walk:{ghost:[2,1]}},
+    {who:'biscuit',says:'My turn! Fetch, ghosty!',act:'throw',target:'ghost'},
+    {who:'ghost',says:'Best. Night. In a hundred years!',act:'wag'},
+    {who:'pebble',says:'Do you want to come home with us? There are lots of balls in Pebble Heights.'},
+    {who:'ghost',says:'Really? I would love that. I promise to only say wooooo on weekends.',act:'jump'},
+    {who:'narrator',says:'And from that night on, the Haunted Kennel was the happiest kennel on Moonmist Island. Mostly.',cam:'wide'}]}]},
+ {id:'bigday',title:"Pebble's Big Day",emoji:'🛁',blurb:'Bath day. Uh oh.',
+  cast:{pebble:PEBBLE,sam:SAM},
+  scenes:[
+   {set:'house',arg:80,title:'Bath Day',marks:{pebble:[-1,.4,0],sam:[2.8,-.6,Math.PI]},props:[{type:'tub',at:[-3.8,-1.7]}],beats:[
+    {who:'sam',says:'Pebble! Guess what day it is!',walk:{sam:[1.4,-.4]}},
+    {who:'pebble',says:'Is it treat day? Walk day? Treat-and-walk day?',act:'wag'},
+    {who:'sam',says:'It is BATH day!',act:'jump'},
+    {who:'pebble',says:'Bath day? Never heard of it. Goodbye!',act:'gasp'},
+    {who:'sam',says:'Come back here, you muddy pup!',walk:{pebble:{to:[[-.3,1.6],[0,4.5]],run:true,hide:true}},cam:'wide'}]},
+   {set:'street',arg:80,title:'The Great Escape',marks:{pebble:[0,-1.2,0],sam:[0,-2.6,0]},beats:[
+    {who:'pebble',says:'You will never catch me! I am the fastest dog in Pebble Heights!',walk:{pebble:{to:[[14,0]],run:true}},cam:'wide'},
+    {who:'sam',says:'Pebble! Wait!',walk:{sam:[[0,-1],[6,0]]}},
+    {who:'pebble',says:'Nope! Not waiting! Bye bye!',act:'jump'},
+    {who:'sam',says:'Oh well. I guess I will have to eat this treat all by myself…'},
+    {who:'pebble',says:'…A treat? Did somebody say TREAT?',act:'gasp'},
+    {who:'pebble',says:'Hmm. That changes everything.',walk:{pebble:[8.2,0]}},
+    {who:'sam',says:'The treat is next to the bath. Just saying.'},
+    {who:'pebble',says:'Okay. One bath. But I am shaking all the water on you afterwards.',act:'wag'}]},
+   {set:'house',arg:80,title:'Splash!',marks:{pebble:[-3.8,-1.7,0],sam:[-.3,.7,Math.PI]},props:[{type:'tub',at:[-3.8,-1.7]}],beats:[
+    {who:'narrator',says:'Ten bubbly minutes later…',cam:'wide'},
+    {who:'pebble',says:'Okay. This is actually kind of nice. Bubbles!',act:'wag'},
+    {who:'sam',says:'See? Baths are not so bad. All done!'},
+    {who:'pebble',says:'All done? Then you know what time it is…',walk:{pebble:[-2.1,-.8]}},
+    {who:'sam',says:'Wait. Pebble, no. NOOO!',act:'gasp'},
+    {who:'pebble',says:'Shake shake shake!',act:'splash',target:'sam'},
+    {who:'sam',says:'I am soaked! Now I need a bath!',act:'shiver'},
+    {who:'narrator',says:'Pebble was clean. Ranger Sam was not. The end.',cam:'wide'}]}]},
+ {id:'news',title:'Dog Dash News',emoji:'📰',blurb:'Tonight: castles, rivers and a very big bone theft',
+  cast:{anchor:{kind:'dog',name:'Barkley Newsdog',coat:0x8a6a4a,points:0x4a3424,size:1.05,pitch:1.1},jo:{kind:'human',name:'Reporter Jo',suit:0xc8322a,hair:'long',hairColor:0x2a1a10,pitch:1.2},guard:{kind:'human',name:'Sir Barksalot',suit:0x7a7a84,hat:'helmet',pitch:.8},stormy:{kind:'dog',name:'Stormy the Weather Pup',coat:0x9ab4d8,points:0x5a7aa8,ears:'up',size:.9,pitch:1.8}},
+  scenes:[
+   {set:'studio',title:'Dog Dash News',marks:{anchor:[-1.6,0,0]},beats:[
+    {who:'narrator',says:'This is Dog Dash News. Fetching the truth since forever.',cam:'wide'},
+    {who:'anchor',says:'Good evening, I am Barkley Newsdog. Tonight: castles, rivers, and a VERY big bone theft.'},
+    {who:'anchor',says:'The Colossus, the biggest castle ever built, has opened on its very own island. Let us go live to Reporter Jo, inside the Great Hall.'}]},
+   {set:'hall',title:'Live from the Colossus',marks:{jo:[1,1,0],guard:[-10,-3,0]},beats:[
+    {who:'jo',says:'Thanks, Barkley! I am standing inside the Great Hall of the Colossus. It is HUGE.',cam:'wide'},
+    {who:'jo',says:'There are seven floors, a glass lift, and cannons on the roof!',walk:{jo:[-4,-2]}},
+    {who:'guard',says:'Halt! No reporters past this point. Unless… do you have any snacks?',walk:{guard:[-6.5,-2.6]}},
+    {who:'jo',says:'Only a dog biscuit.'},
+    {who:'guard',says:'Then you may pass! I love dog biscuits. Do not tell anyone.',act:'jump'},
+    {who:'jo',says:'There you have it. Even the castle guards love snacks. Back to you, Barkley!'}]},
+   {set:'studio',title:'And Now, the Weather',hidden:['stormy'],marks:{anchor:[-1.6,0,0],stormy:[-2,6.5,-Math.PI/2]},beats:[
+    {who:'anchor',says:'Thank you, Jo. And now, the weather, with Stormy the Weather Pup.'},
+    {who:'stormy',says:'Thanks, Barkley! Tomorrow will be sunny, with a chance of flying sausages.',appear:['stormy'],walk:{stormy:[.5,3.2]},cam:'wide'},
+    {who:'anchor',says:'Flying sausages?',act:'gasp'},
+    {who:'stormy',says:'Only in the afternoon. Bring a big bowl!',act:'jump'},
+    {who:'anchor',says:'In other news, Pebble Heights now has two rivers. The fish say they are very pleased.'},
+    {who:'anchor',says:'And the Gnardogs say they will attack again next week. They say this every week.'},
+    {who:'anchor',says:'That is the news. Remember: a dog a day keeps the boredom away. Good night!',act:'wag',cam:'wide'}]}]},
+ {id:'space',title:'Space Pups',emoji:'🚀',blurb:'Mission to the Red Planet',
+  cast:{pebble:{kind:'dog',name:'Captain Pebble',coat:0xe7c79d,points:0x94745c,gear:'helmet'},robo:{kind:'robot',name:'Robo-Rover'},mo:{kind:'human',name:'Mission Control Mo',suit:0xe8e8e8,suitDark:0x3a4a6a,hair:'short',pitch:1},zorg:{kind:'gnardog',name:'Zorg',color:0x6a3a8a,dark:0x3a1a5a,scale:.55,gear:'antennae',pitch:.6}},
+  scenes:[
+   {set:'pad',title:'Launch Day',marks:{pebble:[-9,4,0],robo:[-10,6,0],mo:[-15,-3,.6]},props:[{type:'pad',at:[0,0]},{type:'rocket',at:[0,0],y:.5}],beats:[
+    {who:'narrator',says:'Space Pups. Episode one: Mission to the Red Planet.',cam:'wide'},
+    {who:'mo',says:'Captain Pebble, Robo-Rover, the rocket is ready. Are you ready?'},
+    {who:'pebble',says:'Ready! I packed snacks, more snacks, and a backup snack.',act:'wag'},
+    {who:'robo',says:'Beep. Systems ready. Snack level: maximum.',act:'scan'},
+    {who:'mo',says:'Then climb aboard. Good luck, Space Pups!',board:['pebble','robo'],cam:'wide'},
+    {who:'mo',says:'Countdown! Five. Four. Three. Two. One…'},
+    {who:'pebble',says:'Blast off! Wheeeeee!',anim:{rocket:'launch'},cam:'follow'}]},
+   {set:'space',title:'The Red Planet',hidden:['pebble','robo','zorg'],marks:{pebble:[4,3,0],robo:[4.5,5.5,0],zorg:[18,-3,Math.PI]},props:[{type:'rocket',at:[0,0]}],beats:[
+    {who:'narrator',says:'Three days and forty-seven snacks later…',anim:{rocket:'land'},cam:'follow'},
+    {who:'pebble',says:'Captain\'s log. We have landed on the Red Planet. It is red. Very, very red.',unboard:['pebble','robo'],cam:'wide'},
+    {who:'robo',says:'Beep. Scanning. Planet contains: rocks. More rocks. One suspicious purple space Gnardog.',walk:{robo:[8,4.5]},act:'scan'},
+    {who:'pebble',says:'A what?',act:'gasp'},
+    {who:'zorg',says:'Greetings, Earth dogs. I am Zorg. Take me to your… tennis ball.',appear:['zorg'],walk:{zorg:[12.5,0]},cam:'wide'},
+    {who:'pebble',says:'Our tennis ball? Never! Robo-Rover, shields up!'},
+    {who:'zorg',says:'Then I shall take it! Zorg laser!',act:'laser',target:'robo'},
+    {who:'robo',says:'Beep boop. Shields holding. Deploying secret weapon.',act:'spin'},
+    {who:'robo',says:'Snacks!',act:'throw',target:'zorg'},
+    {who:'zorg',says:'Snacks?! Space Gnardogs LOVE snacks! Okay, okay. We can be friends.',act:'wag'},
+    {who:'pebble',says:'Friends it is. Do you want to see our planet? It is blue. Very, very blue.',walk:{pebble:[9.5,1.5]}},
+    {who:'zorg',says:'Yes! Race you to the rocket!',act:'jump'},
+    {who:'narrator',says:'And so the first space friendship began… over a bag of biscuits.',board:['zorg','pebble','robo'],cam:'wide'},
+    {who:'pebble',says:'Next stop: home!',anim:{rocket:'launch'},cam:'follow'}]}]},
+ {id:'chef',title:"Chef Woof's Kitchen",emoji:'🍳',blurb:'The biggest bone cake in the world',
+  cast:{chef:{kind:'dog',name:'Chef Woof',coat:0xf6f4ee,points:0xc8b8a0,size:1.05,gear:'chef',pitch:1.2},pip:{kind:'dog',name:'Pip',coat:0xc88a4a,points:0x8a5a2a,ears:'up',size:.78,pitch:1.9},grim:GRIM},
+  scenes:[
+   {set:'house',arg:120,title:"Chef Woof's Kitchen",hidden:['grim'],marks:{chef:[-2.4,-.9,Math.PI/2],pip:[-.8,1.1,Math.PI]},props:[{type:'stove',at:[-4.6,-2.2]},{type:'counter',at:[-1.6,-2.3]}],beats:[
+    {who:'chef',says:'Bonjour, hungry pups! Welcome to Chef Woof\'s Kitchen!',act:'wag',cam:'wide'},
+    {who:'chef',says:'Today we bake the biggest bone cake in the world.',walk:{chef:[-3.9,-1.2]}},
+    {who:'pip',says:'Yes, Chef! What goes in first?',walk:{pip:[-1.2,-.4]}},
+    {who:'chef',says:'One cup of flour. Two cups of gravy. And forty-seven sausages.'},
+    {who:'pip',says:'Forty-seven?',act:'gasp'},
+    {who:'chef',says:'Forty-eight, if you are very hungry.'},
+    {who:'narrator',says:'And then… there was a knock at the door.',show:['cake'],cam:'wide'},
+    {who:'grim',says:'Ahem. General Grim here. I am just… visiting. Definitely not here for the cake.',appear:{grim:[0,2.3]},walk:{grim:[.6,.4]}},
+    {who:'chef',says:'Grim! Put down that sausage!',act:'jump'},
+    {who:'grim',says:'Never! This cake belongs to the Gnardogs!',walk:{grim:{to:[[0,2.4],[0,6]],run:true,hide:true}},cam:'wide'}]},
+   {set:'street',arg:120,title:'The Cake Chase',marks:{grim:[0,-1.2,0],chef:[-1.5,-2.2,0],pip:[-2.6,-1.8,0]},beats:[
+    {who:'grim',says:'Ha ha! You will never catch me, you silly chef!',walk:{grim:{to:[[11,0]],run:true}},cam:'wide'},
+    {who:'chef',says:'Oh no you do not! Flying pancake attack!',walk:{chef:[3,0]},act:'throw',target:'grim'},
+    {who:'grim',says:'Splat! Hey… actually, that is a delicious pancake.',act:'bonk'},
+    {who:'pip',says:'And a flying meatball!',walk:{pip:[4,1]},act:'throw',target:'grim'},
+    {who:'grim',says:'Mmm! Okay, okay, you win! Can I have some cake if I say sorry?',act:'spin'},
+    {who:'chef',says:'Only if you help with the washing up.'},
+    {who:'grim',says:'Deal. I am very good at licking plates.',act:'wag'}]},
+   {set:'house',arg:120,title:'Cake Time',marks:{chef:[-2.4,-1.1,Math.PI/2],pip:[-1.2,.9,-Math.PI/2],grim:[1.8,.3,Math.PI]},props:[{type:'stove',at:[-4.6,-2.2]},{type:'counter',at:[-1.6,-2.3]},{type:'cake',at:[-1.6,-2.3]}],beats:[
+    {who:'chef',says:'And there you have it, pups. The biggest bone cake in the world!',act:'wag',cam:'wide'},
+    {who:'grim',says:'This is the best day ever. Even better than stealing bones.'},
+    {who:'pip',says:'You see, General? Sharing is better than stealing.'},
+    {who:'grim',says:'Do not tell the other Gnardogs I said this… but you are right.',act:'wag'},
+    {who:'narrator',says:'Next week on Chef Woof\'s Kitchen: soup. A lot of soup.',cam:'wide'}]}]}];
+// ── playing a show ──
+var show=null,actors={},si=-1,bi=-1,S=null,skyGroup=null,sceneProps=[],beatT=0,spoken=true,waitT=0,shot=null,camPos=new T.Vector3(),camLook=new T.Vector3(),snap=true,fxList=[],anims=[],hiddenReal=null,savedPlayerVis=true,ending=0,titleT=0,closeCount=0,playing=false,tmpV=new T.Vector3();
+function walkSpec(v){if(Array.isArray(v))return typeof v[0]==='number'?{to:[v]}:{to:v};return v;}
+function placeActor(a,dx,dz,ang){var p=W(S,dx,0,dz);a.group.position.set(p.x,S.sky?S.y:groundAt(p.x,p.z,S.y+1.5),p.z);a.yaw=S.h+(ang||0);a.group.rotation.set(0,a.yaw,0);a.path=[];a.hideAtEnd=false;}
+function showActor(a,on){a.hidden=!on;a.group.visible=!!on;}
+function startScene(n){clearScene();si=n;var sc=show.scenes[n];S=SETS[sc.set](sc.arg);
+  if(S.sky){if(!skySets[S.sky])skySets[S.sky]=buildSky(S.sky,S);skyGroup=skySets[S.sky];skyGroup.visible=true;}
+  if(S.plane&&c.V.plane&&c.P.vehicle!==c.V.plane){hiddenReal=c.V.plane.obj.group;hiddenReal.visible=false;}
+  (sc.props||[]).forEach(function(pd){var pr=prop(pd.type,pd.n);var p=W(S,pd.at[0],0,pd.at[1]);pr.position.set(p.x,(S.sky||S.indoor?S.y:groundAt(p.x,p.z,S.y+1.5))+(pd.y||0),p.z);pr.rotation.set(0,S.h+(pd.a||0),0);pr.visible=true;if(pr.userData.flame)pr.userData.flame.visible=false;pr.userData.home=pr.position.clone();pr.userData.pd=pd;sceneProps.push(pr);});
+  Object.keys(actors).forEach(function(id){var a=actors[id],m=sc.marks[id];showActor(a,false);a.fx=null;a.talk=false;if(m){placeActor(a,m[0],m[1],m[2]);if(!(sc.hidden&&sc.hidden.indexOf(id)>=0))showActor(a,true);}});
+  titleT=2.2;setTitle('Scene '+(n+1)+' — '+sc.title);snap=true;closeCount=0;bi=-1;nextBeat();}
+function clearScene(){sceneProps.forEach(function(p){p.visible=false;p.rotation.z=0;});sceneProps=[];if(skyGroup){skyGroup.visible=false;skyGroup=null;}if(hiddenReal){hiddenReal.visible=true;hiddenReal=null;}anims=[];fxList.forEach(function(f){c.scene.remove(f.mesh);});fxList=[];}
+function propOf(type){for(var i=0;i<sceneProps.length;i++)if(sceneProps[i].userData.pd.type===type)return sceneProps[i];return null;}
+function doorOf(pr){var d=pr.userData.door||[2,0],th=pr.rotation.y;return new T.Vector3(pr.position.x+d[0]*Math.cos(th)+d[1]*Math.sin(th),pr.position.y,pr.position.z-d[0]*Math.sin(th)+d[1]*Math.cos(th));}
+function nextBeat(){if(!show)return;var sc=show.scenes[si];bi++;if(bi>=sc.beats.length){if(si+1<show.scenes.length)startScene(si+1);else{ending=3;setSubs(null);setTitle('THE END');hush();}return;}
+  var b=sc.beats[bi],sp=actors[b.who];beatT=0;waitT=0;spoken=false;
+  if(b.appear){var ids=Array.isArray(b.appear)?b.appear:Object.keys(b.appear);ids.forEach(function(id){var a=actors[id];if(!a)return;if(!Array.isArray(b.appear)){var q=b.appear[id];placeActor(a,q[0],q[1],sc.marks[id]?sc.marks[id][2]:0);}showActor(a,true);});}
+  if(b.unboard){var prU=propOf('rocket')||propOf('plane');b.unboard.forEach(function(id,k){var a=actors[id];if(!a)return;var dp=prU?doorOf(prU):W(S,0,0,0);a.group.position.set(dp.x+k*.6,S.sky?S.y:groundAt(dp.x,dp.z,S.y+1.5),dp.z);showActor(a,true);var m2=sc.marks[id];a.path=m2?[W(S,m2[0],0,m2[1])]:[];a.speed=a.baseSpeed;a.hideAtEnd=false;});}
+  if(b.walk)Object.keys(b.walk).forEach(function(id){var a=actors[id];if(!a)return;var w=walkSpec(b.walk[id]);a.path=w.to.map(function(p){return W(S,p[0],0,p[1]);});a.speed=a.baseSpeed*(w.run?1.9:w.sneak?.5:1);a.hideAtEnd=!!w.hide;if(a.hidden)showActor(a,true);});
+  if(b.board){var prB=propOf('rocket')||propOf('plane');if(prB)b.board.forEach(function(id){var a=actors[id];if(!a)return;a.path=[doorOf(prB)];a.speed=a.baseSpeed*1.3;a.hideAtEnd=true;});}
+  if(b.show)b.show.forEach(function(t){var pr=prop(t),cs=propOf('counter');if(cs){pr.position.copy(cs.position);pr.rotation.copy(cs.rotation);}pr.visible=true;if(sceneProps.indexOf(pr)<0){pr.userData.pd={type:t,at:[0,0]};pr.userData.home=pr.position.clone();sceneProps.push(pr);}});
+  if(b.anim)Object.keys(b.anim).forEach(function(t){var pr=propOf(t);if(pr)anims.push({pr:pr,kind:b.anim[t],t:0,dur:b.anim[t]==='takeoff'?8:b.anim[t]==='land'?5:b.anim[t]==='drive'?4:7});});
+  if(b.face)Object.keys(b.face).forEach(function(id){var a=actors[id],o=actors[b.face[id]];if(a&&o)a.yaw=yawTo(a.group.position,o.group.position);});
+  var tg=b.target&&actors[b.target];if(sp&&tg&&!(b.walk&&b.walk[b.who]))sp.yaw=yawTo(sp.group.position,tg.group.position);
+  if(sp&&b.act)startAct(sp,b.act,tg);if(b.acts)Object.keys(b.acts).forEach(function(id){if(actors[id])startAct(actors[id],b.acts[id],sp);});
+  // the camera: follow a flying prop, wide for moves and the narrator, otherwise a close-up of whoever is talking
+  var cam=b.cam||(b.anim?'follow':(b.walk||b.board||b.unboard||!sp)?'wide':'close');if(cam==='close'){closeCount++;if(closeCount>4){cam='wide';closeCount=0;}}else closeCount=0;
+  shot={kind:cam,who:b.who,anim:b.anim?Object.keys(b.anim)[0]:null};snap=true;
+  Object.keys(actors).forEach(function(id){actors[id].talk=false;});if(sp)sp.talk=true;
+  setSubs(b.says?{name:sp?sp.name:'Narrator',text:b.says}:null);
+  if(b.says)say(b.says,sp?sp.def:show.__narrator,function(){spoken=true;});else spoken=true;}
+function startAct(a,act,tg){a.fx=act;a.fxT=0;var from=a.group.position.clone().add(new T.Vector3(0,a.eye*.85,0));
+  if(act==='shoot'&&tg){a.fx='recoil';var to2=tg.group.position.clone().add(new T.Vector3(0,tg.eye*.6,0));for(var k=0;k<3;k++){var bm=new T.Mesh(new T.SphereGeometry(.16,8,6),basic(a.kind==='gnardog'?0xff3a2a:0x5affff,{transparent:true}));bm.visible=false;c.scene.add(bm);fxList.push({mesh:bm,kind:'laser',from:from.clone(),to:to2.clone().add(new T.Vector3((k-1)*.3,k*.15,0)),t:-k*.2,tg:tg});}}
+  if(act==='explode'&&tg){var me=new T.Mesh(new T.SphereGeometry(1,14,10),basic(0xffb347,{transparent:true,opacity:.85}));me.position.copy(tg.group.position).add(new T.Vector3(2.5,1,1.5));me.visible=false;c.scene.add(me);fxList.push({mesh:me,kind:'boom',t:0,tg:tg});}
+  if((act==='laser'||act==='throw'||act==='splash')&&tg){var to=tg.group.position.clone().add(new T.Vector3(0,tg.eye*.7,0));var col=act==='laser'?0xff4af0:act==='throw'?0xc8e830:0x7fc8ff;var m=new T.Mesh(new T.SphereGeometry(act==='laser'?.22:.28,10,8),basic(col,{transparent:true}));c.scene.add(m);fxList.push({mesh:m,kind:act,from:from,to:to,t:0,tg:tg});}
+  if(act==='boom'&&tg){var mb=new T.Mesh(new T.SphereGeometry(1,14,10),basic(0xffb347,{transparent:true,opacity:.85}));mb.position.copy(tg.group.position).add(new T.Vector3(1.5,1,0));mb.visible=false;c.scene.add(mb);fxList.push({mesh:mb,kind:'boom',t:-.5,tg:tg});}}
+function updateFx(dt){fxList=fxList.filter(function(f){f.t+=dt;if(f.kind==='boom'){if(f.t<0)return true;if(!f.mesh.visible){f.mesh.visible=true;if(c.sfxBoom)c.sfxBoom();}f.mesh.scale.setScalar(.5+f.t*6);f.mesh.material.opacity=Math.max(0,.85-f.t*.9);if(f.t>1){c.scene.remove(f.mesh);return false;}return true;}
+  if(f.t<0){f.mesh.visible=false;return true;}f.mesh.visible=true;var u=Math.min(1,f.t*(f.kind==='laser'?2.2:1.4));f.mesh.position.lerpVectors(f.from,f.to,u);if(f.kind==='throw')f.mesh.position.y+=Math.sin(u*Math.PI)*2.5;if(f.kind==='splash'){f.mesh.scale.setScalar(1+u*4);f.mesh.material.opacity=1-u;}
+  if(u>=1){if(f.kind==='laser'&&c.sfxShot)c.sfxShot();if(f.kind!=='splash'&&f.tg&&!f.tg.fx){f.tg.fx='hit';f.tg.fxT=0;}c.scene.remove(f.mesh);return false;}return true;});}
+function updateAnims(dt){anims=anims.filter(function(an){an.t+=dt;var pr=an.pr,h=pr.userData.home,th=pr.rotation.y,fx=Math.cos(th),fz=-Math.sin(th),t=an.t,fl=pr.userData.flame;
+  if(an.kind==='launch'){if(fl){fl.visible=true;fl.scale.set(1,1+Math.random()*.4,1);}var up=t<1.2?0:.5*9*(t-1.2)*(t-1.2);pr.position.set(h.x+(t<1.2?(Math.random()-.5)*.15:0),h.y+up,h.z);if(t>an.dur){pr.visible=false;if(fl)fl.visible=false;return false;}return true;}
+  if(an.kind==='land'){var u=Math.min(1,t/an.dur),e=1-(1-u)*(1-u);pr.visible=true;if(fl){fl.visible=u<1;fl.scale.set(1,1+Math.random()*.3,1);}pr.position.set(h.x,h.y+90*(1-e),h.z);return u<1;}
+  if(an.kind==='takeoff'){var d=.5*4.5*t*t,climb=t>3.6?(t-3.6)*(t-3.6)*1.6:0;pr.position.set(h.x+fx*d,h.y+climb,h.z+fz*d);pr.rotation.z=Math.min(.28,Math.max(0,(t-3.6)*.18));if(t>an.dur){pr.visible=false;return false;}return true;}
+  if(an.kind==='drive'){var dd=Math.min(t,an.dur)*4;pr.position.set(h.x+fx*dd,h.y,h.z+fz*dd);return t<an.dur;}
+  return false;});}
+function animateActor(a,dt,t){if(a.hidden)return;var g=a.group,moving=false;
+  if(a.path.length){var tg=a.path[0],dx=tg.x-g.position.x,dz=tg.z-g.position.z,d=Math.hypot(dx,dz);if(d<.1){a.path.shift();if(!a.path.length&&a.hideAtEnd){showActor(a,false);return;}}else{var st=Math.min(d,a.speed*dt);g.position.x+=dx/d*st;g.position.z+=dz/d*st;a.yaw=Math.atan2(-dz,dx);a.walkPh+=dt*a.speed*3.4;moving=true;}}
+  else if(!a.talk&&!a.fx&&shot&&actors[shot.who]&&actors[shot.who]!==a&&!actors[shot.who].hidden)a.yaw=yawTo(g.position,actors[shot.who].group.position);
+  g.rotation.y=lerpAng(g.rotation.y,a.yaw,Math.min(1,dt*(moving?10:5)));
+  var gy=S.sky?S.y:groundAt(g.position.x,g.position.z,S.y+1.5),dy=0,spin=0,tilt=0;
+  if(a.kind==='ghost')dy=.7+Math.sin(t*2.2)*.25;
+  if(a.fx){a.fxT+=dt;var u=a.fxT;
+    if(a.fx==='jump'){dy+=Math.max(0,Math.sin(Math.min(1,u/.6)*Math.PI))*1.1;if(u>.6)a.fx=null;}
+    else if(a.fx==='gasp'){dy+=Math.max(0,Math.sin(Math.min(1,u/.35)*Math.PI))*.4;if(u>.35)a.fx=null;}
+    else if(a.fx==='shiver'){g.position.x+=Math.sin(u*70)*.012;if(u>1.4)a.fx=null;}
+    else if(a.fx==='spin'||a.fx==='bonk'||a.fx==='hit'){spin=Math.min(1,u/.7)*Math.PI*2;if(a.fx!=='spin')dy+=Math.sin(Math.min(1,u/.7)*Math.PI)*.6;if(u>.7)a.fx=null;}
+    else if(a.fx==='stomp'){dy+=Math.abs(Math.sin(u*9))*.25;if(u>1.2)a.fx=null;}
+    else if(a.fx==='sad'){tilt=-.25;if(u>2.5)a.fx=null;}
+    else if(a.fx==='scan'){if(a.head)a.head.rotation.y=Math.sin(u*6)*.8;if(u>1.6){a.fx=null;if(a.head)a.head.rotation.y=0;}}
+    else if(a.fx==='recoil'){g.position.x+=Math.sin(u*40)*.01;if(u>.7)a.fx=null;}
+    else if(u>1.6)a.fx=null;}
+  g.position.y=gy+dy;g.rotation.y+=spin;
+  var sw=moving?Math.sin(a.walkPh):0,wag=a.fx==='wag';
+  if(a.kind==='dog'||a.kind==='ghost'){a.legs.forEach(function(l,i){l.rotation.z=sw*.6*(i%2?1:-1)*(i<2?1:-1);});if(a.tail)a.tail.rotation.y=Math.sin(t*(wag||a.talk||moving?16:4))*(wag?.8:.4);if(a.head)a.head.rotation.z=(a.talk?Math.sin(t*13)*.07:0)+tilt;}
+  else if(a.kind==='gnardog'){a.legs.forEach(function(l){if(l.hip)l.hip.rotation.z=moving?Math.sin(a.walkPh+l.phase)*.5:0;});if(a.jaw)a.jaw.rotation.z=a.talk?-Math.abs(Math.sin(t*11))*.4:0;if(a.tail)a.tail.rotation.y=Math.sin(t*(wag?14:3))*.4;}
+  else if(a.kind==='human'){if(a.legs.length>1){a.legs[0].rotation.z=sw*.55;a.legs[1].rotation.z=-sw*.55;}if(a.arms&&a.arms.length>1){a.arms[0].rotation.z=-sw*.5+(a.talk?Math.sin(t*5)*.25:0);a.arms[1].rotation.z=sw*.5;}if(a.head)a.head.rotation.z=a.talk?Math.sin(t*9)*.06:0;}
+  else if(a.wheels){a.wheels.forEach(function(w){if(moving)w.rotation.y+=dt*8;});if(a.head&&a.fx!=='scan')a.head.rotation.y=a.talk?Math.sin(t*10)*.15:0;}}
+function headOf(a){return a.group.position.clone().add(tmpV.set(0,a.eye*.9,0));}
+function blocked(q,h,sp){var ab=new T.Vector3().subVectors(h,q),L2=ab.lengthSq();return Object.keys(actors).some(function(id){var a=actors[id];if(a===sp||a.hidden)return false;var c3=a.group.position.clone();c3.y+=a.eye*.6;var t=Math.max(0,Math.min(1,new T.Vector3().subVectors(c3,q).dot(ab)/L2));return c3.distanceTo(q.clone().addScaledVector(ab,t))<(a.kind==='gnardog'?1.3:.75);});}
+function capY(p){if(S.maxY!==undefined)p.y=Math.min(p.y,S.y+S.maxY);return p;}
+function clampIn(p){var l=L(S,p),b=S.bounds;var q=W(S,Math.max(b[0],Math.min(b[1],l.dx)),0,Math.max(b[2],Math.min(b[3],l.dz)));return new T.Vector3(q.x,p.y,q.z);}
+function wantShot(){var w=S.wide,pos=W(S,w[0],w[1],w[2]),look=W(S,w[3],w[4],w[5]);if(!shot)return {pos:pos,look:look};var sp=actors[shot.who];
+  if(shot.kind==='follow'){var pr=propOf(shot.anim||'rocket')||propOf('plane');if(pr){var c2=pr.position.clone();if(pr.userData.pd.type==='rocket'){var off=W(S,-30,0,16);return {pos:new T.Vector3(off.x,Math.max(S.y+3,(c2.y-S.y)*.85+S.y+4),off.z),look:c2.clone().add(tmpV.set(0,6,0))};}
+      var th=pr.rotation.y,fx=Math.cos(th),fz=-Math.sin(th);return {pos:new T.Vector3(c2.x-fx*20-fz*16,c2.y+10,c2.z-fz*20+fx*16),look:c2.clone().add(tmpV.set(0,1.5,0))};}return {pos:pos,look:look};}
+  if(shot.kind==='close'&&sp&&!sp.hidden){var h=headOf(sp),p;
+    var yaw=sp.group.rotation.y,best=null,bs=-99,bd=0;[.42,-.42,1.1,-1.1,0,1.8,-1.8].forEach(function(off){var a2=yaw+off,q=clampIn(new T.Vector3(h.x+Math.cos(a2)*sp.dist,h.y+(S.indoor?.45:.3),h.z-Math.sin(a2)*sp.dist)),dd=Math.hypot(q.x-h.x,q.z-h.z),sc=Math.min(dd,sp.dist)-Math.abs(off)*.4-(blocked(q,h,sp)?4:0);if(sc>bs+.05){bs=sc;best=q;bd=dd;}});
+    if(bd<1.4){var dir=pos.clone().sub(h);dir.y=0;dir.normalize();best=clampIn(h.clone().addScaledVector(dir,sp.dist));best.y=h.y+.5;}
+    return {pos:capY(best),look:h};}
+  // wide: the set's camera, moved to keep everybody who is visible in the picture
+  var n=0,cx=0,cz=0,cy=0;Object.keys(actors).forEach(function(id){var a=actors[id];if(a.hidden)return;n++;cx+=a.group.position.x;cz+=a.group.position.z;cy+=a.group.position.y;});if(!n)return {pos:pos,look:look};cx/=n;cz/=n;cy/=n;
+  if(S.indoor)return {pos:pos,look:new T.Vector3(cx,cy+.9,cz).lerp(look,.25)};
+  var l=L(S,new T.Vector3(cx,0,cz)),spread=0;Object.keys(actors).forEach(function(id){var a=actors[id];if(!a.hidden)spread=Math.max(spread,Math.hypot(a.group.position.x-cx,a.group.position.z-cz));});
+  var wl=Math.hypot(w[0],w[2])||1,dist=Math.max(6.5,spread*1.45+4),wp=W(S,l.dx+w[0]/wl*dist,0,l.dz+w[2]/wl*dist);wp.y=cy+Math.max(1.8,w[1]*dist/wl);return {pos:capY(clampIn(wp)),look:new T.Vector3(cx,cy+1,cz)};}
+function hook(camera,dt){if(!show)return;var t=performance.now()/1000;dt=Math.min(dt||.016,.05);
+  if(ending>0){ending-=dt;if(ending<=0){stop();return;}}
+  else{beatT+=dt;var moving=anims.length>0||Object.keys(actors).some(function(id){return actors[id].path.length>0;});if(spoken&&(!moving||beatT>14)&&beatT>1.1){waitT+=dt;if(waitT>.35)nextBeat();}}
+  if(!show)return;Object.keys(actors).forEach(function(id){animateActor(actors[id],dt,t);});updateFx(dt);updateAnims(dt);
+  if(titleT>0){titleT-=dt;if(titleT<=0&&ending<=0)setTitle(null);}
+  var ws=wantShot();if(snap){camPos.copy(ws.pos);camLook.copy(ws.look);snap=false;}else{var k=1-Math.exp(-dt*(shot&&shot.kind==='follow'?6:2.5));camPos.lerp(ws.pos,k);camLook.lerp(ws.look,k);}
+  camera.position.copy(camPos);camera.lookAt(camLook);}
+// ── the picker, the overlay (subtitles, scene titles, controls) ──
+var css=document.createElement('style');css.textContent="#shows-button{position:fixed;right:250px;bottom:20px;z-index:60;padding:9px 14px;border-radius:20px;border:1px solid #ffd27a;background:#3a2a10de;color:#fff0c8;cursor:pointer;font:600 13px 'Instrument Sans',sans-serif}"+
+ "#shows-dialog{width:min(720px,96vw);max-height:92vh;overflow:auto;padding:16px 18px;border:1px solid #ffd27a;border-radius:16px;background:#1a1410f6;color:#f8f0e0;font:14px 'Instrument Sans',sans-serif}#shows-dialog .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}#shows-dialog .card{cursor:pointer;text-align:left;border-radius:12px;border:1px solid #8a6a2a;background:#3a2a14;color:#f8f0e0;padding:12px;font:14px 'Instrument Sans',sans-serif}#shows-dialog .card:hover{background:#5a4220}#shows-dialog .card b{display:block;font:700 16px 'Instrument Sans',sans-serif;margin:4px 0}#shows-dialog .card span{opacity:.8;font-size:12px}#shows-dialog .top{display:flex;justify-content:space-between;align-items:center}#shows-dialog button.x{cursor:pointer;border-radius:10px;border:1px solid #8a6a2a;background:#3a2a14;color:#f8f0e0;padding:7px 10px}"+
+ "#show-overlay{position:fixed;inset:0;z-index:80;pointer-events:none;font-family:'Instrument Sans',sans-serif}#show-overlay .bar{position:absolute;left:0;right:0;height:7vh;background:#000}#show-overlay .bar.t{top:0}#show-overlay .bar.b{bottom:0}#show-overlay .subs{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);max-width:min(880px,92vw);padding:10px 18px;border-radius:12px;background:#000c;color:#fff;font-size:clamp(15px,2.2vw,22px);line-height:1.35;text-align:center}#show-overlay .subs b{color:#ffd27a;margin-right:6px}#show-overlay .card{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:14px 26px;border-radius:14px;background:#000a;color:#ffd27a;font:800 clamp(20px,3.6vw,40px) Kanit,'Instrument Sans',sans-serif;text-align:center;white-space:nowrap}#show-overlay .ctl{position:absolute;top:calc(7vh + 8px);right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}#show-overlay .ctl button{cursor:pointer;border-radius:10px;border:1px solid #ffd27a;background:#1a1410e6;color:#fff0c8;padding:7px 10px;font:600 13px 'Instrument Sans',sans-serif}"+
+ "body.dd-show>*:not(#stage):not(#show-overlay):not(dialog){visibility:hidden!important}body.dd-show #stage>*:not(#c){visibility:hidden!important}@media(max-width:640px){#shows-button{right:205px;bottom:8px;font-size:11px}}";document.head.appendChild(css);
+var btn=document.createElement('button');btn.id='shows-button';btn.type='button';btn.textContent='📺 Shows';document.body.appendChild(btn);
+var dlg=document.createElement('dialog');dlg.id='shows-dialog';dlg.innerHTML='<div class="top"><b style="font:800 22px Kanit,sans-serif">📺 Dog Dash TV</b><button class="x" data-a="close">Close</button></div><div style="opacity:.8;margin-top:4px">Shows filmed on the islands with the real Dog Dash crew. Pick one to watch — Esc stops it.</div><div class="grid">'+SHOWS.map(function(s){return '<button class="card" data-show="'+s.id+'">'+s.emoji+'<b>'+s.title+'</b><span>'+s.blurb+' · '+s.scenes.length+' scenes</span></button>';}).join('')+'</div>';document.body.appendChild(dlg);
+['keydown','keyup'].forEach(function(ev){dlg.addEventListener(ev,function(e){e.stopPropagation();});});
+var ov=document.createElement('div');ov.id='show-overlay';ov.hidden=true;ov.innerHTML='<div class="bar t"></div><div class="bar b"></div><div class="card" hidden></div><div class="subs" hidden></div><div class="ctl"><button data-a="next">⏭ Next line</button><button data-a="scene">⏩ Next scene</button><button data-a="voices">🔊 Voices</button><button data-a="stop">⏹ Stop</button></div>';document.body.appendChild(ov);
+var subsEl=ov.querySelector('.subs'),cardEl=ov.querySelector('.card');
+function setSubs(s){if(!s){subsEl.hidden=true;return;}subsEl.hidden=false;subsEl.innerHTML='';var b=document.createElement('b');b.textContent=s.name+':';subsEl.appendChild(b);subsEl.appendChild(document.createTextNode(s.text));}
+function setTitle(t){if(!t){cardEl.hidden=true;return;}cardEl.hidden=false;cardEl.textContent=t;}
+ov.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;if(a==='stop')stop();else if(a==='next')skipLine();else if(a==='scene')skipScene();else if(a==='voices'){voices=!voices;b.textContent=voices?'🔊 Voices':'🔇 Voices';if(!voices)hush();}});
+function finishMotion(){Object.keys(actors).forEach(function(id){var a=actors[id];if(a.path.length){var last=a.path[a.path.length-1];a.group.position.x=last.x;a.group.position.z=last.z;a.path=[];if(a.hideAtEnd)showActor(a,false);}});anims.forEach(function(an){an.t=an.dur+.01;});updateAnims(0);anims=[];}
+function skipLine(){if(!show||ending>0)return;hush();finishMotion();nextBeat();}
+function skipScene(){if(!show||ending>0)return;hush();finishMotion();if(si+1<show.scenes.length)startScene(si+1);else{bi=show.scenes[si].beats.length-1;nextBeat();}}
+function onKey(e){if(!show)return;e.stopPropagation();if(e.code==='Escape'){e.preventDefault();stop();}else if(e.code==='Space'||e.code==='ArrowRight'){e.preventDefault();skipLine();}}
+var MOVIES=[];
+function play(id){var s=SHOWS.find(function(x){return x.id===id;})||MOVIES.find(function(x){return x.id===id;});if(!s)return false;if(show)stop();if(dlg.open)dlg.close();if(document.pointerLockElement)document.exitPointerLock();
+  show=s;playing=true;assignVoices(s);actors={};Object.keys(s.cast).forEach(function(id){actors[id]=buildActor(id,s.cast[id]);});
+  savedPlayerVis=c.player.group.visible;c.player.group.visible=false;if(c.clearInput)c.clearInput();document.body.classList.add('dd-show');ov.hidden=false;window.addEventListener('keydown',onKey,true);ending=0;window.DOGDASH_CAMERA_HOOK=hook;startScene(0);return true;}
+function stop(){if(!show&&!playing)return;hush();clearScene();Object.keys(actors).forEach(function(id){var g=actors[id].group;c.scene.remove(g);g.traverse(function(o){if(o.geometry)o.geometry.dispose();});});actors={};show=null;playing=false;si=bi=-1;S=null;shot=null;ending=0;
+  window.DOGDASH_CAMERA_HOOK=null;c.player.group.visible=savedPlayerVis;document.body.classList.remove('dd-show');ov.hidden=true;setSubs(null);setTitle(null);window.removeEventListener('keydown',onKey,true);}
+dlg.addEventListener('click',function(e){var b=e.target.closest('[data-show],[data-a]');if(!b)return;if(b.dataset.show)play(b.dataset.show);else if(b.dataset.a==='close')dlg.close();});
+function openTV(){if(show)return;if(document.pointerLockElement)document.exitPointerLock();dlg.showModal();}
+function closeTV(){if(dlg.open)dlg.close();stop();}
+btn.addEventListener('click',function(){if(dlg.open)dlg.close();else openTV();});
+return {addMovies:function(list){list.forEach(function(m){MOVIES.push(m);});},movies:MOVIES,open:openTV,close:closeTV,panelOpen:function(){return dlg.open||playing;},playing:function(){return playing;},shows:SHOWS,play:play,stop:stop,next:skipLine,nextScene:skipScene,setVoices:function(v){voices=!!v;},setHouses:function(h){houses=h;},finishMotion:finishMotion,
+  state:function(){return {show:show&&show.id,scene:si,beat:bi,playing:playing,ending:ending>0,set:show&&si>=0?show.scenes[si].set:null,actors:Object.keys(actors).map(function(id){var a=actors[id];return {id:id,hidden:a.hidden,x:+a.group.position.x.toFixed(2),y:+a.group.position.y.toFixed(2),z:+a.group.position.z.toFixed(2)};})};},
+  jump:function(sIdx,bIdx){if(!show)return;hush();finishMotion();startScene(sIdx);for(var i=0;i<bIdx;i++){finishMotion();nextBeat();}}};
+};
+
+/* The Colossus — dictated through the bug box on Colossus Isle: "can I have a ginormous castle bigger than all the others, can we go
+   inside on all the floors, guns, a wall surrounding it, planes, a workshop in it where you can design houses and buildings, can all
+   the vehicles be shootable, bomber helicopters, a lot of tanks and every military equipment, can we go up on the walls, catapulting
+   guns, cannons". Colossus Isle had no room left, so it has an island of its own 2.1 km south-west of the home base.
+   Two rings of walls: the outer ring (300 × 260 m, 12 m tall) with a wall walk, cannons and catapults; the inner ring (170 × 140 m,
+   18 m tall) with its own walk and cannons. A ramp inside each south wall climbs to its walk. In the middle the keep — 60 × 46 m and
+   seven floors (the Great Hall, the Armory, the Barracks, the Workshop, the War Room, the Treasury, the Throne Room) up to a roof with
+   six cannons — reached by a glass lift on its east face with a gated balcony at every floor. The Workshop's drafting table designs
+   buildings (Longwall's Building Works: J places them anywhere). The outer yard holds six tanks, two jeeps, an APC and a rocket truck
+   that all drive and shoot, and two bomber helicopters on pads; two patrol planes circle overhead. */
+window.COLOSSUS_CASTLE={x:-750,z:-2000,y:14,rx:380,rz:330,outer:{w:300,d:260,h:12},inner:{w:170,d:140,h:18},keep:{w:60,d:46,floors:7,fh:7},kiosk:{x:-730,z:-1848}};   /* west of the Red Planet realm, whose ground sits at x -60..460, z -2510..-1990 */
+window.colossusCastleHeight=function(x,z,fbm){var C=window.COLOSSUS_CASTLE,r=Math.hypot((x-C.x)/C.rx,(z-C.z)/C.rz);function smooth(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}
+  if(r>1.18)return -14;var edge=1-smooth(.82,1.06,r),h=-12+edge*(16+(fbm?fbm(x*.006+11,z*.006+3,4):.5)*14);
+  var ex=Math.max(Math.abs(x-C.x)-C.outer.w/2-24,Math.abs(z-C.z)-C.outer.d/2-24),k=1-smooth(0,30,ex);return h*(1-k)+C.y*k;};
+window.createColossusCastle=function(c){
+'use strict';
+var T=c.THREE,P=c.P,K=c.kit,CC=window.COLOSSUS_CASTLE,X=CC.x,Z=CC.z,Y=CC.y;
+function lin(h){return new T.Color(h).convertSRGBToLinear();}
+function mat(h,o){return new T.MeshStandardMaterial(Object.assign({color:lin(h),roughness:.85},o||{}));}
+function solid(x1,x2,y1,y2,z1,z2){c.colliders.push({x1:Math.min(x1,x2),x2:Math.max(x1,x2),y1:y1,y2:y2,z1:Math.min(z1,z2),z2:Math.max(z1,z2)});}
+function flat(x1,x2,z1,z2,y){c.platforms.push({x1:Math.min(x1,x2),x2:Math.max(x1,x2),z1:Math.min(z1,z2),z2:Math.max(z1,z2),yAt:function(){return y;}});}
+var stone=mat(0xa49a88),darkStone=mat(0x5a5348),litDark=mat(0x6c6456,{emissive:lin(0x3a352c),emissiveIntensity:1}),litStone=mat(0xa09886,{emissive:lin(0x433d33),emissiveIntensity:1}),wood=mat(0x7a5a3a),iron=mat(0x2b2d31,{metalness:.6,roughness:.45}),olive=mat(0x4b5a3c),trim=mat(0xd8cfbf),red=mat(0x8a1f1a),royal=mat(0x5a2a8a),gold=mat(0xd9a24a,{metalness:.5,roughness:.4}),rail=mat(0x3a3f46,{metalness:.5,roughness:.5}),tan=mat(0xa89a74),concrete=mat(0x8c8a84),
+    glass=new T.MeshStandardMaterial({color:lin(0x9fd3ff),transparent:true,opacity:.35,roughness:.1}),glow=new T.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.85});
+// every shared dimension first (a var used before its line is undefined, and NaN platforms catch everything)
+var O=CC.outer,I=CC.inner,KP=CC.keep,WT=3,ox1=X-O.w/2,ox2=X+O.w/2,oz1=Z-O.d/2,oz2=Z+O.d/2,ix1=X-I.w/2,ix2=X+I.w/2,iz1=Z-I.d/2,iz2=Z+I.d/2,kx1=X-KP.w/2,kx2=X+KP.w/2,kz1=Z-KP.d/2,kz2=Z+KP.d/2,FH=KP.fh,NF=KP.floors,topY=Y+NF*FH+.05,lz=Z+6,lx=kx2+7.8,
+    oTop=Y+O.h,iTop=Y+I.h,GAPS={os:[X+90],is:[X+70]},RAMPS=[{x1:X+40,x2:X+88,z1:oz2-WT/2-3,z2:oz2-WT/2,top:oTop,openZ:oz2-WT/2-3},{x1:X+20,x2:X+68,z1:iz2-WT/2-3,z2:iz2-WT/2,top:iTop,openZ:iz2-WT/2-3}];
+var FLOORS=['the Great Hall','the Armory','the Barracks','the Workshop','the War Room','the Treasury','the Throne Room'];
+var racks=[],tables=[],guns=[],manning=null,gunShells=[],puffs=[],gates=[],chart=null,drafting=null,vehicles=[],catapults=[],boulders=[],atCatapult=null,planes=[],helis=[];
+// ── the island ──
+(function(){var geo=new T.PlaneGeometry(CC.rx*2.4,CC.rz*2.4,180,160);geo.rotateX(-Math.PI/2);geo.translate(X,0,Z);var pos=geo.attributes.position,colors=new Float32Array(pos.count*3),col=new T.Color();for(var i=0;i<pos.count;i++){var vx=pos.getX(i),vz=pos.getZ(i);pos.setY(i,window.colossusCastleHeight(vx,vz,c.fbm));}geo.computeVertexNormals();
+  for(var i=0;i<pos.count;i++){var y=pos.getY(i),vx=pos.getX(i),vz=pos.getZ(i);col.setHex(y<2.4?0xcdbb86:0x4f8a3e);if(y>2.4)col.lerp(new T.Color(0x3a6a30),Math.min(1,Math.abs(Math.sin(vx*.04)*Math.cos(vz*.05)))*.5);col.convertSRGBToLinear();colors[i*3]=col.r;colors[i*3+1]=col.g;colors[i*3+2]=col.b;}
+  geo.setAttribute('color',new T.BufferAttribute(colors,3));var land=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));land.name='The Colossus island';land.receiveShadow=true;c.scene.add(land);
+  K.box('Outer yard',[O.w-WT*2,.08,O.d-WT*2],[X,Y+.02,Z],tan);K.box('Inner court',[I.w-WT*2,.09,I.d-WT*2],[X,Y+.03,Z],concrete);K.box('Approach road',[10,.08,40],[X,Y+.04,oz2+20],concrete);})();
+// ── walls with walks: solids stop at the walk, outer merlons solid, an inner rail with a gap where the ramp lands ──
+function railRun(pos,gaps,a1,a2){var cuts=gaps.filter(function(g){return g>a1+1&&g<a2-1;}).sort(function(a,b){return a-b;}),from=a1;cuts.concat([a2]).forEach(function(g,i){var to=i<cuts.length?g-2.2:g;if(to-from>.5){K.box('Wall rail',[to-from,.9,.1],[(from+to)/2,pos[1],pos[2]],rail);solid(from,to,pos[1]-.5,pos[1]+.75,pos[2]-.08,pos[2]+.08);}from=g+2.2;});}
+function wallRun(ax,az,bx,bz,top,gap,gaps){var horiz=Math.abs(bz-az)<1,L=Math.hypot(bx-ax,bz-az),h=top-Y;
+  function seg(u0,u1){var sx=ax+(bx-ax)*u0,sz=az+(bz-az)*u0,ex=ax+(bx-ax)*u1,ez=az+(bz-az)*u1,sl=L*(u1-u0),mx=(sx+ex)/2,mz=(sz+ez)/2;K.box('Castle wall',[horiz?sl:WT,h,horiz?WT:sl],[mx,Y+h/2,mz],stone);
+    for(var k=0;k<sl/4;k++){var u=(k+.5)/(sl/4);K.box('Castle merlon',[horiz?2:.6,1.4,horiz?.6:2],[sx+(ex-sx)*u+(horiz?0:(ax<X?-1:1)*(WT/2+.1)),top+.7,sz+(ez-sz)*u+(horiz?(az<Z?-1:1)*(WT/2+.1):0)],stone);}
+    if(horiz){solid(Math.min(sx,ex),Math.max(sx,ex),Y,top-.05,mz-WT/2,mz+WT/2);flat(Math.min(sx,ex),Math.max(sx,ex),mz-WT/2,mz+WT/2,top);var oz=mz+(az<Z?-1:1)*(WT/2+.1),iz=mz-(az<Z?-1:1)*(WT/2-.05);solid(Math.min(sx,ex),Math.max(sx,ex),top-.05,top+1.6,oz-.3,oz+.3);railRun([0,top+.45,iz],gaps||[],Math.min(sx,ex),Math.max(sx,ex));}
+    else solid(mx-WT/2,mx+WT/2,Y,top+1.6,Math.min(sz,ez),Math.max(sz,ez));}
+  if(gap){var g=gap.half/L;seg(0,gap.at-g);seg(gap.at+g,1);}else seg(0,1);}
+function gatehouse(gx,gz,top,colour){[-1,1].forEach(function(s2){K.box('Gate pillar',[3.4,top-Y+4,3.4],[gx+s2*9,Y+(top-Y+4)/2,gz],darkStone);solid(gx+s2*9-1.7,gx+s2*9+1.7,Y,top+4,gz-1.7,gz+1.7);});K.box('Gate arch',[21.4,2.4,3.4],[gx,top+2.8,gz],darkStone);K.box('Gate banner',[4,5,.1],[gx,top-2,gz+1.8],colour);}
+function tower(x,z,top,r,cap){var tw=new T.Mesh(new T.CylinderGeometry(r,r+.4,top-Y+8,16),stone);tw.position.set(x,Y+(top-Y+8)/2,z);tw.castShadow=true;c.scene.add(tw);var cp=new T.Mesh(new T.ConeGeometry(r+.8,5,16),cap);cp.position.set(x,top+8+2.5,z);c.scene.add(cp);c.colliders.push({x1:x-r-.2,x2:x+r+.2,y1:Y,y2:top+8,z1:z-r-.2,z2:z+r+.2});}
+wallRun(ox1,oz1,ox2,oz1,oTop,null,[]);wallRun(ox1,oz2,ox2,oz2,oTop,{at:.5,half:7.4},GAPS.os);wallRun(ox1,oz1,ox1,oz2,oTop);wallRun(ox2,oz1,ox2,oz2,oTop);gatehouse(X,oz2,oTop,red);
+[[ox1,oz1],[ox2,oz1],[ox1,oz2],[ox2,oz2],[X,oz1],[ox1,Z],[ox2,Z]].forEach(function(q){tower(q[0],q[1],oTop,5,red);});
+wallRun(ix1,iz1,ix2,iz1,iTop,null,[]);wallRun(ix1,iz2,ix2,iz2,iTop,{at:.5,half:7.4},GAPS.is);wallRun(ix1,iz1,ix1,iz2,iTop);wallRun(ix2,iz1,ix2,iz2,iTop);gatehouse(X,iz2,iTop,royal);
+[[ix1,iz1],[ix2,iz1],[ix1,iz2],[ix2,iz2]].forEach(function(q){tower(q[0],q[1],iTop,6,royal);});
+// ── the ramps up to the wall walks: rising east along the inner face of each south wall, a landing at the top, railed ──
+function segRail(x1,x2,z,y1,y2,n){for(var s=0;s<n;s++){var a=x1+(x2-x1)*s/n,b=x1+(x2-x1)*(s+1)/n,ya=y1+(y2-y1)*s/n,yb=y1+(y2-y1)*(s+1)/n,g=new T.Group();g.position.set((a+b)/2,(ya+yb)/2+1.0,z);c.scene.add(g);K.box('Ramp rail',[Math.hypot(b-a,yb-ya)+.1,.12,.12],[0,0,0],rail,g).rotation.z=Math.atan2(yb-ya,b-a);c.colliders.push({frame:g,x1:-Math.abs(b-a)/2,x2:Math.abs(b-a)/2,y1:-1.0,y2:.2,z1:-.15,z2:.15});K.box('Ramp post',[.18,1.0,.18],[a,ya+.5,z],rail);}}
+RAMPS.forEach(function(r){var len=r.x2-r.x1,rise=r.top-Y;function h(px){return Y+rise*Math.max(0,Math.min(1,(px-r.x1)/len));}var g=new T.Group();g.position.set((r.x1+r.x2)/2,Y+rise/2-.15,(r.z1+r.z2)/2);c.scene.add(g);K.box('Wall ramp',[Math.hypot(len,rise)+.4,.3,r.z2-r.z1],[0,0,0],concrete,g).rotation.z=Math.atan2(rise,len);c.platforms.push({x1:r.x1,x2:r.x2,z1:r.z1,z2:r.z2,yAt:function(px){return h(px);}});
+  K.box('Ramp landing',[4.3,.3,r.z2-r.z1],[r.x2+2,r.top-.15,(r.z1+r.z2)/2],concrete);flat(r.x2-.3,r.x2+4,r.z1,r.z2,r.top);segRail(r.x1+1,r.x2,r.openZ,Y+rise/len,r.top,8);K.box('Landing rail',[4,.9,.1],[r.x2+2,r.top+.45,r.openZ],rail);solid(r.x2,r.x2+4,r.top-.05,r.top+1.2,r.openZ-.08,r.openZ+.08);K.box('Landing rail',[.1,.9,r.z2-r.z1],[r.x2+4,r.top+.45,(r.z1+r.z2)/2],rail);solid(r.x2+3.92,r.x2+4.08,r.top-.05,r.top+1.2,r.z1,r.z2);});
+// ── cannons (walls, roof) and catapults (outer north walk) ──
+function cannon(x,z,baseY){var g=new T.Group();g.position.set(x,baseY,z);c.scene.add(g);var ped=new T.Mesh(new T.CylinderGeometry(1.4,1.7,1.2,12),concrete);ped.position.y=.6;g.add(ped);var mount=new T.Group();mount.position.y=1.2;g.add(mount);K.box('Gun cradle',[1.2,.8,1.6],[0,.5,0],iron,mount);var pitchG=new T.Group();pitchG.position.set(0,.9,0);mount.add(pitchG);var b=new T.Mesh(new T.CylinderGeometry(.22,.3,4.6,10),iron);b.rotation.z=Math.PI/2;b.position.set(2.3,0,0);pitchG.add(b);var fl=new T.Mesh(new T.ConeGeometry(.45,1.4,8),glow);fl.rotation.z=-Math.PI/2;fl.position.set(5.2,0,0);fl.visible=false;pitchG.add(fl);
+  K.box('Gun seat',[.7,.14,.7],[-1.1,.1,0],iron,mount);solid(x-1.7,x+1.7,baseY,baseY+1.4,z-1.7,z+1.7);c.platforms.push({x1:x-1.7,x2:x+1.7,z1:z-1.7,z2:z+1.7,yAt:function(){return baseY+1.25;}});guns.push({x:x,z:z,y:baseY,g:g,mount:mount,pitchG:pitchG,flames:[fl],cool:0,flash:0});}
+[X+30,X+60].forEach(function(x){cannon(x,oz2,oTop);});   /* east of the gate, on the stretch the ramp reaches */[X-70,X-20,X+20,X+70].forEach(function(x){cannon(x,oz1,oTop);});[X+40].forEach(function(x){cannon(x,iz2,iTop);});[X-40,X+40].forEach(function(x){cannon(x,iz1,iTop);});
+function catapult(x,z,i){var g=new T.Group();g.position.set(x,oTop+.3,z);c.scene.add(g);K.box('Catapult frame',[2.6,.4,1.4],[0,.2,0],wood,g);[-1,1].forEach(function(sd){K.box('Catapult upright',[.2,2.2,.2],[-.4,1.3,sd*.6],wood,g);});var arm=new T.Group();arm.position.set(-.4,2.3,0);g.add(arm);K.box('Catapult arm',[3.0,.16,.16],[.9,0,0],wood,arm);var rock=new T.Mesh(new T.SphereGeometry(.38,8,6),stone);rock.position.set(2.3,.3,0);arm.add(rock);arm.rotation.z=.6;K.box('Catapult seat',[.6,.14,.6],[-1.6,.1,0],wood,g);catapults.push({x:x,z:z,g:g,arm:arm,rock:rock,cool:0,wind:0,i:i});}
+catapult(X-120,oz1,0);catapult(X+120,oz1,1);
+for(var i=0;i<12;i++){var m=new T.Mesh(new T.SphereGeometry(.3,6,6),new T.MeshBasicMaterial({color:0xffe08a}));m.visible=false;c.scene.add(m);gunShells.push({mesh:m,live:false,vel:new T.Vector3(),life:0});}
+for(var i=0;i<6;i++){var bm=new T.Mesh(new T.SphereGeometry(.5,8,6),stone);bm.visible=false;c.scene.add(bm);boulders.push({mesh:bm,live:false,vel:new T.Vector3(),life:0});}
+for(var i=0;i<5;i++){var pm=new T.Mesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:0xffc87a,transparent:true,opacity:.9}));pm.visible=false;c.scene.add(pm);puffs.push({mesh:pm,t:0,live:false});}
+function puff(p,r){var b=puffs.find(function(q){return !q.live;});if(!b)return;b.live=true;b.t=0;b.r=r;b.mesh.visible=true;b.mesh.position.copy(p);b.mesh.scale.setScalar(r*.4);}
+// ── the keep: seven floors, a south door, an east door to the lift balcony on every floor ──
+function tablesAt(x,z0,fy){[['pistol','Pistol'],['rifle','Rifle'],['shotgun','Shotgun'],['blaster','Blaster'],['cannon','Hand cannon']].forEach(function(gn,k){var gx=x,gz=z0+k*4;K.box('Gun table',[.9,.08,1.8],[gx,fy+.9,gz],wood);K.box('Gun',[gn[0]==='cannon'?.3:.14,.14,gn[0]==='pistol'?.4:.8],[gx,fy+1.02,gz],iron);solid(gx-.45,gx+.45,fy,fy+1.0,gz-.9,gz+.9);tables.push({x:gx-1.5,z:gz,y:fy,kind:gn[0],label:gn[1]});});}
+function furnish(k,y){var F=FLOORS[k];
+  if(k===0){K.box('Hall carpet',[4,.02,KP.d-6],[X,y+.01,Z],royal);for(var j=0;j<4;j++){var px=X-18+j*12;K.box('Pillar',[1.4,FH,1.4],[px,y+FH/2,Z-8],litStone);solid(px-.7,px+.7,y,y+FH,Z-8.7,Z-7.3);}K.box('Feast table',[20,.14,2.4],[X,y+1.0,Z+6],wood);solid(X-10,X+10,y,y+1.1,Z+4.8,Z+7.2);}
+  else if(k===1){tablesAt(kx2-2.5,Z-14,y);[0,1].forEach(function(q){var ax=kx1+1.4,az=Z-6+q*12;K.box('Rack',[.3,2.2,3],[ax,y+1.2,az],wood);for(var j=0;j<4;j++)K.box('Rack blade',[.06,1.1,.04],[ax+.3,y+1.5,az-1.1+j*.75],q?wood:iron);solid(ax-.2,ax+.5,y,y+2.3,az-1.5,az+1.5);racks.push({x:ax+1.4,z:az,y:y,kind:q?'spear':'sword'});});K.box('Gun chart',[6,3.2,.12],[X,y+3.2,kz1+.5],trim);K.box('Chart desk',[3.2,.12,1.2],[X,y+1.05,kz1+2.2],wood);solid(X-1.6,X+1.6,y,y+1.1,kz1+1.6,kz1+2.8);chart={x:X,z:kz1+3.6,y:y};}
+  else if(k===2){for(var j=0;j<10;j++){var bx=j<5?kx1+3:kx2-3,bz=kz1+5+(j%5)*8;K.box('Bunk',[2,.5,3],[bx,y+.5,bz],wood);K.box('Mattress',[1.8,.2,2.8],[bx,y+.85,bz],j%2?royal:red);solid(bx-1,bx+1,y,y+.9,bz-1.5,bz+1.5);}}
+  else if(k===3){K.box('Drafting table',[4,.12,2.4],[X,y+1.0,Z],wood);K.box('Blueprint',[3.6,.02,2],[X,y+1.08,Z],mat(0x2a4a8a));solid(X-2,X+2,y,y+1.1,Z-1.2,Z+1.2);for(var j=0;j<6;j++){var mx=X-24+j*9.6;K.box('Building model',[2,1+j%3,2],[mx,y+1.5+(j%3)/2,kz1+2],[stone,red,trim,royal,gold,olive][j]);K.box('Model plinth',[2.6,1,2.6],[mx,y+.5,kz1+2],wood);solid(mx-1.3,mx+1.3,y,y+1,kz1+.7,kz1+3.3);}drafting={x:X,z:Z+2.4,y:y};}
+  else if(k===4){K.box('Map table',[10,.16,6],[X,y+1.0,Z],wood);K.box('War map',[9.4,.03,5.4],[X,y+1.1,Z],tan);for(var q=0;q<9;q++)K.box('Map marker',[.4,.4,.4],[X-4+q,y+1.3,Z-1.8+(q%3)*1.8],[red,royal,olive][q%3]);solid(X-5,X+5,y,y+1.1,Z-3,Z+3);}
+  else if(k===5){for(var q=0;q<10;q++){K.box('Treasure chest',[1.4,.9,1],[kx1+4+(q%5)*3.2,y+.45,kz1+3+Math.floor(q/5)*3],wood);K.box('Chest lid',[1.4,.25,1],[kx1+4+(q%5)*3.2,y+1.0,kz1+3+Math.floor(q/5)*3],gold);}for(var q=0;q<20;q++)K.box('Gold bar',[.8,.3,.4],[X+8+(q%5)*1.1,y+.15+Math.floor(q/5)*.32,Z+6],gold);solid(X+7.4,X+13.6,y,y+1.4,Z+5.6,Z+6.4);}
+  else{K.box('Throne dais',[8,.6,6],[X,y+.3,kz1+4],gold);flat(X-4,X+4,kz1+1,kz1+7,y+.6);K.box('Throne',[2,3.4,1.4],[X,y+2.3,kz1+2.6],royal);K.box('Throne trim',[2.4,.4,1.6],[X,y+4.1,kz1+2.6],gold);K.box('Throne carpet',[3,.02,KP.d-10],[X,y+.01,Z+4],red);}
+  K.box('Floor plate',[3.4,.5,.08],[X,y+2.8,kz2-.35],trim);for(var j=0;j<4;j++){var tx2=kx1+8+j*14;K.box('Torch',[.12,.6,.12],[tx2,y+3.2,kz1+.5],wood);var fl=new T.Mesh(new T.ConeGeometry(.2,.6,6),glow);fl.position.set(tx2,y+3.75,kz1+.5);c.scene.add(fl);}}
+(function(){var t=.6,H=NF*FH;K.box('Keep wall',[KP.w,H,t],[X,Y+H/2,kz1],litDark);solid(kx1,kx2,Y,Y+H,kz1-t/2,kz1+t/2);K.box('Keep wall',[t,H,KP.d],[kx1,Y+H/2,Z],litDark);solid(kx1-t/2,kx1+t/2,Y,Y+H,kz1,kz2);
+  var half=(KP.w-4)/2;[-1,1].forEach(function(s2){var wx=X+s2*(2+half/2);K.box('Keep wall',[half,H,t],[wx,Y+H/2,kz2],litDark);solid(wx-half/2,wx+half/2,Y,Y+H,kz2-t/2,kz2+t/2);});K.box('Door top',[4,H-4.6,t],[X,Y+4.6+(H-4.6)/2,kz2],litDark);solid(X-2,X+2,Y+4.6,Y+H,kz2-t/2,kz2+t/2);
+  for(var f=0;f<NF;f++){var fy=Y+f*FH,segA=(lz-1.6)-kz1,segB=kz2-(lz+1.6);K.box('Keep wall',[t,FH,segA],[kx2,fy+FH/2,kz1+segA/2],litDark);solid(kx2-t/2,kx2+t/2,fy,fy+FH,kz1,lz-1.6);K.box('Keep wall',[t,FH,segB],[kx2,fy+FH/2,lz+1.6+segB/2],litDark);solid(kx2-t/2,kx2+t/2,fy,fy+FH,lz+1.6,kz2);K.box('Lintel',[t,FH-3.3,3.2],[kx2,fy+3.3+(FH-3.3)/2,lz],litDark);solid(kx2-t/2,kx2+t/2,fy+3.3,fy+FH,lz-1.6,lz+1.6);
+    if(f>0){K.box('Keep floor',[KP.w-.6,.3,KP.d-.6],[X,fy-.15,Z],litStone);flat(kx1,kx2,kz1,kz2,fy);}else K.box('Keep floor',[KP.w-.6,.04,KP.d-.6],[X,Y+.03,Z],litStone);
+    for(var k=-2;k<=2;k++){K.box('Keep window',[1.6,2.2,.12],[X+k*11,fy+3.6,kz1-.2],glass);K.box('Keep window',[.12,2.2,1.6],[kx1-.2,fy+3.6,Z+k*8],glass);}
+    if(f>0)balcony(fy);furnish(f,fy);}
+  K.box('Keep roof',[KP.w+10,.5,KP.d+10],[X,topY-.25,Z],darkStone);flat(X-KP.w/2-5,X+KP.w/2+5,Z-KP.d/2-5,Z+KP.d/2+5,topY);var DX=KP.w/2+5,DZ=KP.d/2+5;[[X,Z-DZ,KP.w+10,.4],[X,Z+DZ,KP.w+10,.4],[X-DX,Z,.4,KP.d+10]].forEach(function(q){K.box('Roof parapet',[q[2],1.1,q[3]],[q[0],topY+.5,q[1]],stone);solid(q[0]-q[2]/2,q[0]+q[2]/2,topY-.05,topY+1.4,q[1]-q[3]/2,q[1]+q[3]/2);});
+  [[Z-DZ,lz-1.7],[lz+1.7,Z+DZ]].forEach(function(q){K.box('Roof parapet',[.4,1.1,q[1]-q[0]],[X+DX,topY+.5,(q[0]+q[1])/2],stone);solid(X+DX-.2,X+DX+.2,topY-.05,topY+1.4,q[0],q[1]);});
+  K.box('Lift plank',[2.6,.06,2.8],[X+DX+1.1,topY-.03,lz],iron);flat(X+DX-.3,X+DX+2.6,lz-1.5,lz+1.5,topY);[-1,1].forEach(function(s2){K.box('Plank rail',[2.6,1,.12],[X+DX+1.1,topY+.5,lz+s2*1.5],rail);solid(X+DX,X+DX+2.4,topY-.05,topY+1.2,lz+s2*1.5-.1,lz+s2*1.5+.1);});var gate=new T.Group();gate.position.set(X+DX+2.4,topY,lz);c.scene.add(gate);K.box('Plank gate',[.12,1,3],[0,.5,0],rail,gate);c.colliders.push({frame:gate,x1:-.15,x2:.15,y1:.2,y2:1.4,z1:-1.5,z2:1.5});gates.push({g:gate,y:topY});
+  [[-20,-14],[0,-14],[20,-14],[-20,14],[0,14],[20,14]].forEach(function(q){cannon(X+q[0],Z+q[1],topY);});K.box('Keep mast',[.5,14,.5],[X,topY+7,Z],trim);K.box('Keep flag',[6,3.6,.1],[X+3.1,topY+12,Z],royal);})();
+function balcony(fy){K.box('Balcony',[6.8,.3,3.2],[kx2+3.4,fy-.15,lz],litStone);flat(kx2-.3,kx2+6.8,lz-1.6,lz+1.6,fy);[-1,1].forEach(function(s2){K.box('Balcony rail',[6.8,1,.12],[kx2+3.4,fy+.5,lz+s2*1.6],rail);solid(kx2,kx2+6.8,fy-.05,fy+1.2,lz+s2*1.6-.1,lz+s2*1.6+.1);});var gate=new T.Group();gate.position.set(kx2+6.6,fy,lz);c.scene.add(gate);K.box('Balcony gate',[.12,1,3.2],[0,.5,0],rail,gate);c.colliders.push({frame:gate,x1:-.15,x2:.15,y1:.2,y2:1.4,z1:-1.6,z2:1.6});gates.push({g:gate,y:fy});}
+// note: the roof is 5 m wider than the keep, so its plank stops at kx2+5+2.6 = lx+.8 — it overlaps the car floor (lx-1.5..lx+1.5)
+// ── the lift: ground, six floors, the roof ──
+var lift=new T.Group();lift.position.set(lx,Y,lz);c.scene.add(lift);K.box('Lift floor',[2.8,.06,2.8],[0,.03,0],iron,lift);K.box('Lift roof',[2.8,.2,2.8],[0,3.1,0],iron,lift);K.box('Lift glass',[2.8,2.8,.1],[0,1.6,1.35],glass,lift);K.box('Lift glass',[2.8,2.8,.1],[0,1.6,-1.35],glass,lift);K.box('Lift glass',[.1,2.8,2.8],[1.35,1.6,0],glass,lift);
+[[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]].forEach(function(q){K.box('Lift post',[.12,3.2,.12],[q[0],1.6,q[1]],iron,lift);});c.platforms.push({frame:lift,x1:-1.5,x2:1.5,z1:-1.5,z2:1.5,yAt:function(){return .06;}});
+[[0,1.4,2.8,.1],[0,-1.4,2.8,.1],[1.4,0,.1,2.8]].forEach(function(q){c.colliders.push({frame:lift,x1:q[0]-q[2]/2,x2:q[0]+q[2]/2,y1:.2,y2:3,z1:q[1]-q[3]/2,z2:q[1]+q[3]/2});});
+K.box('Lift rail',[.2,topY-Y+3,.2],[lx+1.6,Y+(topY-Y+3)/2,lz-1.6],iron);K.box('Lift rail',[.2,topY-Y+3,.2],[lx+1.6,Y+(topY-Y+3)/2,lz+1.6],iron);
+var STOPS=[{y:Y,name:FLOORS[0]}];for(var f=1;f<NF;f++)STOPS.push({y:Y+f*FH,name:FLOORS[f]});STOPS.push({y:topY,name:'the roof'});var L={group:lift,x:lx,z:lz,stops:STOPS,ride:null,at:0};
+function liftAt(){return P.mode==='foot'&&Math.abs(P.x-L.x)<2&&Math.abs(P.z-L.z)<2&&Math.abs(P.y-(L.group.position.y+.06))<2;}
+function ride(to){to=Math.max(0,Math.min(L.stops.length-1,to));if(to===L.at&&!L.ride)return;L.ride={to:to};P.x=L.x;P.z=L.z;c.message('Lift: '+L.stops[to].name+'.',1500);c.chime();}
+function stepLift(dt){gates.forEach(function(gt){gt.g.position.y=Math.abs(L.group.position.y+.06-gt.y)<.3&&!L.ride?-200:gt.y;});if(!L.ride)return;var want=L.stops[L.ride.to].y-.06,dy=want-L.group.position.y,step=Math.sign(dy)*Math.min(Math.abs(dy),9*dt);L.group.position.y+=step;if(Math.abs(want-L.group.position.y)<.01){L.group.position.y=want;L.at=L.ride.to;L.ride=null;}}
+// ── the army in the outer yard: six tanks, two jeeps, an APC, a rocket truck — all drive and shoot; two bomber helicopters ──
+function drivable(id,g,wheels,pilot,name,maxSpeed,accel,x,z,gun){g.position.set(x,Y,z);g.rotation.y=-Math.PI/2;c.scene.add(g);g.traverse(function(o){o.userData.keep=true;});c.V[id]={kind:'buggy',gun:gun,name:name,obj:{group:g,wheels:wheels,pilot:pilot.group,parts:{},companionSeat:new T.Vector3(-1.5,2.4,0),cockpitEye:new T.Vector3(-.3,2.8,0),cockpitFP:true,maxSpeed:maxSpeed,accel:accel,hover:false},theta:-Math.PI/2,v:0,enterR:5,springY:Y,springV:0,locked:false};vehicles.push(id);}
+function ranger(scale,y,x){var pilot=c.buildRanger({rifle:false,suit:0x3b4a33});K.unlit(pilot.group);pilot.group.scale.setScalar(scale);pilot.group.position.set(x||0,y,0);pilot.group.visible=false;return pilot;}
+function wheelsOn(g,list,r,w){var wheels=[];list.forEach(function(q){var wh=new T.Mesh(new T.CylinderGeometry(r,r,w,10),iron);wh.rotation.x=Math.PI/2;wh.position.set(q[0],q[1],q[2]);g.add(wh);wheels.push(wh);});return wheels;}
+function tank(x,z,i){var g=new T.Group();K.box('Tank hull',[5.4,1.2,3],[0,.9,0],olive,g);K.box('Tank turret',[2.6,.9,2.2],[-.3,1.95,0],olive,g);var b=new T.Mesh(new T.CylinderGeometry(.14,.17,3.8,8),iron);b.rotation.z=Math.PI/2;b.position.set(2.4,2.1,0);g.add(b);[-1,1].forEach(function(s2){K.box('Track',[5.6,.9,.5],[0,.45,s2*1.6],iron,g);});var wheels=wheelsOn(g,[[-1.8,.45,-1.6],[-.6,.45,-1.6],[.6,.45,-1.6],[1.8,.45,-1.6],[-1.8,.45,1.6],[-.6,.45,1.6],[.6,.45,1.6],[1.8,.45,1.6]],.42,.3);var pilot=ranger(.55,2.2,-.3);g.add(pilot.group);drivable('coltank'+i,g,wheels,pilot,'Colossus tank '+i,16,8,x,z,'shell');}
+function jeep(x,z,i){var g=new T.Group();K.box('Jeep body',[3.6,.8,1.9],[0,.9,0],olive,g);K.box('Jeep hood',[1.2,.5,1.9],[1.4,1.4,0],olive,g);K.box('Jeep cab',[1.8,.9,1.9],[-.5,1.75,0],olive,g);var wheels=wheelsOn(g,[[1.2,.5,-1],[1.2,.5,1],[-1.2,.5,-1],[-1.2,.5,1]],.5,.35);var pilot=ranger(.5,1.3,-.5);g.add(pilot.group);drivable('coljeep'+i,g,wheels,pilot,'Colossus jeep '+i,30,14,x,z,'tracer');}
+function apc(x,z){var g=new T.Group();K.box('APC hull',[6,1.6,3],[0,1.3,0],olive,g);K.box('APC turret',[1.4,.6,1.2],[-.5,2.4,0],olive,g);var wheels=wheelsOn(g,[[-2.2,.55,-1.6],[-.75,.55,-1.6],[.75,.55,-1.6],[2.2,.55,-1.6],[-2.2,.55,1.6],[-.75,.55,1.6],[.75,.55,1.6],[2.2,.55,1.6]],.55,.4);var pilot=ranger(.55,2.3,1.2);g.add(pilot.group);drivable('colapc',g,wheels,pilot,'Colossus APC',20,9,x,z,'tracer');}
+function rocketTruck(x,z){var g=new T.Group();K.box('Truck cab',[2.2,1.8,2.4],[2.6,1.6,0],olive,g);K.box('Truck bed',[4.6,.5,2.4],[-.8,1.0,0],olive,g);var pod=new T.Group();pod.position.set(-1,1.9,0);pod.rotation.z=.5;g.add(pod);K.box('Rocket pod',[3.2,1.2,2],[0,.4,0],iron,pod);var wheels=wheelsOn(g,[[2.4,.55,-1.3],[2.4,.55,1.3],[-.6,.55,-1.3],[-.6,.55,1.3],[-2.2,.55,-1.3],[-2.2,.55,1.3]],.55,.4);var pilot=ranger(.5,2.0,2.6);g.add(pilot.group);drivable('colrockets',g,wheels,pilot,'Colossus rocket truck',18,8,x,z,'rocket');}
+(function(){var yz=oz2-30;for(var i=0;i<6;i++){K.box('Yard pad',[9,.12,9],[X-130+i*16,Y+.06,yz],concrete);tank(X-130+i*16,yz,i+1);}K.box('Yard pad',[9,.12,9],[X+100,Y+.06,yz],concrete);jeep(X+100,yz,1);K.box('Yard pad',[9,.12,9],[X+116,Y+.06,yz],concrete);jeep(X+116,yz,2);K.box('Yard pad',[9,.12,9],[X+100,Y+.06,yz-16],concrete);apc(X+100,yz-16);K.box('Yard pad',[9,.12,9],[X+116,Y+.06,yz-16],concrete);rocketTruck(X+116,yz-16);
+  if(c.outpostRef&&c.outpostRef().bomberHeli){helis.push(c.outpostRef().bomberHeli(X-60,oz1+30,0,Y,'colheli1','Colossus bomber helicopter 1'));helis.push(c.outpostRef().bomberHeli(X+60,oz1+30,1,Y,'colheli2','Colossus bomber helicopter 2'));}})();
+// ── two patrol planes circling the island ──
+function patrolPlane(i){var g=new T.Group(),m=i?royal:trim;var fus=new T.Mesh(new T.CylinderGeometry(.5,.9,9,10),m);fus.rotation.z=Math.PI/2;fus.position.set(1,0,0);g.add(fus);var nose=new T.Mesh(new T.ConeGeometry(.5,2.2,10),m);nose.rotation.z=-Math.PI/2;nose.position.set(6.6,0,0);g.add(nose);K.box('Wing',[2.6,.14,10],[0,-.2,0],m,g);K.box('Tail wing',[1.4,.12,3.4],[-3.6,0,0],m,g);K.box('Fin',[1.6,2.2,.14],[-3.6,1,0],red,g);var prop=new T.Group();prop.position.set(7.7,0,0);g.add(prop);K.box('Blade',[.08,2.6,.3],[0,0,0],iron,prop);g.position.set(X,Y+70,Z);c.scene.add(g);planes.push({g:g,prop:prop,ang:i*Math.PI,r:200+i*40});}
+patrolPlane(0);patrolPlane(1);
+window.createHarborSign&&window.createHarborSign(c,'THE COLOSSUS · the biggest castle · outer walls (ramp inside the south wall) with cannons and catapults · inner walls with their own ramp · the keep: seven floors by the glass lift on its east side — the Armory, the Workshop where you design buildings, the Throne Room — and six roof cannons · tanks and army trucks that drive and shoot',CC.kiosk.x,CC.kiosk.z,{width:4.4});
+// ── stepping: cannons, catapults, planes ──
+function nearGun(){var best=null,bd=3.2;guns.forEach(function(g){var d=Math.hypot(g.x-P.x,g.z-P.z);if(d<bd&&Math.abs(P.y-(g.y+1.25))<2.5){bd=d;best=g;}});return best;}
+function fireGun(){if(!manning)return false;if(manning.cool>0)return true;manning.cool=.9;var aim=c.aim(),g=manning;var muz=new T.Vector3(4.8,0,0);g.pitchG.updateMatrixWorld();g.pitchG.localToWorld(muz);var sh=gunShells.find(function(q){return !q.live;});if(sh){sh.live=true;sh.life=5;sh.mesh.visible=true;sh.mesh.position.copy(muz);sh.vel.set(aim.x*120,aim.y*120+6,aim.z*120);}g.flash=.08;if(c.sfxBoom)c.sfxBoom();return true;}
+function nearCatapult(){var best=null,bd=3.2;catapults.forEach(function(q){var d=Math.hypot(q.x-P.x,q.z-P.z);if(d<bd&&Math.abs(P.y-(oTop+.3))<2.5){bd=d;best=q;}});return best;}
+function fireCatapult(){if(!atCatapult)return false;var q=atCatapult;if(q.cool>0)return true;q.cool=2.2;var aim=c.aim(),yaw=Math.atan2(-aim.z,aim.x),pitch=.75;var b=boulders.find(function(o){return !o.live;});if(!b)return true;var muz=new T.Vector3(2.3,.3,0);q.arm.updateMatrixWorld();q.arm.localToWorld(muz);b.live=true;b.life=7;b.mesh.visible=true;b.mesh.position.copy(muz);var sp=40;b.vel.set(Math.cos(yaw)*Math.cos(pitch)*sp,Math.sin(pitch)*sp,-Math.sin(yaw)*Math.cos(pitch)*sp);q.wind=.35;q.rock.visible=false;if(c.sfxBoom)c.sfxBoom();return true;}
+function stepWeapons(dt){guns.forEach(function(g){g.cool-=dt;if(g.flash>0)g.flash-=dt;g.flames.forEach(function(f){f.visible=g.flash>0;});});
+  if(manning){var g=manning,aim=c.aim(),yaw=Math.atan2(-aim.z,aim.x);g.mount.rotation.y=yaw;g.pitchG.rotation.z=Math.asin(Math.max(-.6,Math.min(.9,aim.y)));var seat=new T.Vector3(-1.1,.2,0);g.mount.updateMatrixWorld();g.mount.localToWorld(seat);P.x=seat.x;P.z=seat.z;P.y=g.y+1.25;P.mode='foot';c.player.group.position.set(P.x,P.y,P.z);c.player.group.rotation.y=yaw+Math.PI/2;if(P.vehicle)manning=null;}
+  catapults.forEach(function(q){q.cool-=dt;if(q.wind>0){q.wind-=dt;q.arm.rotation.z=.6+Math.sin((1-q.wind/.35)*Math.PI)*.9;}else{q.arm.rotation.z=.6;if(q.cool<.4)q.rock.visible=true;}});
+  if(atCatapult){var q=atCatapult,aimc=c.aim(),yawc=Math.atan2(-aimc.z,aimc.x);q.arm.rotation.y=yawc;var st=new T.Vector3(-1.6,.2,0);q.g.updateMatrixWorld();q.g.localToWorld(st);P.x=st.x;P.z=st.z;P.y=oTop+.3;P.mode='foot';c.player.group.position.set(P.x,P.y,P.z);if(P.vehicle)atCatapult=null;}
+  gunShells.concat(boulders).forEach(function(s2){if(!s2.live)return;s2.vel.y-=20*dt;s2.mesh.position.addScaledVector(s2.vel,dt);s2.life-=dt;var p=s2.mesh.position,gh=Math.max(c.terrainH(p.x,p.z),0);if(p.y<=gh+.3||s2.life<=0||c.collide({x:p.x,z:p.z},.3,p.y-.3,p.y+.3)){s2.live=false;s2.mesh.visible=false;c.bomb({x:p.x,y:Math.max(p.y,gh),z:p.z},8);puff(p.clone(),5);}});
+  puffs.forEach(function(b){if(!b.live)return;b.t+=dt;b.mesh.scale.setScalar(Math.max(.1,b.r*(.4+b.t*2.4)));b.mesh.material.opacity=Math.max(0,.9-b.t*1.8);if(b.t>.5){b.live=false;b.mesh.visible=false;}});
+  planes.forEach(function(p){p.ang+=dt*30/p.r;var tx=X+Math.cos(p.ang)*p.r,tz=Z+Math.sin(p.ang)*p.r;p.g.rotation.y=Math.atan2(-(tz-p.g.position.z),tx-p.g.position.x);p.g.position.set(tx,Y+70,tz);p.g.rotation.z=.25;p.prop.rotation.x+=dt*40;});}
+// ── interactions ──
+function inside(){return Math.hypot(P.x-X,P.z-Z)<Math.max(CC.rx,CC.rz)*1.1&&P.y<topY+40;}
+function inKeep(){return P.x>kx1&&P.x<kx2&&P.z>kz1&&P.z<kz2&&P.y<topY-1;}
+function where(){if(inKeep()){for(var k=NF-1;k>=0;k--)if(P.y>=Y+k*FH-.5)return FLOORS[k];}if(P.y>topY-.5&&Math.abs(P.x-X)<KP.w/2+6&&Math.abs(P.z-Z)<KP.d/2+6)return 'the keep roof';if(P.y>iTop-.6)return 'the inner wall walk';if(P.y>oTop-.6)return 'the outer wall walk';if(P.x>ix1&&P.x<ix2&&P.z>iz1&&P.z<iz2)return 'the inner court';if(P.x>ox1&&P.x<ox2&&P.z>oz1&&P.z<oz2)return 'the outer yard';return 'the island';}
+function hold(){return c.holdRef&&c.holdRef();}
+function near(x,z,r,y){return Math.hypot(P.x-x,P.z-z)<r&&(y===undefined||Math.abs(P.y-y)<2.5);}
+function action(){if(P.mode!=='foot')return null;if(manning)return {text:'E · Climb down from the cannon',run:function(){manning=null;}};if(atCatapult)return {text:'E · Climb down from the catapult',run:function(){atCatapult=null;}};var gq=nearGun();if(gq)return {text:'E · Man the cannon (click or F fires)',run:function(){manning=gq;c.message('💥 On a Colossus cannon — look to aim, click or F fires, E climbs down.',3000);c.chime();}};var cp=nearCatapult();if(cp)return {text:'E · Man the catapult (click or F lobs a boulder)',run:function(){atCatapult=cp;c.chime();}};
+  if(liftAt()&&!L.ride){var next=(L.at+1)%L.stops.length;return {text:'E · Lift to '+L.stops[next].name+' ('+next+'/'+(L.stops.length-1)+')',run:function(){ride(next);}};}
+  if(drafting&&near(drafting.x,drafting.z,2.8,drafting.y)){var LWm=c.longwallRef&&c.longwallRef();if(LWm&&LWm.openDesigner)return {text:'E · Design a building at the drafting table',run:function(){LWm.openDesigner('build');c.message('📐 Save the design, then go anywhere and press J to build it.',4000);}};}
+  if(chart&&near(chart.x,chart.z,2.6,chart.y)&&c.armoryRef){var A=c.armoryRef();if(A&&A.openDesigner)return {text:'E · Design your own gun at the Gun Chart',run:function(){A.openDesigner('gun');}};}
+  var H=hold();if(!H)return null;var rk=racks.find(function(q){return near(q.x,q.z,2.6,q.y+.3);});if(rk)return {text:'E · Take a '+rk.kind+' from the rack',run:function(){H.arm(rk.kind);c.chime();}};var tb=tables.find(function(q){return near(q.x,q.z,2.2,q.y+.3);});if(tb)return {text:'E · Take the '+tb.label,run:function(){H.arm(tb.kind);c.message('🔫 '+tb.label+' — click or F fires.',2500);c.chime();}};return null;}
+function update(dt){stepLift(dt);if(Math.hypot(P.x-X,P.z-Z)<900)stepWeapons(dt);}
+function hud(){if(!inside())return false;document.getElementById('journey-title').textContent='The Colossus · '+where();var a=action();if(a){var el=document.getElementById('interaction');el.textContent=a.text;el.style.display='block';return true;}var H=hold();if(H&&H.weapon()){var el2=document.getElementById('interaction');el2.textContent=H.weaponLabel()+' ready · click or F';el2.style.display='block';return true;}return false;}
+return {update:update,hud:hud,interact:function(){var a=action();if(!a)return false;a.run();return true;},shoot:function(){if(manning)return fireGun();if(atCatapult)return fireCatapult();var H=hold();if(inside()&&H&&H.weapon())return H.attack();return false;},
+  lift:function(){return L;},rideTo:ride,where:where,floors:FLOORS,racks:racks,tables:tables,guns:guns,manning:function(){return manning;},catapults:catapults,atCatapult:function(){return atCatapult;},chart:function(){return chart;},drafting:function(){return drafting;},vehicles:vehicles,helis:helis,planes:planes,ramps:RAMPS,top:topY,oTop:oTop,iTop:iTop,keep:{x1:kx1,x2:kx2,z1:kz1,z2:kz2,door:{x:X,z:kz2}},outer:{x1:ox1,x2:ox2,z1:oz1,z2:oz2},inner:{x1:ix1,x2:ix2,z1:iz1,z2:iz2},inside:inside};
+};
+
+/* More houses — dictated through the bug box from a helicopter over Pebble Heights: "can we make there be 200 more houses".
+   Pebble Heights' blocks had houses only along their streets, with empty middles. Created last (after the rally, the mansion and
+   everything else has built its walls), this runs little lanes east–west through each block's middle and lines them with houses —
+   the same enterable house as the first hundred (a door you walk through, a living room, a bedroom) — skipping anywhere already
+   taken. Exactly 200 are added. */
+window.createMoreHouses=function(c){
+'use strict';
+var T=c.THREE,K=c.kit,C=window.MEGA_CITY,Y=C.y,RW=C.roadW,B=C.bridge,WANT=200,houses=[],lanes=[];
+function lin(h){return new T.Color(h).convertSRGBToLinear();}
+function mat(h,o){return new T.MeshStandardMaterial(Object.assign({color:lin(h),roughness:.85},o||{}));}
+function solid(x1,x2,y1,y2,z1,z2){c.colliders.push({x1:Math.min(x1,x2),x2:Math.max(x1,x2),y1:y1,y2:y2,z1:Math.min(z1,z2),z2:Math.max(z1,z2)});}
+function flat(x1,x2,z1,z2,y){c.platforms.push({x1:Math.min(x1,x2),x2:Math.max(x1,x2),z1:Math.min(z1,z2),z2:Math.max(z1,z2),yAt:function(){return y;}});}
+var PALETTE=[0xf2e6d0,0xe8c9a0,0xc9d9e8,0xd9e8c9,0xf0d0d0,0xe0d8f0,0xf5f0c8,0xd0e8e0],ROOFS=[0xb5483a,0x5a6a7a,0x3a6a4a,0x8a5a3a,0x4a4a6a,0xa06a3a];
+var wallItems=[],floorItems=[],doorItems=[],windowItems=[],bedItems=[],tableItems=[],roofMats=[],laneItems=[];
+// anything already standing (walls, rally stands, mansion hedges, banks, towers…) or reserved (the rally oval, the park) is off limits
+var reserved=[];if(window.RALLY){var R=window.RALLY;reserved.push({x1:R.x-R.w/2-12,x2:R.x+R.w/2+12,z1:R.z-R.d/2-12,z2:R.z+R.d/2+22});}if(window.MEGA_MANSION){var M=window.MEGA_MANSION;reserved.push({x1:M.x-M.grounds.w/2-4,x2:M.x+M.grounds.w/2+30,z1:M.z-M.grounds.d/2-4,z2:M.z+M.grounds.d/2+4});}
+function taken(x1,x2,z1,z2){for(var i=0;i<reserved.length;i++){var r=reserved[i];if(x2>r.x1&&x1<r.x2&&z2>r.z1&&z1<r.z2)return true;}for(var i=0;i<c.colliders.length;i++){var k=c.colliders[i];if(k.frame)continue;if(k.x2>x1&&k.x1<x2&&k.z2>z1&&k.z1<z2&&k.y2>Y+.2&&k.y1<Y+4)return true;}for(var i=0;i<c.platforms.length;i++){var p=c.platforms[i];if(p.frame||p.x1<-1e8)continue;if(p.x2>x1&&p.x1<x2&&p.z2>z1&&p.z1<z2){var py=p.yAt((x1+x2)/2,(z1+z2)/2);if(py>Y+.3)return true;}}if(c.terrainH((x1+x2)/2,(z1+z2)/2)<Y-.5)return true;return false;}
+function house(x,z,facing,i){var w=12,d=10,h=3.4,t=.3,col=PALETTE[i%PALETTE.length],roofCol=ROOFS[(i*5)%ROOFS.length],fy=Y+.06,dz=z+facing*(d/2);
+  houses.push({x:x,z:z,w:w,d:d,facing:facing,i:i,door:{x:x,z:dz+facing*2},inside:{x:x,z:z+facing*2}});
+  floorItems.push({x:x,y:fy-.03,z:z,sx:w-.2,sy:.06,sz:d-.2,color:0x6a5a4a});flat(x-w/2,x+w/2,z-d/2,z+d/2,fy);
+  wallItems.push({x:x,y:Y+h/2,z:z-facing*(d/2),sx:w,sy:h,sz:t,color:col});solid(x-w/2,x+w/2,Y,Y+h,z-facing*(d/2)-t/2,z-facing*(d/2)+t/2);
+  var seg=(w-1.8)/2;[-1,1].forEach(function(s){var sx=x+s*(.9+seg/2);wallItems.push({x:sx,y:Y+h/2,z:dz,sx:seg,sy:h,sz:t,color:col});solid(sx-seg/2,sx+seg/2,Y,Y+h,dz-t/2,dz+t/2);});
+  wallItems.push({x:x,y:Y+h-.35,z:dz,sx:2.0,sy:.7,sz:t,color:col});doorItems.push({x:x,y:Y+1.1,z:dz+facing*.2,sx:1.6,sy:2.2,sz:.08,color:0x5a3a22});
+  [-1,1].forEach(function(s){wallItems.push({x:x+s*w/2,y:Y+h/2,z:z,sx:t,sy:h,sz:d,color:col});solid(x+s*w/2-t/2,x+s*w/2+t/2,Y,Y+h,z-d/2,z+d/2);windowItems.push({x:x+s*3.6,y:Y+1.9,z:dz+facing*.2,sx:1.4,sy:1.1,sz:.08});});
+  var pz=z-facing*1.2;[-1,1].forEach(function(s){var pw=(w-1.2)/2-.3,px=x+s*(.6+pw/2);wallItems.push({x:px,y:Y+h/2-.1,z:pz,sx:pw,sy:h-.2,sz:.2,color:0xf3efe4});solid(px-pw/2,px+pw/2,Y,Y+h-.2,pz-.1,pz+.1);});
+  bedItems.push({x:x-3,y:Y+.35,z:z-facing*3.2,sx:2.2,sy:.5,sz:1.4,color:[0xd94a4a,0x3a6fc4,0x3a8a4a,0xd9a24a][i%4]});tableItems.push({x:x+2.5,y:Y+.45,z:z+facing*2.2,sx:1.6,sy:.08,sz:.9,color:0x7a5a3a});
+  [-1,1].forEach(function(s){var m=new T.Matrix4().compose(new T.Vector3(x,Y+h+1.0,z+s*d/4),new T.Quaternion().setFromEuler(new T.Euler(s*Math.atan2(2.1,d/2+.4),0,0)),new T.Vector3(w+.8,.22,Math.hypot(d/2+.4,2.1)));roofMats.push({matrix:m,color:roofCol});});wallItems.push({x:x,y:Y+h+.9,z:z,sx:w,sy:1.8,sz:.2,color:col});}
+// blocks between the avenues and the streets: lanes through their middles, four houses a side, until 200 are built
+(function(){var n=0;for(var cI=0;cI<C.avenues.length-1&&n<WANT;cI++)for(var rI=0;rI<C.streets.length-1&&n<WANT;rI++){var kx1=C.avenues[cI]+RW/2+2,kx2=C.avenues[cI+1]-RW/2-2,kz1=C.streets[rI]+(C.streets[rI]===B.z?B.w/2:RW/2)+2,kz2=C.streets[rI+1]-(C.streets[rI+1]===B.z?B.w/2:RW/2)-2;
+  var iz1=kz1+13,iz2=kz2-13;for(var L=iz1+13;L+13<=iz2&&n<WANT;L+=30){var rowsOk=0,placed=[];[-1,1].forEach(function(side){for(var k=0;k<4;k++){var hx=kx1+12+k*((kx2-kx1-24)/3),hz=L+side*8,facing=-side;if(taken(hx-6.5,hx+6.5,hz-5.5,hz+5.5))continue;placed.push([hx,hz,facing]);}});
+    if(!placed.length)continue;var R2=C.river2,segs=[[kx1+2,kx2-2]];if(R2&&R2.x>kx1&&R2.x<kx2){var hb=R2.w/2+R2.bank;segs=[[kx1+2,R2.x-hb],[R2.x+hb,kx2-2]];}segs.forEach(function(sg){if(sg[1]-sg[0]>2)laneItems.push({x:(sg[0]+sg[1])/2,y:Y+.04,z:L,sx:sg[1]-sg[0],sy:.06,sz:5,color:0x8c8a84});});lanes.push({x1:kx1+2,x2:kx2-2,z:L});placed.forEach(function(p){if(n<WANT){house(p[0],p[1],p[2],100+n);n++;}});}}})();
+function inst(name,items,m){if(!items.length)return;var mesh=K.instanced(name,new T.BoxGeometry(1,1,1),m,items);mesh.castShadow=mesh.receiveShadow=true;return mesh;}
+var white=mat(0xffffff),glass=new T.MeshStandardMaterial({color:lin(0x9fd3ff),transparent:true,opacity:.5,roughness:.1});
+inst('Lane paving',laneItems,white);inst('House walls',wallItems,white);inst('House floors',floorItems,white);inst('House doors',doorItems,white);inst('House windows',windowItems,glass);inst('House beds',bedItems,white);inst('House tables',tableItems,white);
+(function(){if(!roofMats.length)return;var m=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat(0xffffff),roofMats.length);roofMats.forEach(function(r,i){m.setMatrixAt(i,r.matrix);m.setColorAt(i,new T.Color(r.color).convertSRGBToLinear());});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.name='House roofs';m.castShadow=true;m.frustumCulled=false;c.scene.add(m);})();
+return {houses:houses,lanes:lanes};
+};
+
+/* Alliance Castle and the underwater world — dictated through the bug box from a helicopter over Alliance Isle: "can we have a big castle
+   going around the whole thing, except not touching the buildings… a humongous watchtower so tall… can you take pictures of all army
+   equipment in the world and cars, boats, planes… lots and lots of littler watchtowers around it… spiders around it… shipwrecks
+   underwater… an underwater world… underwater villagers, villages, shipwrecks, treasure chests, all kinds of underwater wrecks, ships,
+   even planes and even little little cars".
+   • A castle wall rings the whole island 840 m out from the middle — outside every building — with eight gates you can drive through,
+     ramps up to a wall walk at the four compass gates, gatehouse towers, and forty-eight little watchtowers along its outside.
+     (The castle spiders that prowl outside it live in wild-creatures.js.)
+   • The Humongous Watchtower: 220 m of steel on the west side of the island, eight little towers round its foot, a lift to the top
+     deck, and up there the Vehicle Camera — E takes a picture of every vehicle in the world (army, cars, boats, planes and
+     helicopters) and puts them in an album.
+   • Under the sea west of the Alliance pier: a village of glass domes with diver villagers, five shipwrecks, sunken planes, a tank and
+     little cars, kelp and coral, fish, and twelve treasure chests that open when you come close. The Sea Pup, a little yellow
+     submarine moored at the pier, takes you down (Shift dives, Space rises). */
+window.ALLIANCE_WALL={x:1400,z:-700,r:840,top:20,t:5,gates:[0,45,90,135,180,225,270,315],gateW:18,wide:{180:44},towers:48,
+  tall:{x:980,z:-460,h:220},sea:{x:250,z:-760,floor:-14},sub:{x:428,z:-728}};
+window.createAllianceCastle=function(c,opts){
+'use strict';
+opts=opts||{};var T=c.THREE,P=c.P,AW=window.ALLIANCE_WALL,CX=AW.x,CZ=AW.z,R=AW.r,TOP=AW.top,G=AW.tall,U=AW.sea,FLOOR=U.floor;
+function lin(h){return new T.Color(h).convertSRGBToLinear();}
+function mat(h,o){return new T.MeshStandardMaterial(Object.assign({color:lin(h),roughness:.85},o||{}));}
+function basic(h,o){return new T.MeshBasicMaterial(Object.assign({color:lin(h)},o||{}));}
+function mk(geo,m,x,y,z,p){var o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;}
+function solid(x1,x2,y1,y2,z1,z2){var k={x1:Math.min(x1,x2),x2:Math.max(x1,x2),y1:y1,y2:y2,z1:Math.min(z1,z2),z2:Math.max(z1,z2)};c.colliders.push(k);return k;}
+function flat(x1,x2,z1,z2,y){var p={x1:Math.min(x1,x2),x2:Math.max(x1,x2),z1:Math.min(z1,z2),z2:Math.max(z1,z2),yAt:typeof y==='function'?y:function(){return y;}};c.platforms.push(p);return p;}
+function inst(name,geo,m,items,parent){if(!items.length)return null;var cells={};items.forEach(function(it){var k=Math.floor(it.x/160)+','+Math.floor(it.z/160);(cells[k]=cells[k]||[]).push(it);});var out=[];
+  // one instanced mesh per 160 m patch, each with a bounding sphere round its own pieces, so patches off screen or out of range are skipped
+  Object.keys(cells).forEach(function(k){var list=cells[k],g2=geo.clone(),mesh=new T.InstancedMesh(g2,m,list.length),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(),m4=new T.Matrix4(),box=new T.Box3();
+    list.forEach(function(it,i){e.set(it.rx||0,it.ry||0,it.rz||0);q.setFromEuler(e);v.set(it.x,it.y,it.z);s.set(it.sx||1,it.sy||1,it.sz||1);m4.compose(v,q,s);mesh.setMatrixAt(i,m4);if(it.color!==undefined)mesh.setColorAt(i,lin(it.color));var rr=Math.max(it.sx||1,it.sy||1,it.sz||1);box.expandByPoint(v.clone().addScalar(rr));box.expandByPoint(v.clone().addScalar(-rr));});
+    g2.boundingSphere=box.getBoundingSphere(new T.Sphere());mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);out.push(mesh);chunks.push(mesh);});return out[0];}
+var chunks=[],chunkT=0,cw=new T.Vector3();
+// far patches are lost in the haze anyway: skip drawing them (and the sea world unless you're near it or under the water)
+function lod(dt){chunkT-=dt;if(chunkT>0)return;chunkT=.25;var cp=c.camera.position;for(var i=0;i<chunks.length;i++){var m=chunks[i],bs=m.geometry.boundingSphere;cw.copy(bs.center).applyMatrix4(m.parent.matrixWorld);m.visible=cw.distanceTo(cp)-bs.radius<650;}if(sea)sea.visible=Math.hypot(cp.x-U.x,cp.z-U.z)<520;}
+var stone=mat(0x8a8478),stoneDark=mat(0x6a655c),roofM=mat(0x7a2a24),wood=mat(0x6a4a2a),steel=mat(0x5a626c,{metalness:.5,roughness:.45});
+// ── the wall: segments round the island, gaps for eight gates (a lintel carries the wall walk over each) ──
+var wall=new T.Group();wall.position.set(CX,0,CZ);c.scene.add(wall);
+var SEG=6,N=Math.round(Math.PI*2*R/SEG),gateHalf=AW.gateW/2/R;
+function halfOf(gd){return ((AW.wide&&AW.wide[gd])||AW.gateW)/2/R;}
+function gateAt(a){for(var i=0;i<AW.gates.length;i++){var g=AW.gates[i]*Math.PI/180,d=Math.abs(((a-g+Math.PI*3)%(Math.PI*2))-Math.PI);if(d<halfOf(AW.gates[i]))return true;}return false;}
+var segs=[],merlons=[],lintels=[],wallCols=[];
+for(var i=0;i<N;i++){var a=(i+.5)/N*Math.PI*2,x=Math.cos(a)*R,z=Math.sin(a)*R,wx=CX+x,wz=CZ+z,gnd=c.terrainH(wx,wz),ry=-a+Math.PI/2;
+  if(gateAt(a)){lintels.push({x:x,y:TOP-1.5,z:z,sx:SEG+.3,sy:3,sz:AW.t,ry:ry});continue;}
+  var base=Math.min(gnd,6)-3,h=TOP-base;segs.push({x:x,y:base+h/2,z:z,sx:SEG+.3,sy:h,sz:AW.t,ry:ry});
+  [-1,1].forEach(function(s){if(i%2)return;var rr=R+s*(AW.t/2-.3);merlons.push({x:Math.cos(a)*rr,y:TOP+.6,z:Math.sin(a)*rr,sx:1.6,sy:1.2,sz:.6,ry:ry});});
+  var hw=SEG*.55,ex=Math.abs(Math.sin(a))*hw+Math.abs(Math.cos(a))*AW.t/2,ez=Math.abs(Math.cos(a))*hw+Math.abs(Math.sin(a))*AW.t/2;wallCols.push(solid(wx-ex,wx+ex,base,TOP-.05,wz-ez,wz+ez));}
+inst('Alliance castle wall',new T.BoxGeometry(1,1,1),stone,segs,wall);inst('Alliance wall merlons',new T.BoxGeometry(1,1,1),stoneDark,merlons,wall);inst('Alliance gate lintels',new T.BoxGeometry(1,1,1),stoneDark,lintels,wall);
+// the wall walk: one ring-shaped floor along the top (over the gates too), and you can't step off its edges
+var walk=flat(CX-R-4,CX+R+4,CZ-R-4,CZ+R+4,function(x,z){var r=Math.hypot(x-CX,z-CZ);return (r>R-AW.t/2-.2&&r<R+AW.t/2+.2)?TOP:-1e9;});
+// ramps up to the walk inside the four compass gates (the wall's tangent runs straight north–south or east–west there)
+var ramps=[];[[0,1],[90,1],[180,1],[270,1]].forEach(function(gd){var a=gd[0]*Math.PI/180,ux=Math.cos(a),uz=Math.sin(a),tx=-uz,tz=ux,rIn=R-AW.t/2-4.6,start=((AW.wide&&AW.wide[gd[0]])||AW.gateW)/2+2,len=52;
+  var ax=CX+ux*rIn+tx*start,az=CZ+uz*rIn+tz*start,bx=CX+ux*rIn+tx*(start+len),bz=CZ+uz*rIn+tz*(start+len),g0=c.terrainH(ax,az);
+  var x1=Math.min(ax,bx)-(ux?2.2:0)-(uz?0:0),x2=Math.max(ax,bx)+(ux?2.2:0);var z1=Math.min(az,bz)-(uz?2.2:0),z2=Math.max(az,bz)+(uz?2.2:0);if(!ux){x1=Math.min(ax,bx);x2=Math.max(ax,bx);}if(!uz){z1=Math.min(az,bz);z2=Math.max(az,bz);}
+  if(Math.abs(ux)>.5){z1=Math.min(az,bz);z2=Math.max(az,bz);x1=ax-2.2;x2=ax+2.2+.6*Math.sign(ux)*0;}else{x1=Math.min(ax,bx);x2=Math.max(ax,bx);z1=az-2.2;z2=az+2.2;}
+  var r0={ax:ax,az:az,len:len,g0:g0,tx:tx,tz:tz};ramps.push(r0);
+  flat(x1,x2,z1,z2,function(x,z){var u=Math.max(0,Math.min(1,((x-ax)*tx+(z-az)*tz)/len));return g0+(TOP-g0)*u;});
+  var cx2=(ax+bx)/2,cz2=(az+bz)/2,rl=Math.hypot(len,TOP-g0),ramp=mk(new T.BoxGeometry(rl,.4,4.4),stoneDark,cx2,(g0+TOP)/2-.2,cz2,c.scene);ramp.rotation.order='YZX';ramp.rotation.y=Math.atan2(-tz,tx);ramp.rotation.z=Math.atan2(TOP-g0,len);ramp.name='Alliance ramp';ramp.userData.noSolid=true;
+  // a landing joins the top of the ramp to the walk
+  var lx=bx+ux*2.6+tx*4,lz=bz+uz*2.6+tz*4;flat(lx-4.2,lx+4.2,lz-4.2,lz+4.2,TOP);mk(new T.BoxGeometry(8.4,.4,8.4),stoneDark,lx,TOP-.2,lz,c.scene);});
+// gatehouses: a big tower each side of every gate
+var gh=[],ghRoof=[];AW.gates.forEach(function(gd){var a=gd*Math.PI/180;[-1,1].forEach(function(s){var b=a+s*(halfOf(gd)+5/R),x=Math.cos(b)*(R+7.4),z=Math.sin(b)*(R+7.4),gnd=c.terrainH(CX+x,CZ+z);gh.push({x:x,y:(gnd-2+TOP+8)/2,z:z,sx:9,sy:TOP+8-gnd+2,sz:9,ry:-b});ghRoof.push({x:x,y:TOP+11.5,z:z,sx:7.5,sy:7,sz:7.5,ry:-b+Math.PI/4});solid(CX+x-4.6,CX+x+4.6,gnd-2,TOP+8,CZ+z-4.6,CZ+z+4.6);});});
+inst('Alliance gatehouses',new T.BoxGeometry(1,1,1),stone,gh,wall);inst('Alliance gatehouse roofs',new T.ConeGeometry(.75,1,4),roofM,ghRoof,wall);
+// forty-eight little watchtowers along the outside of the wall
+var wt=[],wtTop=[],wtRoof=[],flags=[];for(var k=0;k<AW.towers;k++){var a=(k+.5)/AW.towers*Math.PI*2;if(gateAt(a)||gateAt(a+.02)||gateAt(a-.02))continue;var rr=R+AW.t/2+2.4,x=Math.cos(a)*rr,z=Math.sin(a)*rr,gnd=c.terrainH(CX+x,CZ+z),h=TOP+9-gnd;
+  wt.push({x:x,y:gnd+h/2-1,z:z,sx:4.4,sy:h+2,sz:4.4,ry:-a});wtTop.push({x:x,y:TOP+9.3,z:z,sx:5.6,sy:.6,sz:5.6,ry:-a});wtRoof.push({x:x,y:TOP+12.2,z:z,sx:4.4,sy:4.8,sz:4.4,ry:-a+Math.PI/4});flags.push({x:x,y:TOP+16,z:z,sx:1.4,sy:.8,sz:.06,ry:-a,color:[0xc8322a,0x3a6fc4,0x3a8a4a,0xd9a24a][k%4]});
+  solid(CX+x-2.3,CX+x+2.3,gnd-1,TOP+9,CZ+z-2.3,CZ+z+2.3);}
+inst('Alliance little watchtowers',new T.BoxGeometry(1,1,1),stone,wt,wall);inst('Watchtower platforms',new T.BoxGeometry(1,1,1),wood,wtTop,wall);inst('Watchtower roofs',new T.ConeGeometry(.75,1,4),roofM,wtRoof,wall);inst('Watchtower flags',new T.BoxGeometry(1,1,1),mat(0xffffff,{side:T.DoubleSide}),flags,wall);
+// keep walkers on the walk: a soft parapet
+function onWalk(){return Math.abs(P.y-TOP)<.6&&Math.abs(Math.hypot(P.x-CX,P.z-CZ)-R)<AW.t/2+.6;}
+function parapet(){if(P.mode!=='foot'||P.vehicle||!onWalk())return;var dx=P.x-CX,dz=P.z-CZ,r=Math.hypot(dx,dz),lim=AW.t/2-.45;if(Math.abs(r-R)>lim){var nr=R+Math.sign(r-R)*lim;P.x=CX+dx/r*nr;P.z=CZ+dz/r*nr;c.player.group.position.x=P.x;c.player.group.position.z=P.z;}}
+// ── the Humongous Watchtower ──
+var tg=new T.Group(),G0=c.terrainH(G.x,G.z),H=G.h;tg.position.set(G.x,0,G.z);c.scene.add(tg);
+var legs=[],braces=[];[[-9,-9],[9,-9],[-9,9],[9,9]].forEach(function(p){legs.push({x:p[0],y:G0+H/2,z:p[1],sx:2.2,sy:H+2,sz:2.2});solid(G.x+p[0]-1.2,G.x+p[0]+1.2,G0-1,G0+H,G.z+p[1]-1.2,G.z+p[1]+1.2);});
+for(var y=G0+14;y<G0+H-4;y+=14){[[0,-9,18,0],[0,9,18,0],[-9,0,0,18],[9,0,0,18]].forEach(function(b){braces.push({x:b[0],y:y,z:b[1],sx:b[2]||1,sy:1,sz:b[3]||1});braces.push({x:b[0],y:y+7,z:b[1],sx:b[2]?18:.6,sy:.6,sz:b[3]?18:.6,rz:b[2]?.66:0,rx:b[3]?.66:0});});}
+inst('Humongous watchtower legs',new T.BoxGeometry(1,1,1),steel,legs,tg);inst('Humongous watchtower braces',new T.BoxGeometry(1,1,1),steel,braces,tg);
+mk(new T.BoxGeometry(6,H,6),mat(0x9aa0a8,{metalness:.3}),0,G0+H/2,0,tg);solid(G.x-3,G.x+3,G0,G0+H,G.z-3,G.z+3);
+var deck=mk(new T.BoxGeometry(32,1,32),wood,0,G0+H-.5,0,tg);flat(G.x-16,G.x+16,G.z-16,G.z+16,G0+H);
+var rail=mat(0x3a3f46);[[0,-16,32,.2],[0,16,32,.2],[-16,0,.2,32]].forEach(function(r){mk(new T.BoxGeometry(r[2]||.2,1.1,r[3]||.2),rail,r[0],G0+H+.55,r[1],tg);});
+solid(G.x-16,G.x+16,G0+H,G0+H+1.2,G.z-16.3,G.z-15.8);solid(G.x-16,G.x+16,G0+H,G0+H+1.2,G.z+15.8,G.z+16.3);solid(G.x-16.3,G.x-15.8,G0+H,G0+H+1.2,G.z-16,G.z+16);
+[[16,-16,16,-1.6],[16,1.6,16,16]].forEach(function(r){mk(new T.BoxGeometry(.2,1.1,Math.abs(r[3]-r[1])),rail,16,G0+H+.55,(r[1]+r[3])/2,tg);solid(G.x+15.8,G.x+16.3,G0+H,G0+H+1.2,G.z+Math.min(r[1],r[3]),G.z+Math.max(r[1],r[3]));});
+var canopy=mk(new T.ConeGeometry(20,10,4),roofM,0,G0+H+12,0,tg);canopy.rotation.y=Math.PI/4;[[-14,-14],[14,-14],[-14,14],[14,14]].forEach(function(p){mk(new T.BoxGeometry(.6,7,.6),steel,p[0],G0+H+3.5,p[1],tg);});
+mk(new T.BoxGeometry(1.4,3,1.4),basic(0xff3030),0,G0+H+18,0,tg);
+// the Vehicle Camera on its tripod
+var camRig=new T.Group();camRig.position.set(-6,G0+H,-4);tg.add(camRig);[0,2.1,4.2].forEach(function(a){var l=mk(new T.CylinderGeometry(.06,.06,1.6,6),rail,Math.cos(a)*.35,.75,Math.sin(a)*.35,camRig);l.rotation.set(Math.sin(a)*.25,0,-Math.cos(a)*.25);});
+mk(new T.BoxGeometry(1.1,.7,.6),mat(0x1a1a1a),0,1.75,0,camRig);var lens=mk(new T.CylinderGeometry(.25,.3,.7,14),mat(0x2a2a2a),.75,1.75,0,camRig);lens.rotation.z=Math.PI/2;mk(new T.CircleGeometry(.22,14),basic(0x4a9ad8),1.11,1.75,0,camRig).rotation.y=Math.PI/2;
+var CAM={x:G.x-6,z:G.z-4};
+// eight little towers round its foot
+var lt=[],ltRoof=[];for(var k=0;k<8;k++){var a=k/8*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*48,gnd=c.terrainH(G.x+x,G.z+z);lt.push({x:x,y:gnd+7,z:z,sx:4,sy:14,sz:4});ltRoof.push({x:x,y:gnd+16.5,z:z,sx:4,sy:5,sz:4,ry:Math.PI/4});solid(G.x+x-2,G.x+x+2,gnd,gnd+14,G.z+z-2,G.z+z+2);}
+inst('Little watchtowers',new T.BoxGeometry(1,1,1),stone,lt,tg);inst('Little watchtower roofs',new T.ConeGeometry(.75,1,4),roofM,ltRoof,tg);
+// the lift: a cage on the east side that rides between the ground and the top deck
+var LX1=G.x+15.2,LX2=G.x+19.4,LZ1=G.z-2,LZ2=G.z+2,lift={y:G0,target:G0,moving:false};
+var cage=new T.Group();tg.add(cage);mk(new T.BoxGeometry(4.2,.3,4),mat(0x9a9a9a,{metalness:.4}),17.3,-.15,0,cage);[[17.3,-2,4.2,.12],[17.3,2,4.2,.12],[19.4,0,.12,4]].forEach(function(w){mk(new T.BoxGeometry(w[2],2.2,w[3]),new T.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.35}),w[0],1.1,w[1],cage);});mk(new T.BoxGeometry(4.2,.2,4),steel,17.3,2.4,0,cage);
+mk(new T.BoxGeometry(.4,H,.4),steel,19.8,G0+H/2,-2.2,tg);mk(new T.BoxGeometry(.4,H,.4),steel,19.8,G0+H/2,2.2,tg);
+flat(LX1,LX2,LZ1,LZ2,function(){return lift.y;});var cageCols=[solid(LX1,LX2,G0,G0+2.2,LZ1-.15,LZ1+.05),solid(LX1,LX2,G0,G0+2.2,LZ2-.05,LZ2+.15),solid(LX2-.05,LX2+.15,G0,G0+2.2,LZ1,LZ2)];
+function inCage(){return P.mode==='foot'&&!P.vehicle&&P.x>LX1&&P.x<LX2&&P.z>LZ1&&P.z<LZ2&&Math.abs(P.y-lift.y)<1.6;}
+function stepLift(dt){if(lift.moving){var d=lift.target-lift.y,st=Math.sign(d)*Math.min(Math.abs(d),24*dt);lift.y+=st;if(inCage()||Math.abs(P.y-(lift.y-st))<1.6&&P.x>LX1&&P.x<LX2&&P.z>LZ1&&P.z<LZ2){P.y=lift.y;c.player.group.position.y=P.y;}if(Math.abs(d)<.01){lift.y=lift.target;lift.moving=false;c.message(lift.y>G0+1?'🔭 The top of the Humongous Watchtower — '+H+' m up. The Vehicle Camera is on the deck.':'Back on the ground.',2600);}}
+  cage.position.y=lift.y;cageCols.forEach(function(k){k.y1=lift.y;k.y2=lift.y+2.2;});}
+// ── the Vehicle Camera: a picture of every vehicle in the world, in an album ──
+var album=null,photos={},queue=[],prenderer=null,pscene=null,pcam=null,dlg=null;
+function category(k,v){var kd=v.kind||'',n=v.name||k;if(/plane|helicopter|jet/.test(kd)||/plane|heli|jet|fighter|bomber|hercules|angel|howler \(|korean air/i.test(n))return 'air';if(/boat|ship|sub|jetski/.test(kd)||/boat|ship|sub|ferry|raft|carrier|frigate|destroyer|island/i.test(n))return 'sea';if(v.gun||/tank|army|apc|rocket|artillery|jeep|military|rider|warband|citadel|humvee|missile|patrol/i.test(n))return 'army';return 'car';}
+var CATS=[['army','🪖 Army'],['car','🚗 Cars'],['sea','🚤 Boats'],['air','✈️ Planes & helicopters']];
+function setupPhoto(){if(prenderer)return true;try{var cv=document.createElement('canvas');cv.width=320;cv.height=200;prenderer=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});prenderer.outputEncoding=T.sRGBEncoding;prenderer.setSize(320,200,false);}catch(e){prenderer=null;return false;}
+  pscene=new T.Scene();pscene.background=lin(0xcfe4f2);pscene.add(new T.HemisphereLight(0xffffff,0x6a7a5a,.9));var sun=new T.DirectionalLight(0xffffff,1.1);sun.position.set(5,9,6);pscene.add(sun);var gnd=new T.Mesh(new T.CircleGeometry(400,40),new T.MeshStandardMaterial({color:lin(0x9ab48a),roughness:1}));gnd.rotation.x=-Math.PI/2;pscene.add(gnd);pcam=new T.PerspectiveCamera(36,1.6,.1,2000);return true;}
+function snap(k){var v=c.V[k];if(!v||!v.obj||!v.obj.group)return null;var src=v.obj.group,cl=src.clone(true);cl.position.set(0,0,0);cl.rotation.set(0,0,0);cl.visible=true;cl.traverse(function(o){o.visible=o.visible!==false||o===cl;});
+  pscene.add(cl);var box=new T.Box3().setFromObject(cl),size=box.getSize(new T.Vector3()),ctr=box.getCenter(new T.Vector3());cl.position.y=-box.min.y;ctr.y-=box.min.y;var rad=Math.max(size.x,size.y,size.z)*.5+.5,dist=rad/Math.tan(18*Math.PI/180)*1.05;
+  pcam.position.set(ctr.x+dist*.72,ctr.y+dist*.38,ctr.z+dist*.62);pcam.lookAt(ctr);pcam.far=dist*6;pcam.updateProjectionMatrix();var url=null;try{prenderer.render(pscene,pcam);url=prenderer.domElement.toDataURL('image/jpeg',.82);}catch(e){url=null;}pscene.remove(cl);return url;}
+function buildAlbum(){var css=document.createElement('style');css.textContent="#vehicle-album{width:min(940px,96vw);max-height:92vh;overflow:auto;padding:14px 16px;border:1px solid #9ad0ff;border-radius:16px;background:#0e1822f6;color:#eaf4ff;font:14px 'Instrument Sans',sans-serif}#vehicle-album .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#vehicle-album .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#vehicle-album button{cursor:pointer;border-radius:10px;border:1px solid #3a6a8a;background:#16283a;color:#eaf4ff;padding:7px 10px;font:600 13px 'Instrument Sans',sans-serif}#vehicle-album button.on{background:#9ad0ff;color:#0e1822}#vehicle-album .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}#vehicle-album figure{margin:0;background:#16283a;border-radius:10px;overflow:hidden}#vehicle-album img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover;background:#22384c}#vehicle-album figcaption{padding:6px 8px;font-size:12px}";document.head.appendChild(css);
+  dlg=document.createElement('dialog');dlg.id='vehicle-album';dlg.innerHTML='<div class="top"><b style="font:800 20px Kanit,sans-serif">📷 Every vehicle in the world</b><span class="prog"></span><button data-a="close">Close</button></div><div class="tabs">'+CATS.map(function(q,i){return '<button data-cat="'+q[0]+'"'+(i===0?' class="on"':'')+'>'+q[1]+' <span data-n="'+q[0]+'"></span></button>';}).join('')+'</div><div class="grid"></div>';document.body.appendChild(dlg);
+  ['keydown','keyup'].forEach(function(ev){dlg.addEventListener(ev,function(e){e.stopPropagation();});});dlg.addEventListener('click',function(e){var b=e.target.closest('[data-cat],[data-a]');if(!b)return;if(b.dataset.a==='close'){dlg.close();return;}album.cat=b.dataset.cat;dlg.querySelectorAll('[data-cat]').forEach(function(x){x.classList.toggle('on',x===b);});drawAlbum();});
+  album={cat:'army'};}
+function drawAlbum(){if(!dlg)return;var keys=Object.keys(c.V),grid=dlg.querySelector('.grid');grid.innerHTML='';CATS.forEach(function(q){var n=keys.filter(function(k){return category(k,c.V[k])===q[0];}).length;dlg.querySelector('[data-n="'+q[0]+'"]').textContent='('+n+')';});
+  keys.filter(function(k){return category(k,c.V[k])===album.cat;}).forEach(function(k){var f=document.createElement('figure'),img=document.createElement('img'),cap=document.createElement('figcaption');img.alt=c.V[k].name||k;if(photos[k])img.src=photos[k];img.dataset.k=k;cap.textContent=c.V[k].name||k;f.appendChild(img);f.appendChild(cap);grid.appendChild(f);});
+  var done=keys.filter(function(k){return photos[k];}).length;dlg.querySelector('.prog').textContent=done<keys.length?'📸 Taking pictures… '+done+' / '+keys.length:'📸 '+keys.length+' pictures';}
+function openAlbum(){if(!dlg)buildAlbum();if(!setupPhoto()){c.message('The camera could not start on this computer.',2500);return;}if(document.pointerLockElement)document.exitPointerLock();queue=Object.keys(c.V).filter(function(k){return !photos[k];});dlg.showModal();drawAlbum();c.message('📸 Click… click… click! Taking a picture of every vehicle in the world.',2600);}
+function stepAlbum(){if(!dlg||!dlg.open||!queue.length)return;for(var i=0;i<3&&queue.length;i++){var k=queue.shift(),u=snap(k);if(u){photos[k]=u;var img=dlg.querySelector('img[data-k="'+k+'"]');if(img)img.src=u;}}var keys=Object.keys(c.V),done=keys.filter(function(k){return photos[k];}).length;dlg.querySelector('.prog').textContent=queue.length?'📸 Taking pictures… '+done+' / '+keys.length:'📸 '+done+' pictures';}
+// ── under the sea ──
+var sea=new T.Group();sea.position.set(U.x,0,U.z);c.scene.add(sea);var F=FLOOR;
+function seaY(x,z){return c.terrainH(U.x+x,U.z+z);}
+var glass=new T.MeshStandardMaterial({color:lin(0xbfeaff),transparent:true,opacity:.3,roughness:.05,metalness:.1,side:T.DoubleSide,depthWrite:false});
+var domes=[[0,0,14,'Town hall'],[30,-18,8],[-28,-20,8],[34,22,9],[-30,24,8],[0,40,7],[0,-42,7],[54,0,7]];domes.forEach(function(d){var gy=seaY(d[0],d[1]);var dm=new T.Mesh(new T.SphereGeometry(d[2],24,12,0,Math.PI*2,0,Math.PI/2),glass);dm.position.set(d[0],gy,d[1]);sea.add(dm);mk(new T.CylinderGeometry(d[2],d[2],.3,24),mat(0xd8c8a0),d[0],gy+.15,d[1],sea);
+  var door=mk(new T.BoxGeometry(.4,3,2.4),mat(0x3a8aa8),d[0]+d[2]-.2,gy+1.5,d[1],sea);mk(new T.BoxGeometry(2,1.6,2),mat(0xe8a060),d[0]-d[2]*.3,gy+1.1,d[1]+d[2]*.2,sea);mk(new T.CylinderGeometry(.9,.9,.8,12),mat(0x6a4a2a),d[0]+d[2]*.2,gy+.7,d[1]-d[2]*.25,sea);});
+(function(){var cv=document.createElement('canvas');cv.width=512;cv.height=128;var x=cv.getContext('2d');x.fillStyle='#1a5a7a';x.fillRect(0,0,512,128);x.fillStyle='#fff';x.font='bold 54px sans-serif';x.fillText('Bubbleton',100,84);var t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;var s=new T.Mesh(new T.PlaneGeometry(10,2.5),new T.MeshBasicMaterial({map:t}));s.position.set(15,seaY(15,0)+5,0);s.rotation.y=Math.PI/2;sea.add(s);})();
+// shipwrecks
+var hullM=mat(0x4a3424),sailM=mat(0xcfc6a8,{side:T.DoubleSide});function shipwreck(x,z,ry,tilt,len){var g=new T.Group(),gy=seaY(x,z);g.position.set(x,gy-.6,z);g.rotation.set(0,ry,tilt);sea.add(g);mk(new T.BoxGeometry(len,3.2,len*.3),hullM,0,1.4,0,g);var bow=mk(new T.ConeGeometry(len*.15,len*.3,4),hullM,len*.62,1.4,0,g);bow.rotation.z=-Math.PI/2;bow.rotation.x=Math.PI/4;mk(new T.BoxGeometry(len*.9,.3,len*.26),mat(0x6a4a30),0,3.05,0,g);
+  var mast=mk(new T.CylinderGeometry(.25,.3,len*.6,8),wood,-len*.1,3+len*.25,0,g);mast.rotation.z=.5;var sail=mk(new T.PlaneGeometry(len*.3,len*.25),sailM,-len*.25,4+len*.2,0,g);sail.rotation.set(0,Math.PI/2,.5);mk(new T.BoxGeometry(2,2,.2),basic(0x050a10),len*.2,1.4,len*.15+.05,g);return g;}
+var wrecks=[shipwreck(-70,-40,.4,.35,20),shipwreck(80,-70,2.1,-.3,26),shipwreck(-90,60,1.2,.5,16),shipwreck(95,75,-.7,.25,22),shipwreck(-20,-95,2.8,-.4,30)];
+// sunken planes, a tank and little cars: copies of the real ones, tipped over on the sea floor
+function sunkCopy(k,x,z,ry,rx,rz,dy){var v=c.V[k];if(!v||!v.obj||!v.obj.group)return null;var cl=v.obj.group.clone(true);cl.position.set(x,seaY(x,z)+(dy||0),z);cl.rotation.set(rx||0,ry,rz||0);cl.visible=true;sea.add(cl);return cl;}
+function firstOf(test){var ks=Object.keys(c.V);for(var i=0;i<ks.length;i++)if(test(ks[i],c.V[ks[i]]))return ks[i];return null;}
+var sunk=[];[['plane',-55,-75,.6,0,.5,-.6],[firstOf(function(k,v){return v.kind==='plane'&&/fighter|angel/i.test(v.name||'');}),60,40,2.4,.3,-.4,-.4],[firstOf(function(k,v){return v.kind==='helicopter';}),-60,95,1,.0,1.3,-.2],
+  [firstOf(function(k,v){return /tank/i.test(v.name||k);}),40,-100,.3,0,2.8,.3],['buggy',-40,30,1.5,0,.4,-.3],[firstOf(function(k,v){return /sports|car/i.test(k)&&v.kind==='buggy';}),20,70,2.2,.2,0,-.2],[firstOf(function(k,v){return /taxi|jeep/i.test(k);}),-15,-70,.9,0,3.0,.4],[firstOf(function(k,v){return /truck/i.test(k);}),70,-20,-1,0,-.6,-.2],['motorcycle',-80,-5,2,1.4,0,-.1],[firstOf(function(k,v){return /police/i.test(k);}),45,100,.4,0,.3,-.2]].forEach(function(s){if(s[0]){var o=sunkCopy(s[0],s[1],s[2],s[3],s[4],s[5],s[6]);if(o)sunk.push({k:s[0],o:o});}});
+// treasure chests
+var chests=[];[[-66,-30],[78,-58],[-84,52],[90,84],[-10,-86],[0,6],[40,30],[-36,-50],[60,110],[-110,10],[110,-10],[20,-120]].forEach(function(p,i){var g=new T.Group(),gy=seaY(p[0],p[1]);g.position.set(p[0],gy,p[1]);g.rotation.y=i*1.3;sea.add(g);mk(new T.BoxGeometry(1.6,.9,1),mat(0x7a4a22),0,.45,0,g);mk(new T.BoxGeometry(1.64,.12,1.04),mat(0xd9a21a,{metalness:.7,roughness:.3}),0,.6,0,g);
+  var lid=new T.Group();lid.position.set(0,.9,-.5);g.add(lid);mk(new T.BoxGeometry(1.6,.35,1),mat(0x7a4a22),0,.17,.5,lid);var gold=new T.Group();gold.visible=false;g.add(gold);for(var q=0;q<7;q++)mk(new T.SphereGeometry(.16,8,6),mat(0xffd21a,{metalness:.8,roughness:.25,emissive:lin(0x6a4a00)}),-.5+q*.17,.95+(q%2)*.08,(q%3-1)*.2,gold);
+  chests.push({g:g,lid:lid,gold:gold,x:U.x+p[0],z:U.z+p[1],open:false,t:0});});
+// kelp, coral, rocks, fish
+var kelp=[],coral=[],rocks=[];for(var i=0;i<380;i++){var a=i*2.399,r=12+Math.sqrt(i)*7.5,x=Math.cos(a)*r,z=Math.sin(a)*r,gy=seaY(x,z);if(i%3===0)kelp.push({x:x,y:gy+3,z:z,sx:.25,sy:6+(i%5),sz:.25,color:[0x2a7a3a,0x3a8a2a,0x4a9a3a][i%3]});else if(i%3===1)coral.push({x:x,y:gy+.4,z:z,sx:.8+(i%4)*.3,sy:.6+(i%3)*.4,sz:.8+(i%4)*.3,color:[0xff6a8a,0xffa04a,0xc86aff,0xff4a4a,0x4ad0ff][i%5]});else rocks.push({x:x,y:gy+.3,z:z,sx:1+(i%4)*.5,sy:.8+(i%3)*.4,sz:1+(i%5)*.4,ry:i,color:0x5a6a6a});}
+inst('Kelp',new T.CylinderGeometry(.5,.7,1,6),mat(0xffffff),kelp,sea);inst('Coral',new T.SphereGeometry(.5,8,6),mat(0xffffff),coral,sea);inst('Sea rocks',new T.DodecahedronGeometry(.6),mat(0xffffff),rocks,sea);
+var fishMesh=new T.InstancedMesh(new T.ConeGeometry(.25,.9,6),mat(0xffffff),60);fishMesh.name='Fish';fishMesh.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,F+4,0),140);sea.add(fishMesh);for(var i=0;i<60;i++)fishMesh.setColorAt(i,lin([0xffb03a,0x3ad0ff,0xff5a8a,0xfff04a][i%4]));fishMesh.instanceColor.needsUpdate=true;
+// diver villagers: dogs in bubble helmets and rangers in diving helmets, pottering between the domes
+var villagers=[];for(var i=0;i<12;i++){var r,isDog=i%3!==2;if(isDog){r=c.buildDogModel({coat:[0xe7c79d,0xf6f4ee,0xc88a4a,0x8a6a4a][i%4],points:[0x94745c,0xd8c8b0,0x8a5a2a,0x4a3424][i%4],ears:i%2?'up':undefined,size:.9});var hb=new T.Mesh(new T.SphereGeometry(.7,14,10),new T.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.3,depthWrite:false}));r.head.add(hb);}else r=c.buildRanger({rifle:false,suit:[0xe8a020,0x3a8aa8][i%2],hat:'helmet'});
+  sea.add(r.group);var d=domes[i%domes.length];villagers.push({r:r,dog:isDog,home:d,a:i*1.7,sp:.12+(i%4)*.03,ph:i});}
+var bubbles=new T.InstancedMesh(new T.SphereGeometry(.12,6,4),new T.MeshStandardMaterial({color:0xe8f8ff,transparent:true,opacity:.55}),80);bubbles.name='Bubbles';bubbles.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,F/2,0),130);sea.add(bubbles);var bub=[];for(var i=0;i<80;i++)bub.push({x:(Math.random()-.5)*160,z:(Math.random()-.5)*160,y:F+Math.random()*13,s:.5+Math.random()});
+// the underwater look: a sea-green haze when the camera goes below the surface
+var under=false,saved=null,uwDome=new T.Mesh(new T.SphereGeometry(110,24,12),new T.MeshBasicMaterial({color:lin(0x0d4a5e),side:T.BackSide,fog:false}));uwDome.visible=false;uwDome.frustumCulled=false;   /* writes depth, so the sky and far islands stay hidden behind the sea-green */c.scene.add(uwDome);
+function underwater(){var cam=c.camera;if(!cam||!c.scene.fog)return;var u=cam.position.y<-.3&&Math.hypot(cam.position.x-U.x,cam.position.z-U.z)<1400;
+  if(u&&!under){saved={col:c.scene.fog.color.clone(),d:c.scene.fog.density};c.scene.fog.color.set(lin(0x0d4a5e));c.scene.fog.density=.022;uwDome.visible=true;under=true;}
+  else if(!u&&under){if(saved){c.scene.fog.color.copy(saved.col);c.scene.fog.density=saved.d;}uwDome.visible=false;under=false;}
+  if(under)uwDome.position.copy(cam.position);}
+// ── the Sea Pup: a little yellow submarine moored at the pier ──
+var SP=AW.sub,sub=new T.Group();sub.position.set(SP.x,0,SP.z);c.scene.add(sub);var yel=mat(0xffd21a,{roughness:.45,metalness:.2});
+var hullS=mk(new T.SphereGeometry(1.6,20,14),yel,0,.2,0,sub);hullS.scale.set(2.1,1,1);mk(new T.SphereGeometry(.95,16,10,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:0xbfeaff,transparent:true,opacity:.45,roughness:.05}),.6,1.05,0,sub);
+mk(new T.CylinderGeometry(.35,.35,1.2,10),yel,-.4,1.5,0,sub);var prop=mk(new T.BoxGeometry(.1,1.4,.25),mat(0x3a3a3a),-3.5,.2,0,sub);[-1,1].forEach(function(s){mk(new T.BoxGeometry(1.2,.12,.9),yel,-2.6,.2,s*1.1,sub);mk(new T.SphereGeometry(.2,10,8),basic(0xfff6c0),3.3,.3,s*.6,sub);});
+var pilot=c.buildDogModel({coat:0xe7c79d,points:0x94745c,size:.6});pilot.group.position.set(.6,.65,0);pilot.group.visible=false;sub.add(pilot.group);
+function subFloor(x,z){return c.terrainH(x,z);}
+function driveSub(v,dt){var k=c.input(),ax=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0),ay=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0),dive=k.ShiftLeft||k.ShiftRight?1:0,rise=k.Space?1:0;
+  if(ay>0)v.v=Math.min(9,v.v+3*dt);else if(ay<0)v.v=Math.max(-4,v.v-3*dt);else v.v*=Math.exp(-.8*dt);v.theta-=ax*.9*dt;
+  var f=c.fwd(v.theta),nx=sub.position.x+f.x*v.v*dt,nz=sub.position.z+f.z*v.v*dt,fl=subFloor(nx,nz);if(fl<v.depth-1.2&&fl<-1.6){sub.position.x=nx;sub.position.z=nz;}else{v.v*=Math.exp(-5*dt);if(Math.abs(v.v)>.3&&c.clock()>(v.hint||0)){c.message('Too shallow for the Sea Pup — turn back out to sea.',2000);v.hint=c.clock()+3;}}
+  var floor=subFloor(sub.position.x,sub.position.z);v.depth=Math.max(floor+1.3,Math.min(0,v.depth+(rise-dive)*3*dt));sub.position.y=v.depth+(v.depth>-.5?Math.sin(c.clock()*1.4)*.08:0);sub.rotation.set(0,v.theta,(rise-dive)*.12);prop.rotation.x+=v.v*dt*3;
+  if(c.clock()>(v.tip||0)&&v.depth<-3){v.tip=c.clock()+30;c.message('🫧 Under the sea! Bubbleton, the shipwrecks and the treasure are west of the pier. Space rises.',3500);}return Math.abs(v.v);}
+c.V.seapup={kind:'ship',name:'Sea Pup submarine',obj:{group:sub,pilot:pilot.group,cockpitEye:new T.Vector3(.9,1.2,0),camDist:11,camLift:2.5,drive:driveSub,
+  exitSpot:function(){var v=c.V.seapup;v.depth=0;sub.position.y=0;var f=c.fwd(v.theta+Math.PI/2);return {x:sub.position.x+f.x*3,y:1,z:sub.position.z+f.z*3};}},theta:Math.PI/2,v:0,depth:0,enterR:0};
+sub.rotation.y=Math.PI/2;
+function nearSub(){return P.mode==='foot'&&!P.vehicle&&Math.hypot(P.x-sub.position.x,P.z-sub.position.z)<7;}
+// ── prompts, update ──
+function action(){if(P.mode!=='foot'||P.vehicle)return null;
+  if(inCage()&&!lift.moving)return lift.y>G0+1?{text:'E · Ride the lift down to the ground',run:function(){lift.target=G0;lift.moving=true;}}:{text:'E · Ride the lift to the top of the Humongous Watchtower ('+H+' m)',run:function(){lift.target=G0+H;lift.moving=true;}};
+  if(Math.abs(P.y-(G0+H))<2&&Math.hypot(P.x-CAM.x,P.z-CAM.z)<3.5)return {text:'E · Use the Vehicle Camera — take a picture of every vehicle in the world',run:openAlbum};
+  if(nearSub())return {text:'E · Climb into the Sea Pup submarine (Shift dives, Space rises)',run:function(){c.teleportTo(c.V.seapup);}};
+  return null;}
+function near(){return Math.hypot(P.x-CX,P.z-CZ)<R+150||Math.hypot(P.x-U.x,P.z-U.z)<300;}
+function hud(){if(!near())return false;var a=action();if(!a){if(onWalk()){document.getElementById('journey-title').textContent='Alliance Castle · the wall walk';}return false;}document.getElementById('journey-title').textContent=Math.hypot(P.x-G.x,P.z-G.z)<40?'The Humongous Watchtower':'Alliance Isle';var el=document.getElementById('interaction');el.textContent=a.text;el.style.display='block';return true;}
+var tAcc=0,m4=new T.Matrix4(),qq=new T.Quaternion(),vv=new T.Vector3(),ss=new T.Vector3(1,1,1),ee=new T.Euler();
+function update(dt){lod(dt);stepLift(dt);parapet();stepAlbum();underwater();tAcc+=dt;
+  var d=Math.hypot(c.camera.position.x-U.x,c.camera.position.z-U.z);if(d>450)return;
+  // fish swim in circles, bubbles rise, villagers wander, chests open when the Sea Pup comes close
+  for(var i=0;i<60;i++){var sc=i%3,a=tAcc*(.25+sc*.08)+i*.5,rr=20+sc*35+(i%7)*2,x=Math.cos(a)*rr,z=Math.sin(a)*rr,y=F+3+sc*2+Math.sin(i+tAcc)*.6;ee.set(0,-a,Math.PI/2);qq.setFromEuler(ee);vv.set(x,y,z);m4.compose(vv,qq,ss);fishMesh.setMatrixAt(i,m4);}fishMesh.instanceMatrix.needsUpdate=true;
+  for(var i=0;i<bub.length;i++){var b=bub[i];b.y+=dt*b.s*1.2;if(b.y>-.2)b.y=F+.5;vv.set(b.x,b.y,b.z);m4.makeTranslation(vv.x,vv.y,vv.z);bubbles.setMatrixAt(i,m4);}bubbles.instanceMatrix.needsUpdate=true;
+  villagers.forEach(function(w){w.a+=dt*w.sp;var hd=w.home,rr=hd[2]+4+Math.sin(w.ph+tAcc*.3)*2,x=hd[0]+Math.cos(w.a)*rr,z=hd[1]+Math.sin(w.a)*rr;w.r.group.position.set(x,seaY(x,z),z);w.r.group.rotation.y=-w.a-Math.PI/2+Math.PI;var sw=Math.sin(tAcc*4+w.ph)*.4;
+    if(w.dog){(w.r.legs||[]).forEach(function(l,j){l.rotation.z=sw*(j%2?1:-1);});}else if(w.r.limbs){w.r.limbs.legs[0].rotation.z=sw;w.r.limbs.legs[1].rotation.z=-sw;}});
+  var sp=c.V.seapup;chests.forEach(function(ch){if(ch.open){if(ch.t<1){ch.t=Math.min(1,ch.t+dt*1.5);ch.lid.rotation.x=-1.3*ch.t;}return;}if(P.vehicle===sp&&sp.depth<-5&&Math.hypot(sub.position.x-ch.x,sub.position.z-ch.z)<6){ch.open=true;ch.gold.visible=true;var M=opts.mega;if(M&&M.economy)M.economy.coins=(M.economy.coins||0)+50;var left=chests.filter(function(q){return !q.open;}).length;c.message('💰 A treasure chest! +50 coins'+(left?' · '+left+' more hidden under the sea':' · you found them all!'),2600);if(c.chime)c.chime();}});}
+return {update:update,hud:hud,interact:function(){var a=action();if(!a)return false;a.run();return true;},panelOpen:function(){return !!(dlg&&dlg.open);},
+  wall:{r:R,top:TOP,segments:segs.length,cols:wallCols.length,gates:AW.gates.length},ramps:ramps,lift:lift,liftRect:{x1:LX1,x2:LX2,z1:LZ1,z2:LZ2},tower:{x:G.x,z:G.z,y:G0,h:H},cam:CAM,openAlbum:openAlbum,photos:photos,queue:function(){return queue;},category:category,stepAlbum:stepAlbum,
+  sea:{x:U.x,z:U.z,floor:F},domes:domes.length,wrecks:wrecks.length,sunk:sunk,chests:chests,villagers:villagers,sub:sub,isUnder:function(){return under;},onWalk:onWalk};
+};
+
+/* Skyscrapers you can bring down — dictated through the bug box from a helicopter over Pebble Heights: "can we bomb down any building
+   anywhere with the bomber helicopter". Houses, walls and small buildings already flatten; the twenty Pebble Heights towers didn't
+   (they hold lifts, floors and rooms). Now each tower takes damage from big blasts — two bomber-helicopter bombs, a few tank shells
+   or a string of cannon shots — and comes crashing down in a cloud of dust: its walls, floors, rooms, lift and colliders go, and
+   anyone inside is thrown clear into the street. Two minutes later the builders have put it back. Created last. */
+window.createSkyscraperCollapse=function(c,mega){
+'use strict';
+var T=c.THREE,P=c.P,HP=30,REBUILD=120,list=[],dust=[];
+var dustMat=new T.MeshBasicMaterial({color:0xb8ab92,transparent:true,opacity:.7});
+for(var i=0;i<14;i++){var d=new T.Mesh(new T.SphereGeometry(1,8,6),dustMat.clone());d.visible=false;c.scene.add(d);dust.push({mesh:d,t:0,live:false});}
+(mega&&mega.towers||[]).forEach(function(t){var w=(t.w||28)/2,d=(t.d||28)/2;list.push({t:t,name:t.name||'The tower',x1:t.x-w-.6,x2:t.x+w+.6,z1:t.z-d-.6,z2:t.z+d+.6,top:(window.MEGA_CITY.y||8)+(t.floors||10)*((window.MEGA_CITY.towers&&window.MEGA_CITY.towers.fh)||4)+4,hp:HP,down:false,timer:0,saved:null});});
+function inside(o,b){return o.x>b.x1&&o.x<b.x2&&o.z>b.z1&&o.z<b.z2;}
+function boxIn(b,k){var cx=(k.x1+k.x2)/2,cz=(k.z1+k.z2)/2;return cx>b.x1&&cx<b.x2&&cz>b.z1&&cz<b.z2;}
+function vehicleGroups(){var s=new Set();for(var k in c.V){var v=c.V[k];if(v&&v.obj&&v.obj.group)s.add(v.obj.group);}return s;}
+function collapse(b){if(b.down)return;b.down=true;b.timer=REBUILD;var saved={objs:[],inst:[],cols:[],plats:[]},veh=vehicleGroups(),tmp=new T.Vector3(),m4=new T.Matrix4();
+  c.scene.children.forEach(function(o){if(!o.visible||veh.has(o)||o===c.player.group)return;if(o.isInstancedMesh){if(!/^(Tower|Room|Lift|Lobby)/.test(o.name||''))return;for(var i=0;i<o.count;i++){o.getMatrixAt(i,m4);tmp.setFromMatrixPosition(m4);if(tmp.x>b.x1&&tmp.x<b.x2&&tmp.z>b.z1&&tmp.z<b.z2&&m4.elements[0]!==0){saved.inst.push({mesh:o,i:i,m:m4.clone()});var z=m4.clone();z.makeScale(0,0,0);z.setPosition(tmp);o.setMatrixAt(i,z);}}o.instanceMatrix.needsUpdate=true;return;}
+    tmp.copy(o.position);if(o.isMesh||o.isGroup){if(inside(tmp,b)&&tmp.y<b.top+2){o.visible=false;saved.objs.push(o);}}});
+  for(var i=c.colliders.length-1;i>=0;i--){var k=c.colliders[i];var fx=k.frame?k.frame.position:null;if(fx?inside(fx,b):boxIn(b,k)){if(!fx&&k.y2<(window.MEGA_CITY.y||8)+.3)continue;saved.cols.push(k);c.colliders.splice(i,1);}}
+  for(var i=c.platforms.length-1;i>=0;i--){var p=c.platforms[i];if(p.x1<-1e8)continue;var fx2=p.frame?p.frame.position:null;if(fx2?inside(fx2,b):boxIn(b,p)){saved.plats.push(p);c.platforms.splice(i,1);}}
+  b.saved=saved;var gy=window.MEGA_CITY.y||8;
+  // anyone inside or on top is thrown clear into the street to the south
+  if(P.mode==='foot'&&!P.vehicle&&P.x>b.x1-1&&P.x<b.x2+1&&P.z>b.z1-1&&P.z<b.z2+1){P.x=(b.x1+b.x2)/2;P.z=b.z2+6;P.y=gy;c.player.group.position.set(P.x,P.y,P.z);}
+  for(var k2=0;k2<dust.length;k2++){var dd=dust[k2];dd.live=true;dd.t=-k2*.05;dd.mesh.visible=true;dd.mesh.position.set(b.x1+Math.random()*(b.x2-b.x1),gy+2+Math.random()*(b.top-gy)*.6,b.z1+Math.random()*(b.z2-b.z1));dd.mesh.scale.setScalar(2);dd.mesh.material.opacity=.7;}
+  if(c.sfxBoom){c.sfxBoom();setTimeout(function(){c.sfxBoom();},250);setTimeout(function(){c.sfxBoom();},600);}c.message('🏢 '+b.name+' comes crashing down! The builders will have it back in two minutes.',4500);}
+function rebuild(b){var s=b.saved;if(!s)return;s.objs.forEach(function(o){o.visible=true;});s.inst.forEach(function(q){q.mesh.setMatrixAt(q.i,q.m);q.mesh.instanceMatrix.needsUpdate=true;});s.cols.forEach(function(k){c.colliders.push(k);});s.plats.forEach(function(p){c.platforms.push(p);});b.saved=null;b.down=false;b.hp=HP;
+  if(P.x>b.x1&&P.x<b.x2&&P.z>b.z1&&P.z<b.z2&&!P.vehicle){P.x=(b.x1+b.x2)/2;P.z=b.z2+6;P.y=window.MEGA_CITY.y||8;c.player.group.position.set(P.x,P.y,P.z);}if(Math.hypot(P.x-(b.x1+b.x2)/2,P.z-(b.z1+b.z2)/2)<400)c.message('🏗️ '+b.name+' has been rebuilt.',2500);}
+function bomb(p,r){if(r<3)return;list.forEach(function(b){if(b.down)return;var dx=Math.max(b.x1-p.x,0,p.x-b.x2),dz=Math.max(b.z1-p.z,0,p.z-b.z2);if(Math.hypot(dx,dz)>r+2||p.y>b.top+r)return;b.hp-=r;if(b.hp<=0)collapse(b);});}
+function update(dt){list.forEach(function(b){if(b.down){b.timer-=dt;if(b.timer<=0)rebuild(b);}});dust.forEach(function(d){if(!d.live)return;d.t+=dt;if(d.t<0)return;d.mesh.scale.setScalar(2+d.t*9);d.mesh.position.y+=dt*3;d.mesh.material.opacity=Math.max(0,.7-d.t*.35);if(d.t>2){d.live=false;d.mesh.visible=false;}});}
+return {bomb:bomb,update:update,towers:list,collapse:collapse,rebuild:rebuild};
+};
+
 /* Vehicle guns — dictated through the bug box at the Outpost: "everything be able to fire around here with guns".
    Any drivable vehicle tagged with a `gun` (the Outpost's army trucks and Spire tanks, Stormkeep's museum tanks, jeeps, APC and
    rocket truck) fires where you look: tanks a cannon shell that blasts where it lands, trucks, jeeps and the APC a machine gun,
@@ -7213,7 +8032,7 @@ var x1=X-W/2,x2=X+W/2,z1=Z-D/2,z2=Z+D/2,gx1=X-GW/2,gx2=X+GW/2,gz1=Z-GD/2,gz2=Z+G
     for(var k=0;k<7;k++){K.box('Window',[2,2,.1],[x1+5+k*7,fy+2.8,z1-.1],glass);K.box('Window',[2,2,.1],[x1+5+k*7,fy+2.8,z2+.1],glass);}
     K.box('Balcony',[6.8,.3,3.2],[x2+3.4,fy-.15,lz],stone);flat(x2-.3,x2+6.8,lz-1.6,lz+1.6,fy===Y?Y+.12:fy);[-1,1].forEach(function(s2){K.box('Balcony rail',[6.8,1,.12],[x2+3.4,fy+.5,lz+s2*1.6],rail);solid(x2,x2+6.8,fy-.05,fy+1.2,lz+s2*1.6-.1,lz+s2*1.6+.1);});var gate=new T.Group();gate.position.set(x2+6.6,fy,lz);c.scene.add(gate);K.box('Balcony gate',[.12,1,3.2],[0,.5,0],rail,gate);c.colliders.push({frame:gate,x1:-.15,x2:.15,y1:.2,y2:1.4,z1:-1.6,z2:1.6});gates.push({g:gate,y:fy===Y?Y+.12:fy});
     furnish(f,fy===Y?Y+.12:fy);}
-  K.box('Mansion ceiling',[W,.5,D],[X,topY-.25,Z],cream);flat(x1-3,x2+3,z1-3,z2+3,topY);K.box('Roof terrace',[W+6,.5,D+6],[X,topY-.25,Z],stone);
+  K.box('Mansion ceiling',[W,.4,D],[X,topY-.32,Z],cream);   /* a touch below the roof terrace slab: the two used to share faces and the ceiling flickered */flat(x1-3,x2+3,z1-3,z2+3,topY);K.box('Roof terrace',[W+6,.5,D+6],[X,topY-.25,Z],stone);
   [[X,z1-3,W+6,.4],[X,z2+3,W+6,.4],[x1-3,Z,.4,D+6]].forEach(function(q){K.box('Terrace parapet',[q[2],1.1,q[3]],[q[0],topY+.5,q[1]],trim);solid(q[0]-q[2]/2,q[0]+q[2]/2,topY-.05,topY+1.4,q[1]-q[3]/2,q[1]+q[3]/2);});
   [[z1-3,lz-1.7],[lz+1.7,z2+3]].forEach(function(q){K.box('Terrace parapet',[.4,1.1,q[1]-q[0]],[x2+3,topY+.5,(q[0]+q[1])/2],trim);solid(x2+2.8,x2+3.2,topY-.05,topY+1.4,q[0],q[1]);});
   // the roof: a pool (walk in, it's shallow), sun loungers, and a helipad with a bomber helicopter
@@ -7294,6 +8113,8 @@ function fly(cx,cz,i){var g=new T.Group(),dark=mat(0x2a2a2a),wing=new T.MeshStan
   [-1,1].forEach(function(s){var eye=new T.Mesh(new T.SphereGeometry(.16,6,5),new T.MeshBasicMaterial({color:0xff3030}));eye.position.set(.95,.15,s*.2);g.add(eye);var w=new T.Mesh(new T.BoxGeometry(.9,.03,1.4),wing);w.position.set(-.1,.35,s*.75);g.add(w);g.userData['w'+(s>0?1:0)]=w;});
   g.position.set(cx,c.terrainH(cx,cz)+4,cz);g.name='A giant fly';c.scene.add(g);creatures.push({kind:'fly',group:g,home:{x:cx,z:cz},hp:1,maxHp:1,hit:0,dead:false,phase:rand(i,8)*6.28,speed:7,dmgT:0,baseScale:1,name:'A giant fly'});}
 [['station',-1],['south',1]].forEach(function(q,k){var s=isle(q[0]);for(var i=0;i<8;i++)fly(s.x+q[1]*s.rx*.7+(rand(k*8+i,9)-.5)*20,s.z+(rand(k*8+i,10)-.5)*40,k*8+i);});
+// castle spiders also prowl outside the Alliance Castle wall (added last so saved creature numbers stay the same)
+(function(){var AW=window.ALLIANCE_WALL;if(AW)for(var k=0;k<16;k++){var a=(k+.25)/16*Math.PI*2;spider(AW.x+Math.cos(a)*(AW.r+20),AW.z+Math.sin(a)*(AW.r+20),60+k);}})();
 window.createHarborSign&&window.createHarborSign(c,'WILD COUNTRY · friendly dragons circle the castle, the tower and the Spire — C calls one down to ride · lizards bask on the isles · giant flies swarm the shores · bombs, guns and swords hurt those',J.x,J.z+J.rz*.3,{width:4.4});
 // ── damage from outside: bombs, gun shots, sword swings ──
 function hurt(e,dmg){if(e.dead||e.friend)return;e.hp-=dmg;e.hit=.3;if(e.hp<=0){e.dead=true;if(e.kind==='dragon'){e.state='crash';c.message('🐉 '+e.name+' is hit for the last time and falls from the sky!',4000);}else{e.group.rotation.z=Math.PI;e.group.position.y+=e.baseScale*.5;c.message(e.kind==='lizard'?'The lizard goes limp.':e.kind==='spider'?'Squish — one castle spider fewer.':'Splat — one giant fly fewer.',1200);}c.chime();}}
@@ -8129,6 +8950,7 @@ var TARGETS={
   library:{x:window.LIBRARY.x-46,z:window.LIBRARY.z+30,label:'The Ginormous Library',icon:'\u{1F4DA}',shape:{cx:window.LIBRARY.x,cz:window.LIBRARY.z,rx:window.LIBRARY.w/2+4,rz:window.LIBRARY.d/2+4}},
   libcastle:{x:window.LIB_CASTLE.kiosk.x+6,z:window.LIB_CASTLE.kiosk.z+6,label:'The Library Castle',icon:'\u{1F3F0}',shape:{cx:window.LIB_CASTLE.x,cz:window.LIB_CASTLE.z,rx:window.LIB_CASTLE.w/2,rz:window.LIB_CASTLE.d/2}},
   citadels:{x:window.GNARDOG_CITADELS.landing.x+6,z:window.GNARDOG_CITADELS.landing.z+6,label:'Gnardog Citadels',icon:'\u{1F3F0}',shape:{cx:window.GNARDOG_CITADELS.centre.x,cz:window.GNARDOG_CITADELS.centre.z,rx:170,rz:260}},
+  colossal:{x:window.COLOSSUS_CASTLE.kiosk.x+6,z:window.COLOSSUS_CASTLE.kiosk.z+6,label:'The Colossus',icon:'\u{1F3F0}',shape:{cx:window.COLOSSUS_CASTLE.x,cz:window.COLOSSUS_CASTLE.z,rx:window.COLOSSUS_CASTLE.rx,rz:window.COLOSSUS_CASTLE.rz}},
   carfactory:{x:window.CAR_FACTORY.x+30,z:window.CAR_FACTORY.z-38,label:'The Car Factory',icon:'\u{1F3ED}'},
   longwall:{x:window.LONGWALL.kiosk.x+6,z:window.LONGWALL.kiosk.z+6,label:'Longwall',icon:'\u{1F3F0}',shape:{cx:window.LONGWALL.x,cz:700,rx:window.LONGWALL.w/2,rz:65}},
   keep:{x:window.GIANT_CASTLE.kiosk.x+6,z:window.GIANT_CASTLE.kiosk.z+6,label:'Stormkeep',icon:'\u{1F3EF}',shape:{cx:window.GIANT_CASTLE.x,cz:window.GIANT_CASTLE.z,rx:window.GIANT_CASTLE.w/2,rz:window.GIANT_CASTLE.d/2}},
@@ -8208,15 +9030,15 @@ var sky=window.createSkyWorld(c);c.enterSky=sky.enter;
 var deathtrap=window.createDeathTrapIsland(c),colossus=window.createColossusIsle(c),level=window.createDogRescueLevel(c);
 var boardwalk=window.createBoardwalk(c),derby=window.createGnardogDerby(c),planet=window.createRedPlanet(c);
 function army(){var n=c.rescue.state().tamed+c.wild.state().tamed+zombie.save().dogs.filter(function(d){return d.safe;}).length+planet.freed();if(level.state()==='done')n++;if(village.save().reunited)n++;if(c.adventure.stage==='done')n++;n+=boss.freed()+dungeon.freed()+jungle.freed();return n;}
-c.army=army;var battle=window.createCrystalBattle(c);var mammoth=window.createMammothIsle(c);c.mammothRef=function(){return mammoth;};var city=window.createMammothCity(c);var watch=window.createMammothWatchtower(c);var airport=window.createAllianceAirport(c);var base=window.createArmyBase(c);var hold=window.createStronghold(c);c.holdRef=function(){return hold;};var outpost=window.createOutpost(c);c.outpostRef=function(){return outpost;};c.armoryRef=function(){return armory;};var keep=window.createGiantCastle(c);var libcastle=window.createLibraryCastle(c);var longwall=window.createLongwall(c);c.longwallRef=function(){return longwall;};var music=window.createMusicAlbum(c);var vguns=window.createVehicleGuns(c);var archery=window.createArchery(c);c.archeryRef=function(){return archery;};var rally=window.createRally(c);var mansion=window.createMansion(c);var portals=window.createCarPortals(c,Object.keys(TARGETS).map(function(id){var t=TARGETS[id];return {id:id,x:t.x,z:t.z,label:t.label};}));c.openMap=function(){openMap();};c.mapOpen=function(){return dialog.open;};var wild=window.createWildCreatures(c);c.wildRef=function(){return wild;};var mega=window.createMegaCity(c);var factory=window.createCarFactory(c);var horses=window.createHomeHorses(c);var library=window.createColossusLibrary(c);var spans=window.createIslandBridges(c);var arcade=window.createArcadeLevel(c);var verdant=window.createVerdantIsle(c);var zilla=window.createGodzilla(c,verdant);var whales=window.createWhales(c);var warfare=window.createWarfare(c);var ooga=window.createOogalopolis(c);var pool=window.createMotorPool(c);var gunship=window.createBattleHelicopter(c);var powers=window.createPowerUps(c);c.battleRef=function(){return battle;};var alliance=window.createAllianceIsle(c);var mono=window.createMonorail(c);var transport=window.createTransport(c);c.hitEnemies=function(p,r){[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss,homeland,killer,dungeon,jungle,hold,wild,citadels].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.hitGnardogs)window.hitGnardogs(p,r,r>=4?3:r>=2?2:1);if(window.provokeGnardogs)window.provokeGnardogs(p,r);};c.gunAllowed=function(){return !ooga.inLevel()&&!arcade.inLevel()&&!sky.inside()&&!planet.onPlanet()&&!deathtrap.inLava()&&!world.realm()&&!mono.inside()&&!fortress.inside();};var armory=window.createArmoryIsland(c);var chopshop=window.createChopShopIsland(c);var citadels=window.createGnardogCitadels(c);c.citadelRef=function(){return citadels;};var warbands=window.createGnardogWarbands(c);c.verdantRef=function(){return verdant;};var boss=window.createBossIsland(c);var navy=window.createNavy(c);c.bridgeH=function(x,z){return spans.driveH(x,z);};var killer=window.createKillerIslands(c);var dungeon=window.createDungeonIslands(c);var jungle=window.createJungleIslands(c);var campaign=window.createCampaign(c,{zombie:zombie,deathtrap:deathtrap,planet:planet,verdant:verdant,zilla:zilla,ooga:ooga});var wildfire=window.createWildfire(c);var autodrive=window.createAutoDrive(c);c.megaRef=function(){return mega;};var riverboats=window.createRiverBoats(c);var firedept=window.createFireDepartment(c,{squirt:riverboats.squirt});   /* last: every island has planted its trees and parked its vehicles by now */// Shootable vehicles (a Stormkeep request): a real bomb beside any parked vehicle wrecks it — it tips over, smokes and is locked
+c.army=army;var battle=window.createCrystalBattle(c);var mammoth=window.createMammothIsle(c);c.mammothRef=function(){return mammoth;};var city=window.createMammothCity(c);var watch=window.createMammothWatchtower(c);var airport=window.createAllianceAirport(c);var base=window.createArmyBase(c);var hold=window.createStronghold(c);c.holdRef=function(){return hold;};var outpost=window.createOutpost(c);c.outpostRef=function(){return outpost;};c.armoryRef=function(){return armory;};var keep=window.createGiantCastle(c);var libcastle=window.createLibraryCastle(c);var longwall=window.createLongwall(c);c.longwallRef=function(){return longwall;};var music=window.createMusicAlbum(c);var shows=window.createDogDashShows(c);var colossal=window.createColossusCastle(c);var vguns=window.createVehicleGuns(c);var archery=window.createArchery(c);c.archeryRef=function(){return archery;};var rally=window.createRally(c);var mansion=window.createMansion(c);var portals=window.createCarPortals(c,Object.keys(TARGETS).map(function(id){var t=TARGETS[id];return {id:id,x:t.x,z:t.z,label:t.label};}));c.openMap=function(){openMap();};c.mapOpen=function(){return dialog.open;};var wild=window.createWildCreatures(c);c.wildRef=function(){return wild;};var mega=window.createMegaCity(c);var factory=window.createCarFactory(c);var horses=window.createHomeHorses(c);var library=window.createColossusLibrary(c);var spans=window.createIslandBridges(c);var arcade=window.createArcadeLevel(c);var verdant=window.createVerdantIsle(c);var zilla=window.createGodzilla(c,verdant);var whales=window.createWhales(c);var warfare=window.createWarfare(c);var ooga=window.createOogalopolis(c);var pool=window.createMotorPool(c);var gunship=window.createBattleHelicopter(c);var powers=window.createPowerUps(c);c.battleRef=function(){return battle;};var alliance=window.createAllianceIsle(c);var mono=window.createMonorail(c);var transport=window.createTransport(c);c.hitEnemies=function(p,r){[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss,homeland,killer,dungeon,jungle,hold,wild,citadels].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.hitGnardogs)window.hitGnardogs(p,r,r>=4?3:r>=2?2:1);if(window.provokeGnardogs)window.provokeGnardogs(p,r);};c.gunAllowed=function(){return !ooga.inLevel()&&!arcade.inLevel()&&!sky.inside()&&!planet.onPlanet()&&!deathtrap.inLava()&&!world.realm()&&!mono.inside()&&!fortress.inside();};var armory=window.createArmoryIsland(c);var chopshop=window.createChopShopIsland(c);var citadels=window.createGnardogCitadels(c);c.citadelRef=function(){return citadels;};var warbands=window.createGnardogWarbands(c);c.verdantRef=function(){return verdant;};var boss=window.createBossIsland(c);var navy=window.createNavy(c);c.bridgeH=function(x,z){return spans.driveH(x,z);};var killer=window.createKillerIslands(c);var dungeon=window.createDungeonIslands(c);var jungle=window.createJungleIslands(c);var campaign=window.createCampaign(c,{zombie:zombie,deathtrap:deathtrap,planet:planet,verdant:verdant,zilla:zilla,ooga:ooga});var wildfire=window.createWildfire(c);var autodrive=window.createAutoDrive(c);var morehouses=window.createMoreHouses(c);shows.setHouses(morehouses);var acastle=window.createAllianceCastle(c,{mega:mega});var skyscrapers=window.createSkyscraperCollapse(c,mega);c.megaRef=function(){return mega;};var riverboats=window.createRiverBoats(c);var firedept=window.createFireDepartment(c,{squirt:riverboats.squirt});   /* last: every island has planted its trees and parked its vehicles by now */// Shootable vehicles (a Stormkeep request): a real bomb beside any parked vehicle wrecks it — it tips over, smokes and is locked
 // for 45 seconds, then rights itself. The one you are in is spared.
 var wrecks=[],smoke=[];for(var si=0;si<8;si++){var sm=new c.THREE.Mesh(new c.THREE.SphereGeometry(1,7,6),new c.THREE.MeshBasicMaterial({color:0x2a2a2e,transparent:true,opacity:.6}));sm.visible=false;c.scene.add(sm);smoke.push({mesh:sm,t:0,live:false});}
 function wreckVehicle(v){if(v.wrecked||!v.obj||!v.obj.group)return;v.wrecked=45;v.wreckLocked=v.locked;v.locked=true;v.wreckName=v.name;v.name=v.name+' (wrecked)';v.v=0;v.obj.group.rotation.z=.35;wrecks.push(v);}
 function stepWrecks(dt){var now=c.clock();for(var i=wrecks.length-1;i>=0;i--){var v=wrecks[i];v.wrecked-=dt;var g=v.obj.group;if(Math.random()<dt*3){var sm=smoke.find(function(q){return !q.live;});if(sm){sm.live=true;sm.t=0;sm.mesh.visible=true;sm.mesh.position.set(g.position.x,g.position.y+1.5,g.position.z);sm.mesh.scale.setScalar(.6);}}
     if(v.wrecked<=0){v.wrecked=0;g.rotation.z=0;v.locked=v.wreckLocked;v.name=v.wreckName;wrecks.splice(i,1);}}
   smoke.forEach(function(q){if(!q.live)return;q.t+=dt;q.mesh.position.y+=dt*2;q.mesh.scale.setScalar(.6+q.t*1.6);q.mesh.material.opacity=Math.max(0,.55-q.t*.3);if(q.t>1.8){q.live=false;q.mesh.visible=false;}});}
-c.bomb=function(p,r,opts){if(!(opts&&opts.quiet))c.sfxBoom();var n=c.demolish(p,r);if(r>=2&&window.__wildfire)window.__wildfire.ignite(p,Math.min(r,6));if(r>=3)for(var vk in c.V){var vv=c.V[vk];if(!vv||vv===c.P.vehicle||!vv.obj||!vv.obj.group)continue;var q=vv.obj.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<r+3&&Math.abs(q.y-p.y)<10)wreckVehicle(vv);}[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss,homeland,killer,dungeon,jungle,hold,wild,citadels].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.hitGnardogs)window.hitGnardogs(p,r,r>=4?3:r>=2?2:1);if(window.provokeGnardogs)window.provokeGnardogs(p,r);if(n)c.message('Boom! '+n+' things flattened.',1400);};
-function locked(){return world.realm()||deathtrap.inLava()||sky.inside()||planet.onPlanet()||arcade.inLevel()||ooga.inLevel()||mono.riding()||verdant.panelOpen()||library.panelOpen()||armory.panelOpen()||chopshop.panelOpen()||factory.panelOpen()||music.panelOpen();}
+c.bomb=function(p,r,opts){if(!(opts&&opts.quiet))c.sfxBoom();var n=c.demolish(p,r);if(r>=2&&window.__wildfire)window.__wildfire.ignite(p,Math.min(r,6));if(r>=3)for(var vk in c.V){var vv=c.V[vk];if(!vv||vv===c.P.vehicle||!vv.obj||!vv.obj.group)continue;var q=vv.obj.group.position;if(Math.hypot(q.x-p.x,q.z-p.z)<r+3&&Math.abs(q.y-p.y)<10)wreckVehicle(vv);}[mammoth,deathtrap,sky,planet,battle,zilla,warbands,boss,homeland,killer,dungeon,jungle,hold,wild,citadels,skyscrapers].forEach(function(m){if(m.bomb)m.bomb(p,r);});if(window.hitGnardogs)window.hitGnardogs(p,r,r>=4?3:r>=2?2:1);if(window.provokeGnardogs)window.provokeGnardogs(p,r);if(n)c.message('Boom! '+n+' things flattened.',1400);};
+function locked(){return world.realm()||deathtrap.inLava()||sky.inside()||planet.onPlanet()||arcade.inLevel()||ooga.inLevel()||mono.riding()||verdant.panelOpen()||library.panelOpen()||armory.panelOpen()||chopshop.panelOpen()||factory.panelOpen()||music.panelOpen()||shows.panelOpen()||acastle.panelOpen();}
 function checkpoint(){if(mono.inside())return mono.checkpoint();if(ooga.inLevel())return ooga.checkpoint();if(arcade.inLevel()||arcade.onIsle())return arcade.checkpoint();if(world.realm())return world.checkpoint();if(deathtrap.inLava())return deathtrap.checkpoint();if(sky.inside())return sky.checkpoint();if(planet.onPlanet())return planet.checkpoint();if(battle.active())return battle.checkpoint();if(selected==='level1')return level.checkpoint();if(selected==='deathtrap'||deathtrap.nearby())return deathtrap.checkpoint();if(selected==='colossus'||colossus.nearby())return colossus.checkpoint();if(selected==='mammoth'||mammoth.nearby())return mammoth.checkpoint();if(selected==='verdant'||verdant.nearby())return verdant.checkpoint();return null;}
 var names=['Rescue the stranded pup','Repair the shelter','Clear the stream','Calm the nervous animals','Deliver food'];
 function mat(color){return new T.MeshStandardMaterial({color:color,roughness:.85});}
@@ -8271,7 +9093,7 @@ var guide=null,beacon=new c.THREE.Mesh(new c.THREE.CylinderGeometry(2.5,2.5,500,
 function guideMode(){var el=document.getElementById('map-guide');return !!(el&&el.checked);}
 function stepGuide(dt){var gt=guide?TARGETS[guide]:null;if(gt){var gd=Math.hypot(gt.x-c.P.x,gt.z-c.P.z);if(gd<60){guide=null;gt=null;c.message('🧭 You made it!',3000);c.chime();}else{var k=Math.min(1,700/gd);beacon.visible=true;beacon.position.set(c.P.x+(gt.x-c.P.x)*k,250,c.P.z+(gt.z-c.P.z)*k);beacon.rotation.y=c.clock()*.5;}}if(!gt)beacon.visible=false;}
 function pointTheWay(id){if(!TARGETS[id]||TARGETS[id].x===undefined)return;guide=id;if(dialog.open)dialog.close();c.message('🧭 Pointing the way to '+TARGETS[id].label+' — follow the light beam and the arrow at the top of the screen.',5000);c.chime();}
-function select(id){if(guideMode()&&TARGETS[id]&&TARGETS[id].x!==undefined){pointTheWay(id);return;}if(locked()){c.message(world.realm()?'Find the cloak and alternate portal to return to the island.':'This realm is sealed. Find its exit portal first.',4000);return;}if(['free','alliance','armory','chopshop','boss','killer','dungeon','jungle','city','watchtower','carfactory','libcastle','longwall','keep','citadels','outpost','mega','hold','army','airport','library','coast','rescue','wild','storm','zombie','village','homeland','tower','tree','fortress','deathtrap','colossus','level1','boardwalk','derby','planet','battle','mammoth','arcade','verdant'].indexOf(id)<0)return;if(id==='level1'&&!sky.beaten()){c.message('Level 1 unlocks after you conquer the Sky World. Fly the helicopter to the Sky Temple on Colossus Isle.',6000);return;}pause();selected=id;travelling=true;c.clearInput();level.setActive(id==='level1');
+function select(id){if(guideMode()&&TARGETS[id]&&TARGETS[id].x!==undefined){pointTheWay(id);return;}if(locked()){c.message(world.realm()?'Find the cloak and alternate portal to return to the island.':'This realm is sealed. Find its exit portal first.',4000);return;}if(['free','alliance','armory','chopshop','boss','killer','dungeon','jungle','city','watchtower','colossal','carfactory','libcastle','longwall','keep','citadels','outpost','mega','hold','army','airport','library','coast','rescue','wild','storm','zombie','village','homeland','tower','tree','fortress','deathtrap','colossus','level1','boardwalk','derby','planet','battle','mammoth','arcade','verdant'].indexOf(id)<0)return;if(id==='level1'&&!sky.beaten()){c.message('Level 1 unlocks after you conquer the Sky World. Fly the helicopter to the Sky Temple on Colossus Isle.',6000);return;}pause();selected=id;travelling=true;c.clearInput();level.setActive(id==='level1');
   if(id==='deathtrap'){c.travel(-700,900,{x:-700,z:800});c.message('Death Trap Island. A pyramid waits to the north — the trap inside leads somewhere hot.',6000);}
   if(id==='colossus'){c.travel(346,1050,{x:358,z:1000});c.message('Colossus Isle: deliver every vehicle at the depot, tour four villages and Lantern City, board the cruise ship, or fly to the Sky Temple.',7000);}
   if(id==='level1'){c.travel(900,1058,{x:908,z:1042});level.start();}
@@ -8282,6 +9104,7 @@ function select(id){if(guideMode()&&TARGETS[id]&&TARGETS[id].x!==undefined){poin
   if(id==='library'){var LB=window.LIBRARY;c.travel(LB.x-46,LB.z+30,{x:LB.x,z:LB.z});c.message('The Ginormous Library on Colossus Isle. Players\' books are on the NEW BOOKS wall; E at the desk adds yours.',6000);}
   if(id==='libcastle'){var LK=window.LIB_CASTLE.kiosk;c.travel(LK.x+6,LK.z+6,{x:window.LIB_CASTLE.x,z:window.LIB_CASTLE.z});c.message('The Library Castle. The south gate is ahead; the keep\'s door faces it. The lift on the keep\'s east side goes up to the floors and the roof — and DOWN to the dungeon, where the escape boat waits on the underground river.',8000);}
   if(id==='citadels'){var CL=window.GNARDOG_CITADELS.landing;c.travel(CL.x+6,CL.z+6,{x:window.GNARDOG_CITADELS.pads[0].x,z:window.GNARDOG_CITADELS.pads[0].z});c.message('The Gnardog Citadels. Fangspire is ahead — five gnardog castles joined by bridges, and everything in them shoots. Bomb inside the walls to bring one down.',8000);}
+  if(id==='colossal'){var CK=window.COLOSSUS_CASTLE.kiosk;c.travel(CK.x+6,CK.z+6,{x:window.COLOSSUS_CASTLE.x,z:window.COLOSSUS_CASTLE.z});c.message('The Colossus — the biggest castle, on its own island. Through the outer gate and the inner gate to the keep: its glass lift on the east side goes to all seven floors and the roof cannons.',8000);}
   if(id==='carfactory'){var CF=window.CAR_FACTORY;c.travel(CF.x+30,CF.z-38,{x:CF.x,z:CF.z});c.message('The Car Factory: design a car, truck, tank or motorcycle at the desk inside, and drive it through the car portal in the parking lot to any island.',7000);}
   if(id==='longwall'){var LK=window.LONGWALL.kiosk;c.travel(LK.x+6,LK.z+6,{x:window.LONGWALL.x,z:window.LONGWALL.z});c.message('Longwall, the fourth castle. The three workshops are ahead, the south gate beyond them; ramps at the keep\'s west end climb to the roof cannons, and the dungeon lies under its east end.',8000);}
   if(id==='keep'){var GK=window.GIANT_CASTLE.kiosk;c.travel(GK.x+6,GK.z+6,{x:window.GIANT_CASTLE.x,z:window.GIANT_CASTLE.z});c.message('Stormkeep. The south gate is ahead: the Great Hall through the keep\'s door, the glass lift on its east side stops at every floor and the roof, the War Horn is in the War Room, the museum is in the east courtyard.',8000);}
@@ -8349,7 +9172,7 @@ document.getElementById('harbor-close').addEventListener('click',function(){dial
 dialog.addEventListener('close',c.clearInput);dialog.addEventListener('close',function(){setTimeout(function(){if(!travelling)portals.cancel();},50);});var travelling=false;
 dialog.querySelectorAll('[data-trip]').forEach(function(b){b.addEventListener('click',function(){select(b.dataset.trip);});});dialog.querySelectorAll('[data-guide]').forEach(function(b){b.addEventListener('click',function(){pointTheWay(b.dataset.guide);});});
 function update(dt){
-  music.tick();
+  music.tick();colossal.update(dt);acastle.update(dt);skyscrapers.update(dt);
   world.update(dt);homeland.update(dt);zombie.update(dt);village.update(dt);fortress.update(dt);deathtrap.update(dt);colossus.update(dt);sky.update(dt);level.update(dt);boardwalk.update(dt);derby.update(dt);planet.update(dt);battle.update(dt);mammoth.update(dt);arcade.update(dt);verdant.update(dt);zilla.update(dt);whales.update(dt);warfare.update(dt);ooga.update(dt);campaign.update(dt);pool.update(dt);gunship.update(dt);powers.update(dt);alliance.update(dt);mono.update(dt);transport.update(dt);armory.update(dt);chopshop.update(dt);warbands.update(dt);citadels.update(dt);boss.update(dt);navy.update(dt);killer.update(dt);dungeon.update(dt);jungle.update(dt);city.update(dt);watch.update(dt);airport.update(dt);base.update(dt);hold.update(dt);mega.update(dt);factory.update(dt);outpost.update(dt);keep.update(dt);libcastle.update(dt);longwall.update(dt);vguns.update(dt);archery.update(dt);rally.update(dt);mansion.update(dt);wild.update(dt);portals.update(dt);wildfire.update(dt);autodrive.update(dt);riverboats.update(dt);firedept.update(dt);stepWrecks(dt);stepGuide(dt);horses.update(dt);library.update(dt);
   if(carrying==='pup'&&selected==='storm'){var p=lost.position,dx=c.P.x-p.x,dz=c.P.z-p.z,d=Math.hypot(dx,dz);if(d>2){var step=Math.min(d-2,dt*7);p.x+=dx/d*step;p.z+=dz/d*step;p.y=c.terrainH(p.x,p.z);lost.rotation.y=Math.atan2(-dz,dx);}}
   if(done[0])lost.position.set(-259,c.terrainH(-259,260),260);
@@ -8358,6 +9181,8 @@ function update(dt){
 function updateHUD(){
   document.getElementById('bearing-arrow').textContent='↑';
   document.getElementById('army-chip').textContent='Army '+army()+(army()>=10?'/10 ready':'/10');
+  if(colossal.hud())return true;
+  if(acastle.hud())return true;
   if(wild.hud())return true;   /* a downed dragon beside you offers friendship on any island, so this comes before the island HUDs */
   if(ooga.hud())return true;
   if(mono.hud())return true;
@@ -8408,15 +9233,15 @@ function updateHUD(){
 }
 function save(){return {city:city.save(),jungle:jungle.save(),dungeon:dungeon.save(),hold:hold.save(),mega:mega.save(),factory:factory.save(),wild:wild.save(),archery:archery.save(),rally:rally.save(),navy:navy.save(),boss:boss.save(),warbands:warbands.save(),longwall:longwall.save(),citadels:citadels.save(),armory:armory.save(),chopshop:chopshop.save(),transport:transport.save(),mono:mono.save(),alliance:alliance.save(),powers:powers.save(),ooga:ooga.save(),campaign:campaign.save(),warfare:warfare.save(),zilla:zilla.save(),verdant:verdant.save(),arcade:arcade.save(),mammoth:mammoth.save(),boardwalk:boardwalk.save(),derby:derby.save(),planet:planet.save(),battle:battle.save(),deathtrap:deathtrap.save(),colossus:colossus.save(),sky:sky.save(),level:level.save(),fortress:fortress.save(),world:world.save(),homeland:homeland.save(),village:village.save(),zombie:zombie.save(),selected:selected,done:done.slice(),carrying:carrying,logs:logs,calmed:calmed,reward:reward};}
 function restore(s){if(!s)return;city.restore(s.city);jungle.restore(s.jungle);dungeon.restore(s.dungeon);hold.restore(s.hold);mega.restore(s.mega);factory.restore(s.factory);wild.restore(s.wild);archery.restore(s.archery);rally.restore(s.rally);navy.restore(s.navy);boss.restore(s.boss);warbands.restore(s.warbands);longwall.restore(s.longwall);citadels.restore(s.citadels);armory.restore(s.armory);chopshop.restore(s.chopshop);transport.restore(s.transport);verdant.restore(s.verdant);zilla.restore(s.zilla);warfare.restore(s.warfare);ooga.restore(s.ooga);campaign.restore(s.campaign);powers.restore(s.powers);alliance.restore(s.alliance);mono.restore(s.mono);arcade.restore(s.arcade);mammoth.restore(s.mammoth);boardwalk.restore(s.boardwalk);derby.restore(s.derby);planet.restore(s.planet);battle.restore(s.battle);sky.restore(s.sky);deathtrap.restore(s.deathtrap);colossus.restore(s.colossus);level.restore(s.level);fortress.restore(s.fortress);homeland.restore(s.homeland);village.restore(s.village);zombie.restore(s.zombie);if(Array.isArray(s.done)&&s.done.length===5)done=s.done.map(function(v){return v===true;});logs=done[2]?3:Math.max(0,Math.min(3,Number(s.logs)||0));calmed=done[3]?3:Math.max(0,Math.min(3,Number(s.calmed)||0));carrying=['pup','planks','food'].indexOf(s.carrying)>=0?s.carrying:'';reward=total()>=3;select(s.selected||'free');world.restore(s.world);deathtrap.resume();sky.resume();planet.resume();arcade.resume();ooga.resume();mono.resume();refresh();}
-return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBomb())return true;if(factory.dropBomb())return true;if(hold.dropBomb())return true;if(base.dropBomb())return true;if(c.P.vehicle===c.V.jet)return verdant.dropBomb();if(c.V.gunship&&c.P.vehicle===c.V.gunship)return gunship.dropBomb&&gunship.dropBomb();return false;},keep:keep,libcastle:libcastle,longwall:longwall,music:music,vguns:vguns,archery:archery,rally:rally,mansion:mansion,riverboats:riverboats,firedept:firedept,pointTheWay:pointTheWay,guide:function(){return guide;},beacon:beacon,autodrive:autodrive,wrecks:function(){return wrecks;},portals:portals,wildfire:wildfire,wild:wild,outpost:outpost,factory:factory,mega:mega,hold:hold,base:base,fortress:fortress,world:world,homeland:homeland,village:village,zombie:zombie,sky:sky,deathtrap:deathtrap,colossus:colossus,level:level,boardwalk:boardwalk,derby:derby,planet:planet,battle:battle,mammoth:mammoth,spans:spans,arcade:arcade,verdant:verdant,zilla:zilla,whales:whales,warfare:warfare,ooga:ooga,campaign:campaign,pool:pool,powers:powers,alliance:alliance,mono:mono,transport:transport,armory:armory,chopshop:chopshop,warbands:warbands,citadels:citadels,boss:boss,navy:navy,killer:killer,dungeon:dungeon,jungle:jungle,city:city,watch:watch,airport:airport,horses:horses,library:library,bomb:function(p,r){c.bomb(p,r);},army:army,locked:locked,checkpoint:checkpoint,inside:function(){return mono.inside()||ooga.inLevel()||deathtrap.insidePyramid()||colossus.insideShip()||boardwalk.inside()||mammoth.inside()||verdant.inside();},deckH:function(x,z){var d=transport.deckH(x,z);if(d===null)d=navy.deckH(x,z);if(d===null)d=mega.deckH(x,z);if(d===null)d=outpost.deckH(x,z);if(d===null)d=rally.deckH(x,z);if(d===null)d=libcastle.deckH(x,z);if(d===null)d=longwall.deckH(x,z);return d===null?firedept.deckH(x,z):d;},driveH:function(x,z,y){var d=transport.driveH(x,z,y);if(d===null)d=navy.driveH(x,z,y);if(d===null)d=watch.driveH(x,z,y);if(d===null)d=mega.driveH(x,z,y);if(d===null)d=outpost.driveH(x,z,y);if(d===null)d=rally.driveH(x,z,y);if(d===null)d=(libcastle.driveH(x,z,y)!==null?libcastle.driveH(x,z,y):longwall.driveH(x,z,y));if(d===null)d=sky.driveH(x,z,y);if(d===null)d=planet.driveH(x,z,y);if(d===null)d=mammoth.driveH(x,z,y);return d===null?spans.driveH(x,z,y):d;},swap:function(){return ooga.inLevel()?ooga.swap():arcade.inLevel()?arcade.swap():sky.swap();},selected:function(){return selected;},isZombie:function(){return selected==='zombie';},shoot:function(){
+return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBomb())return true;if(factory.dropBomb())return true;if(hold.dropBomb())return true;if(base.dropBomb())return true;if(c.P.vehicle===c.V.jet)return verdant.dropBomb();if(c.V.gunship&&c.P.vehicle===c.V.gunship)return gunship.dropBomb&&gunship.dropBomb();return false;},keep:keep,libcastle:libcastle,longwall:longwall,music:music,shows:shows,acastle:acastle,colossal:colossal,morehouses:morehouses,skyscrapers:skyscrapers,vguns:vguns,archery:archery,rally:rally,mansion:mansion,riverboats:riverboats,firedept:firedept,pointTheWay:pointTheWay,guide:function(){return guide;},beacon:beacon,autodrive:autodrive,wrecks:function(){return wrecks;},portals:portals,wildfire:wildfire,wild:wild,outpost:outpost,factory:factory,mega:mega,hold:hold,base:base,fortress:fortress,world:world,homeland:homeland,village:village,zombie:zombie,sky:sky,deathtrap:deathtrap,colossus:colossus,level:level,boardwalk:boardwalk,derby:derby,planet:planet,battle:battle,mammoth:mammoth,spans:spans,arcade:arcade,verdant:verdant,zilla:zilla,whales:whales,warfare:warfare,ooga:ooga,campaign:campaign,pool:pool,powers:powers,alliance:alliance,mono:mono,transport:transport,armory:armory,chopshop:chopshop,warbands:warbands,citadels:citadels,boss:boss,navy:navy,killer:killer,dungeon:dungeon,jungle:jungle,city:city,watch:watch,airport:airport,horses:horses,library:library,bomb:function(p,r){c.bomb(p,r);},army:army,locked:locked,checkpoint:checkpoint,inside:function(){return mono.inside()||ooga.inLevel()||deathtrap.insidePyramid()||colossus.insideShip()||boardwalk.inside()||mammoth.inside()||verdant.inside();},deckH:function(x,z){var d=transport.deckH(x,z);if(d===null)d=navy.deckH(x,z);if(d===null)d=mega.deckH(x,z);if(d===null)d=outpost.deckH(x,z);if(d===null)d=rally.deckH(x,z);if(d===null)d=libcastle.deckH(x,z);if(d===null)d=longwall.deckH(x,z);return d===null?firedept.deckH(x,z):d;},driveH:function(x,z,y){var d=transport.driveH(x,z,y);if(d===null)d=navy.driveH(x,z,y);if(d===null)d=watch.driveH(x,z,y);if(d===null)d=mega.driveH(x,z,y);if(d===null)d=outpost.driveH(x,z,y);if(d===null)d=rally.driveH(x,z,y);if(d===null)d=(libcastle.driveH(x,z,y)!==null?libcastle.driveH(x,z,y):longwall.driveH(x,z,y));if(d===null)d=sky.driveH(x,z,y);if(d===null)d=planet.driveH(x,z,y);if(d===null)d=mammoth.driveH(x,z,y);return d===null?spans.driveH(x,z,y):d;},swap:function(){return ooga.inLevel()?ooga.swap():arcade.inLevel()?arcade.swap():sky.swap();},selected:function(){return selected;},isZombie:function(){return selected==='zombie';},shoot:function(){
   // Vehicle/plane weapons always work. Personal on-foot weapons are skipped entirely in gun-free mode.
-  if(factory.shoot())return true;if(firedept.shoot())return true;if(riverboats.shoot())return true;if(wild.shoot())return true;if(vguns.shoot())return true;if(libcastle.shoot())return true;if(longwall.shoot())return true;if(keep.shoot())return true;if(outpost.shoot())return true;if(hold.shoot())return true;if(base.fire())return true;if(navy.fire())return true;if(chopshop.shoot())return true;
+  if(factory.shoot())return true;if(colossal.shoot())return true;if(firedept.shoot())return true;if(riverboats.shoot())return true;if(wild.shoot())return true;if(vguns.shoot())return true;if(libcastle.shoot())return true;if(longwall.shoot())return true;if(keep.shoot())return true;if(outpost.shoot())return true;if(hold.shoot())return true;if(base.fire())return true;if(navy.fire())return true;if(chopshop.shoot())return true;
   if(c.V.battleship&&c.P.vehicle===c.V.battleship)return warfare.fire();if(c.V.fighter&&c.P.vehicle===c.V.fighter)return true;if(c.V.jet&&c.P.vehicle===c.V.jet)return verdant.dropBomb();
   if(mammoth.driving())return mammoth.shoot();
   if(c.P.vehicle===c.V.gunship)return gunship.dropBomb();
   if(c.gunFree())return false;
   if(ooga.inLevel())return ooga.fire();if(armory.shoot())return true;if(arcade.inLevel())return arcade.fire();if(deathtrap.inLava())return deathtrap.shoot();if(sky.inside())return sky.shoot();if(planet.onPlanet())return planet.shoot();if(battle.active())return battle.shoot();return fortress.nearby()?fortress.shoot():zombie.shoot();
-},select:select,openMap:openMap,mapOpen:function(){return dialog.open;},coastal:function(){return selected==='coast';},isStorm:function(){return selected==='storm';},interact:function(){if(archery.interact())return true;if(wild.interact())return true;if(mansion.interact())return true;if(libcastle.interact()||longwall.interact())return true;if(keep.interact())return true;if(outpost.interact())return true;if(factory.interact())return true;if(mega.interact())return true;if(hold.interact())return true;if(base.interact())return true;if(mono.interact()||transport.interact()||navy.interact()||armory.interact()||chopshop.interact()||boss.interact()||killer.interact()||dungeon.interact()||jungle.interact()||city.interact()||watch.interact()||library.interact()||ooga.interact()||pool.interact()||alliance.interact()||warfare.interact()||verdant.interact()||arcade.interact()||world.interact()||fortress.interact()||deathtrap.interact()||sky.interact()||planet.interact()||battle.interact()||mammoth.interact()||derby.interact()||boardwalk.interact()||colossus.interact())return true;if(homeland.nearby())return homeland.interact();if(village.nearby()||selected==='village')return village.interact();if(selected==='zombie')return zombie.interact();if(selected!=='storm')return false;var a=activity();if(!a)return false;a.run();return true;},update:update,updateHUD:updateHUD,save:save,restore:restore};
+},select:select,openMap:openMap,mapOpen:function(){return dialog.open;},coastal:function(){return selected==='coast';},isStorm:function(){return selected==='storm';},interact:function(){if(acastle.interact())return true;if(colossal.interact())return true;if(archery.interact())return true;if(wild.interact())return true;if(mansion.interact())return true;if(libcastle.interact()||longwall.interact())return true;if(keep.interact())return true;if(outpost.interact())return true;if(factory.interact())return true;if(mega.interact())return true;if(hold.interact())return true;if(base.interact())return true;if(mono.interact()||transport.interact()||navy.interact()||armory.interact()||chopshop.interact()||boss.interact()||killer.interact()||dungeon.interact()||jungle.interact()||city.interact()||watch.interact()||library.interact()||ooga.interact()||pool.interact()||alliance.interact()||warfare.interact()||verdant.interact()||arcade.interact()||world.interact()||fortress.interact()||deathtrap.interact()||sky.interact()||planet.interact()||battle.interact()||mammoth.interact()||derby.interact()||boardwalk.interact()||colossus.interact())return true;if(homeland.nearby())return homeland.interact();if(village.nearby()||selected==='village')return village.interact();if(selected==='zombie')return zombie.interact();if(selected!=='storm')return false;var a=activity();if(!a)return false;a.run();return true;},update:update,updateHUD:updateHUD,save:save,restore:restore};
 };
 
 /* Gnardog Proving Ground — Dog Dash 2, Direction B (stylized realism) playable sketch.
@@ -8509,6 +9334,7 @@ return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBo
     if(window.colossusHeight && Math.hypot((x-900)/640,(z-1050)/560)<1.18)return window.colossusHeight(x,z,fbm);
     if(window.mammothHeight && (Math.hypot((x+1700)/700,(z-400)/600)<1.18 || (window.megaCityInside && window.megaCityInside(x,z))))return window.mammothHeight(x,z,fbm);
     if(window.arcadeIsleHeight && Math.hypot(x/60,(z+900)/130)<1.18)return window.arcadeIsleHeight(x,z,fbm);
+    if(window.colossusCastleHeight && Math.hypot((x+750)/380,(z+2000)/330)<1.18)return window.colossusCastleHeight(x,z,fbm);
     if(window.verdantHeight && Math.hypot((x+800)/350,(z-1450)/330)<1.18)return window.verdantHeight(x,z,fbm);
     // Alliance Isle owns its own ground; around it the archipelago's small islands show through (the hook's sea would otherwise flatten them)
     if(window.armoryHeight && Math.hypot((x-2450)/560,(z-900)/480)<1.18)return window.armoryHeight(x,z,fbm);
@@ -9470,7 +10296,7 @@ return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBo
     if(health.value>before)message('Heart restored!',1500);
   }
   function damagePlayer(amount,source,why) {
-    if(now<health.hurtUntil||health.downUntil)return false;
+    if(now<health.hurtUntil||health.downUntil||window.DOGDASH_CAMERA_HOOK)return false;   // nobody gets hurt while watching a show
     health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();sfxHit();
     damageFlash.classList.add('on');setTimeout(function(){damageFlash.classList.remove('on');},180);
     if(source&&P.mode==='foot'){
@@ -9663,7 +10489,7 @@ return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBo
     // tilt with the ground
     var hf = drivingH(g.position.x + f.x * 1.5, g.position.z + f.z * 1.5, g.position.y), hb = drivingH(g.position.x - f.x * 1.5, g.position.z - f.z * 1.5, g.position.y);
     var r = fwd(v.theta - Math.PI / 2);
-    var hr = drivingH(g.position.x + r.x * 1.0, g.position.z + r.z * 1.0), hl = drivingH(g.position.x - r.x * 1.0, g.position.z - r.z * 1.0);
+    var hr = drivingH(g.position.x + r.x * 1.0, g.position.z + r.z * 1.0, g.position.y), hl = drivingH(g.position.x - r.x * 1.0, g.position.z - r.z * 1.0, g.position.y);   // with the height, so a bridge overhead doesn't tip you over
     var pitch = Math.atan2(hf - hb, 3), roll = Math.atan2(hr - hl, 2);
     var lean = a.x * clamp(v.v / 30, -0.3, 1) * 0.075;
     g.rotation.set(lerp(g.rotation.x, -roll + lean, 8 * dt), v.theta, lerp(g.rotation.z, pitch, 8 * dt));
@@ -10658,7 +11484,7 @@ return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBo
     pressed = {};
 
     var speed = 0;
-    if (!cast.on&&!health.downUntil) {
+    if (!cast.on&&!health.downUntil&&!window.DOGDASH_CAMERA_HOOK) {
       if (P.mode === 'foot') speed = updateFoot(dt);
       else if (P.mode === 'buggy') speed = updateBuggy(P.vehicle, dt);
       else if (P.mode === 'rover') speed=updateRover(P.vehicle,dt);
@@ -10692,6 +11518,8 @@ return {bombKey:function(){if(firedept.dropWater())return true;if(outpost.dropBo
     updateGnardogs(dt);
     updateNPCs(dt);
     updateCamera(dt);
+    // Dog Dash TV films its shows with the game camera: while one plays it takes the camera over
+    if(window.DOGDASH_CAMERA_HOOK){try{window.DOGDASH_CAMERA_HOOK(camera,dt);}catch(e){console.error(e);window.DOGDASH_CAMERA_HOOK=null;}}
     updateCoastHUD();
 
     // sun, sky and the water sheet follow the camera

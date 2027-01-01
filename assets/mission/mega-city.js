@@ -8,7 +8,7 @@
    Stage 2: the street grid; a hundred houses you can walk into (two rooms each, a door onto the street); downtown east of the
    river with twenty skyscrapers you can enter — a lobby, a glass lift on the south face (E up a floor, R down), a different
    kind of room on every floor. */
-window.MEGA_CITY={x:-1600,z:1325,y:8,w:900,d:650,shore:70,river:{x:-1480,w:44,bed:-3.5},bridge:{z:1325,w:14},kiosk:{x:-1600,z:1010},
+window.MEGA_CITY={x:-1600,z:1325,y:8,w:900,d:650,shore:70,river:{x:-1480,w:44,bed:-3.5},river2:{x:-1675,w:24,bed:-3.5,bank:4},bridge:{z:1325,w:14},kiosk:{x:-1600,z:1010},
   avenues:[-2020,-1920,-1820,-1720,-1620],streets:[1050,1170,1325,1480,1600],roadW:12,riverRoads:[-1542,-1418],
   towers:{cols:[-1385,-1325,-1265,-1205],rows:[1055,1175,1295,1355,1475],w:28,fh:4}};
 // The lobe's height, or null outside it. Called from the Mammoth hook: land = max(old island, lobe), then the river is cut.
@@ -17,6 +17,8 @@ window.megaCityShape=function(x,z,h){var C=window.MEGA_CITY;if(!C)return h;var e
   var k=1-smooth(0,C.shore,e),lobe=-12+(C.y+12)*k;h=Math.max(h,lobe);
   // the river: a trench through the whole lobe (and its shores) with sloping banks, water at 0 above a bed below it
   var R=C.river,dr=Math.abs(x-R.x)-R.w/2;if(dr<16&&z>C.z-C.d/2-C.shore-40){var rk=1-smooth(0,16,dr);h=Math.min(h,h*(1-rk)+R.bed*rk);}
+  // the second river (a request): narrower, steep banks, through the blocks between the −1720 and −1620 avenues, coast to coast
+  var R2=C.river2;if(R2){var dr2=Math.abs(x-R2.x)-R2.w/2;if(dr2<R2.bank){var rk2=1-smooth(0,R2.bank,dr2);h=Math.min(h,h*(1-rk2)+R2.bed*rk2);}}
   return h;};
 window.megaCityInside=function(x,z){var C=window.MEGA_CITY;return !!C&&x<-1095&&Math.abs(x-C.x)<C.w/2+C.shore+20&&Math.abs(z-C.z)<C.d/2+C.shore+20;};   // x < −1095 keeps Verdant Isle's west beach its own
 window.createMegaCity=function(c){
@@ -46,9 +48,12 @@ K.box('River bridge deck',[bx2-bx1,.5,B.w],[R.x,deckY-.25,B.z],concrete);
   for(var k=0;k<3;k++){var lx=bx1+(k+.5)*(bx2-bx1)/3;K.box('Bridge lamp',[.2,4,.2],[lx,deckY+2,B.z+s*(B.w/2+.1)],steel);K.box('Bridge lamp head',[.8,.3,.5],[lx,deckY+4,B.z+s*(B.w/2-.4)],paint);}});
 [-1,1].forEach(function(s){var pier=new T.Mesh(new T.CylinderGeometry(1.6,2.0,deckY-R.bed+1,12),concrete);pier.position.set(R.x+s*R.w/4,(deckY+R.bed-1)/2,B.z);c.scene.add(pier);});
 c.platforms.push({x1:bx1,x2:bx2,z1:bz1,z2:bz2,yAt:function(){return deckY;}});
-function bridgeH(x,z){if(x>=bx1&&x<=bx2&&z>=bz1&&z<=bz2)return deckY;return null;}
+var R2B=[];function bridgeH(x,z){if(x>=bx1&&x<=bx2&&z>=bz1&&z<=bz2)return deckY;for(var i=0;i<R2B.length;i++){var q=R2B[i];if(x>=q.x1&&x<=q.x2&&z>=q.z1&&z<=q.z2)return Y+.06;}return null;}
 [[bx1-8,bx1],[bx2,bx2+8]].forEach(function(r){var a=r[0],b=r[1];K.box('Bridge approach',[8,.3,B.w],[(a+b)/2,Y+.2,B.z],concrete).rotation.z=(a<R.x?1:-1)*Math.atan2(.35,8);
   c.platforms.push({x1:a-.5,x2:b+.5,z1:bz1,z2:bz2,yAt:function(x){var u=a<R.x?(x-a)/8:(b-x)/8;return Y+.02+.33*Math.max(0,Math.min(1,u));}});});
+// ── the second river's street bridges: a flat deck at street level (no hump, so traffic drives straight on), railed both sides ──
+(function(){var R2=C.river2,half=R2.w/2+R2.bank+3,railM=mat(0x3a3f46,{metalness:.5,roughness:.5});C.streets.forEach(function(sz){var w=(sz===B.z?B.w:RW),x1=R2.x-half,x2=R2.x+half,z1=sz-w/2,z2=sz+w/2;K.box('River bridge',[x2-x1,.5,w],[R2.x,Y-.2,sz],concrete);c.platforms.push({x1:x1,x2:x2,z1:z1,z2:z2,yAt:function(){return Y+.06;}});R2B.push({x1:x1,x2:x2,z1:z1,z2:z2});
+  [-1,1].forEach(function(s){K.box('River bridge rail',[x2-x1-2,1,.15],[R2.x,Y+.55,sz+s*(w/2+.1)],railM);solid(x1+1,x2-1,Y,Y+1.2,sz+s*(w/2+.1)-.1,sz+s*(w/2+.1)+.1);});K.box('River bridge pier',[2,Y+4,w-2],[R2.x,(Y-4)/2,sz],concrete);});})();
 // ── the street grid: avenues north–south, streets east–west, the two river roads; asphalt with a centre line, no kerbs to trip on ──
 var roads=[];
 function road(x1,x2,z1,z2,name){var w=x2-x1,d=z2-z1;K.box(name||'Street',[w,.06,d],[(x1+x2)/2,Y+.03,(z1+z2)/2],asphalt);if(w>d)K.box('Centre line',[w,.07,.25],[(x1+x2)/2,Y+.04,(z1+z2)/2],paint);else K.box('Centre line',[.25,.07,d],[(x1+x2)/2,Y+.04,(z1+z2)/2],paint);roads.push({x1:x1,x2:x2,z1:z1,z2:z2});}
@@ -79,7 +84,7 @@ function house(x,z,facing,i){ // facing: -1 = door on the north side (z−), +1 
   wallItems.push({x:x,y:Y+h+.9,z:z,sx:w,sy:1.8,sz:.2,color:col});}
 // blocks between avenues and streets, six houses each (three facing the north street, three facing the south one)
 var hi=0;for(var cI=0;cI<C.avenues.length-1;cI++){for(var rI=0;rI<C.streets.length-1;rI++){var kx1=C.avenues[cI]+RW/2+2,kx2=C.avenues[cI+1]-RW/2-2,kz1=C.streets[rI]+(C.streets[rI]===B.z?B.w/2:RW/2)+2,kz2=C.streets[rI+1]-(C.streets[rI+1]===B.z?B.w/2:RW/2)-2;
-  for(var k=0;k<3;k++){var hx=kx1+14+k*((kx2-kx1-28)/2);house(hx,kz1+7,-1,hi++);house(hx,kz2-7,1,hi++);}}}
+  for(var k=0;k<3;k++){var hx=kx1+14+k*((kx2-kx1-28)/2);if(C.river2&&Math.abs(hx-C.river2.x)<C.river2.w/2+C.river2.bank+6.5)continue;house(hx,kz1+7,-1,hi++);house(hx,kz2-7,1,hi++);}}}
 // four more along the west river road, facing it
 [1110,1240,1410,1540].forEach(function(z){house(C.riverRoads[0]-7-9,z,z<B.z?1:-1,hi++);});
 inst('House walls',new T.BoxGeometry(1,1,1),wallWhite,wallItems);inst('House floors',new T.BoxGeometry(1,1,1),wallWhite,floorItems);inst('House doors',new T.BoxGeometry(1,1,1),wallWhite,doorItems);
@@ -292,9 +297,9 @@ function jobDoorAt(){if(!job.active||P.mode!=='foot')return false;var h=job.hous
 function deliver(){var fast=job.t<45;job.active=false;beacon.visible=beaconRing.visible=false;job.delivered++;var pay=fast?20:12;economy.coins+=pay;job.best=job.best?Math.min(job.best,job.t):job.t;c.message('🍕 Delivered in '+Math.round(job.t)+' s! +'+pay+' coins (total '+economy.coins+').',4000);c.chime();}
 // the park: the south strip west of the river — lawn trees, benches, a pond with a fountain, two playgrounds
 var PK={x1:X-W/2+20,x2:R.x-R.w/2-30,z1:C.streets[C.streets.length-1]+RW/2+4,z2:Z+D/2-10};
-(function(){var trunks=[],crowns=[];for(var i=0;i<70;i++){var tx=PK.x1+10+rand(i,51)*(PK.x2-PK.x1-20),tz=PK.z1+4+rand(i,52)*(PK.z2-PK.z1-8),th=3+rand(i,53)*3;if(Math.abs(tx+1810)<22||Math.abs(tx+1640)<22||Math.abs(tx+1720)<16)continue;trunks.push({x:tx,y:Y+th*.3,z:tz,sx:.4,sy:th*.6,sz:.4});crowns.push({x:tx,y:Y+th*.3+th*.5,z:tz,sx:2+rand(i,54)*1.5,sy:th,sz:2+rand(i,54)*1.5});}
+(function(){var trunks=[],crowns=[];for(var i=0;i<70;i++){var tx=PK.x1+10+rand(i,51)*(PK.x2-PK.x1-20),tz=PK.z1+4+rand(i,52)*(PK.z2-PK.z1-8),th=3+rand(i,53)*3;if(Math.abs(tx+1810)<22||Math.abs(tx+1640)<22||Math.abs(tx+1720)<16||Math.abs(tx-C.river2.x)<C.river2.w/2+C.river2.bank+3)continue;trunks.push({x:tx,y:Y+th*.3,z:tz,sx:.4,sy:th*.6,sz:.4});crowns.push({x:tx,y:Y+th*.3+th*.5,z:tz,sx:2+rand(i,54)*1.5,sy:th,sz:2+rand(i,54)*1.5});}
   inst('Park trunks',new T.CylinderGeometry(.5,.6,1,6),mat(0x5a3a26),trunks);inst('Park trees',new T.ConeGeometry(.5,1,7),mat(0x2f6b3a),crowns);
-  var benches=[];for(var k=0;k<10;k++)benches.push({x:PK.x1+30+k*45,y:Y+.45,z:PK.z1+6,sx:1.8,sy:.1,sz:.5,color:0x7a5a3a});inst('Park benches',new T.BoxGeometry(1,1,1),wallWhite,benches);
+  var benches=[];for(var k=0;k<10;k++)if(Math.abs(PK.x1+30+k*45-C.river2.x)>C.river2.w/2+C.river2.bank+2)benches.push({x:PK.x1+30+k*45,y:Y+.45,z:PK.z1+6,sx:1.8,sy:.1,sz:.5,color:0x7a5a3a});inst('Park benches',new T.BoxGeometry(1,1,1),wallWhite,benches);
   var pond=new T.Mesh(new T.CylinderGeometry(9,9,.3,24),new T.MeshStandardMaterial({color:lin(0x7fdcff),transparent:true,opacity:.75,roughness:.2}));pond.position.set(-1720,Y+.1,(PK.z1+PK.z2)/2);c.scene.add(pond);var ft=new T.Mesh(new T.ConeGeometry(.6,2.4,10),white);ft.position.set(-1720,Y+1.3,(PK.z1+PK.z2)/2);c.scene.add(ft);
   function playground(px,pz){var pz0=pz;K.box('Sand pit',[22,.08,16],[px,Y+.04,pz0],mat(0xd9c48a));var fr=mat(0x3a6fc4),yl=mat(0xf0c030);
     // swings

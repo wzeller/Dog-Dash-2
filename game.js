@@ -88,6 +88,7 @@
     if(window.colossusHeight && Math.hypot((x-900)/640,(z-1050)/560)<1.18)return window.colossusHeight(x,z,fbm);
     if(window.mammothHeight && (Math.hypot((x+1700)/700,(z-400)/600)<1.18 || (window.megaCityInside && window.megaCityInside(x,z))))return window.mammothHeight(x,z,fbm);
     if(window.arcadeIsleHeight && Math.hypot(x/60,(z+900)/130)<1.18)return window.arcadeIsleHeight(x,z,fbm);
+    if(window.colossusCastleHeight && Math.hypot((x+750)/380,(z+2000)/330)<1.18)return window.colossusCastleHeight(x,z,fbm);
     if(window.verdantHeight && Math.hypot((x+800)/350,(z-1450)/330)<1.18)return window.verdantHeight(x,z,fbm);
     // Alliance Isle owns its own ground; around it the archipelago's small islands show through (the hook's sea would otherwise flatten them)
     if(window.armoryHeight && Math.hypot((x-2450)/560,(z-900)/480)<1.18)return window.armoryHeight(x,z,fbm);
@@ -1049,7 +1050,7 @@
     if(health.value>before)message('Heart restored!',1500);
   }
   function damagePlayer(amount,source,why) {
-    if(now<health.hurtUntil||health.downUntil)return false;
+    if(now<health.hurtUntil||health.downUntil||window.DOGDASH_CAMERA_HOOK)return false;   // nobody gets hurt while watching a show
     health.value=Math.max(0,health.value-amount);health.hurtUntil=now+1.15;updateHealthHUD();sfxHit();
     damageFlash.classList.add('on');setTimeout(function(){damageFlash.classList.remove('on');},180);
     if(source&&P.mode==='foot'){
@@ -1242,7 +1243,7 @@
     // tilt with the ground
     var hf = drivingH(g.position.x + f.x * 1.5, g.position.z + f.z * 1.5, g.position.y), hb = drivingH(g.position.x - f.x * 1.5, g.position.z - f.z * 1.5, g.position.y);
     var r = fwd(v.theta - Math.PI / 2);
-    var hr = drivingH(g.position.x + r.x * 1.0, g.position.z + r.z * 1.0), hl = drivingH(g.position.x - r.x * 1.0, g.position.z - r.z * 1.0);
+    var hr = drivingH(g.position.x + r.x * 1.0, g.position.z + r.z * 1.0, g.position.y), hl = drivingH(g.position.x - r.x * 1.0, g.position.z - r.z * 1.0, g.position.y);   // with the height, so a bridge overhead doesn't tip you over
     var pitch = Math.atan2(hf - hb, 3), roll = Math.atan2(hr - hl, 2);
     var lean = a.x * clamp(v.v / 30, -0.3, 1) * 0.075;
     g.rotation.set(lerp(g.rotation.x, -roll + lean, 8 * dt), v.theta, lerp(g.rotation.z, pitch, 8 * dt));
@@ -2237,7 +2238,7 @@
     pressed = {};
 
     var speed = 0;
-    if (!cast.on&&!health.downUntil) {
+    if (!cast.on&&!health.downUntil&&!window.DOGDASH_CAMERA_HOOK) {
       if (P.mode === 'foot') speed = updateFoot(dt);
       else if (P.mode === 'buggy') speed = updateBuggy(P.vehicle, dt);
       else if (P.mode === 'rover') speed=updateRover(P.vehicle,dt);
@@ -2271,6 +2272,8 @@
     updateGnardogs(dt);
     updateNPCs(dt);
     updateCamera(dt);
+    // Dog Dash TV films its shows with the game camera: while one plays it takes the camera over
+    if(window.DOGDASH_CAMERA_HOOK){try{window.DOGDASH_CAMERA_HOOK(camera,dt);}catch(e){console.error(e);window.DOGDASH_CAMERA_HOOK=null;}}
     updateCoastHUD();
 
     // sun, sky and the water sheet follow the camera

@@ -28,7 +28,7 @@ var x1=X-W/2,x2=X+W/2,z1=Z-D/2,z2=Z+D/2,gx1=X-GW/2,gx2=X+GW/2,gz1=Z-GD/2,gz2=Z+G
     for(var k=0;k<7;k++){K.box('Window',[2,2,.1],[x1+5+k*7,fy+2.8,z1-.1],glass);K.box('Window',[2,2,.1],[x1+5+k*7,fy+2.8,z2+.1],glass);}
     K.box('Balcony',[6.8,.3,3.2],[x2+3.4,fy-.15,lz],stone);flat(x2-.3,x2+6.8,lz-1.6,lz+1.6,fy===Y?Y+.12:fy);[-1,1].forEach(function(s2){K.box('Balcony rail',[6.8,1,.12],[x2+3.4,fy+.5,lz+s2*1.6],rail);solid(x2,x2+6.8,fy-.05,fy+1.2,lz+s2*1.6-.1,lz+s2*1.6+.1);});var gate=new T.Group();gate.position.set(x2+6.6,fy,lz);c.scene.add(gate);K.box('Balcony gate',[.12,1,3.2],[0,.5,0],rail,gate);c.colliders.push({frame:gate,x1:-.15,x2:.15,y1:.2,y2:1.4,z1:-1.6,z2:1.6});gates.push({g:gate,y:fy===Y?Y+.12:fy});
     furnish(f,fy===Y?Y+.12:fy);}
-  K.box('Mansion ceiling',[W,.5,D],[X,topY-.25,Z],cream);flat(x1-3,x2+3,z1-3,z2+3,topY);K.box('Roof terrace',[W+6,.5,D+6],[X,topY-.25,Z],stone);
+  K.box('Mansion ceiling',[W,.4,D],[X,topY-.32,Z],cream);   /* a touch below the roof terrace slab: the two used to share faces and the ceiling flickered */flat(x1-3,x2+3,z1-3,z2+3,topY);K.box('Roof terrace',[W+6,.5,D+6],[X,topY-.25,Z],stone);
   [[X,z1-3,W+6,.4],[X,z2+3,W+6,.4],[x1-3,Z,.4,D+6]].forEach(function(q){K.box('Terrace parapet',[q[2],1.1,q[3]],[q[0],topY+.5,q[1]],trim);solid(q[0]-q[2]/2,q[0]+q[2]/2,topY-.05,topY+1.4,q[1]-q[3]/2,q[1]+q[3]/2);});
   [[z1-3,lz-1.7],[lz+1.7,z2+3]].forEach(function(q){K.box('Terrace parapet',[.4,1.1,q[1]-q[0]],[x2+3,topY+.5,(q[0]+q[1])/2],trim);solid(x2+2.8,x2+3.2,topY-.05,topY+1.4,q[0],q[1]);});
   // the roof: a pool (walk in, it's shallow), sun loungers, and a helipad with a bomber helicopter

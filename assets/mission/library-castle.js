@@ -9,6 +9,8 @@
    and a howitzer fills the south courtyard. */
 window.LIB_CASTLE={x:725,z:1150,y:20,w:150,d:120,keep:{size:40,floors:3,fh:6},pit:{x:732,z:1150,w:66,d:46,y:-3.5},trench:{pts:[[725,1150],[725,1235],[640,1300],[385,1355]],half:9,bed:-3.5},kiosk:{x:675,z:1225}};
 if(window.COLOSSUS_ISLE){var LCc=window.LIB_CASTLE;window.COLOSSUS_ISLE.libcastle={x:LCc.x,z:LCc.z,y:LCc.y,w:LCc.w,d:LCc.d};window.COLOSSUS_ISLE.pit=LCc.pit;window.COLOSSUS_ISLE.trench=LCc.trench;}
+// a suspension bridge from just east of the castle's south-east corner to Stormkeep's south gate (a request: bridges between the castles)
+if(window.ISLAND_BRIDGES)window.ISLAND_BRIDGES.push({id:'libcastle',name:'Library Castle Bridge',a:{x:815,z:1222},b:{x:905,z:942},signA:'Bridge to Stormkeep',signB:'Bridge to the Library Castle'});
 window.createLibraryCastle=function(c){
 'use strict';
 var T=c.THREE,P=c.P,K=c.kit,LC=window.LIB_CASTLE,X=LC.x,Z=LC.z,Y=LC.y,W=LC.w,D=LC.d,KS=LC.keep.size,NF=LC.keep.floors,FH=LC.keep.fh,PIT=LC.pit,TR=LC.trench;

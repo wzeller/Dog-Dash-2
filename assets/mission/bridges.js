@@ -29,6 +29,6 @@ window.ISLAND_BRIDGES.forEach(function(def){
   var dx=(b.x-a.x)/L,dz=(b.z-a.z)/L;window.createHarborSign(c,def.signA,a.x-dz*9-dx*4,a.z+dx*9-dz*4,{width:5});window.createHarborSign(c,def.signB,b.x-dz*9+dx*4,b.z+dx*9+dz*4,{width:5});
   bridges.push({def:def,group:g,L:L,deckY:deckY,a:a,b:b,cos:Math.cos(g.rotation.y),sin:Math.sin(g.rotation.y)});
 });
-function driveH(x,z){for(var i=0;i<bridges.length;i++){var q=bridges[i],dx=x-q.a.x,dz=z-q.a.z,lx=dx*q.cos-dz*q.sin,lz=dx*q.sin+dz*q.cos;if(lx>=0&&lx<=q.L&&Math.abs(lz)<=W)return Math.max(q.deckY(lx),c.terrainH(x,z));}return null;}
+function driveH(x,z,y){for(var i=0;i<bridges.length;i++){var q=bridges[i],dx=x-q.a.x,dz=z-q.a.z,lx=dx*q.cos-dz*q.sin,lz=dx*q.sin+dz*q.cos;if(lx>=0&&lx<=q.L&&Math.abs(lz)<=W){var dy=q.deckY(lx);if(y!==undefined&&y!==null&&y<dy-4)continue;   /* driving under the bridge: the ground, not the deck (a truck flipped there) */return Math.max(dy,c.terrainH(x,z));}}return null;}
 return {driveH:driveH,bridges:bridges};
 };
